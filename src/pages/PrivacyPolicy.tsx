@@ -174,9 +174,23 @@ export function PrivacyPolicy() {
             </section>
 
             <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Extension Permissions</h2>
+              <p className="text-gray-700 mb-4">
+                The extension only accesses page content when the user activates it. It does not automatically collect browsing data or operate in the background.
+              </p>
+            </section>
+
+            <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">GDPR-Friendly</h2>
+              <p className="text-gray-700 mb-4">
+                Text Vault complies with applicable data protection laws such as GDPR. EU users may contact us to exercise their rights to access, correct, or erase data.
+              </p>
+            </section>
+
+            <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">Children's Privacy</h2>
               <p className="text-gray-700">
-                Text Capture Pro is not intended for use by children under 13 years of age. 
+                Text Vault App is not intended for use by children under 13 years of age. 
                 We do not knowingly collect personal information from children under 13. 
                 If we become aware that we have collected such information, we will take steps to delete it promptly.
               </p>
