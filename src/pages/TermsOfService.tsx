@@ -217,7 +217,9 @@ export function TermsOfService() {
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">Governing Law</h2>
               <p className="text-gray-700">
-              These terms shall be governed by and construed in accordance with the laws of the State of Gujarat, India, without regard to its conflict of law provisions. Any disputes shall be resolved in the courts of Ahmedabad, Gujarat.
+                These terms shall be governed by and construed in accordance with the laws of [Your Jurisdiction], 
+                without regard to its conflict of law provisions. Any disputes shall be resolved in the courts of [Your Jurisdiction].
+              </p>
             </section>
 
             <section className="mb-8">
