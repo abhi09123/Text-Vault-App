@@ -448,13 +448,32 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 <FileText className="w-5 h-5 text-white" />
               </div>
               <h1 className="text-xl font-semibold text-gray-900">Text Vault Dashboard</h1>
-              <button
-                onClick={() => setIsNewCaptureModalOpen(true)}
-                className="ml-4 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md"
-              >
-                <Plus className="w-4 h-4" />
-                New Capture
-              </button>
+              {profile?.plan === 'pro' ? (
+                <button
+                  onClick={() => setIsNewCaptureModalOpen(true)}
+                  className="ml-4 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                >
+                  <Plus className="w-4 h-4" />
+                  New Capture
+                </button>
+              ) : (
+                <div className="ml-4 relative group">
+                  <button
+                    disabled
+                    className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                  >
+                    <Plus className="w-4 h-4" />
+                    New Capture
+                    <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
+                      Pro
+                    </span>
+                  </button>
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
+                    Manual capture creation is a Pro feature
+                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                  </div>
+                </div>
+              )}
             </div>
             
             <div className="flex items-center gap-4">
