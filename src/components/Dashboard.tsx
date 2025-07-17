@@ -1,0 +1,804 @@
+import React, { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { Capture, Folder, Profile } from '../types/database'
+import { CaptureCard } from './CaptureCard'
+import { CaptureDetailModal } from './CaptureDetailModal'
+import { FolderList } from './FolderList'
+import { UpgradePrompt } from './UpgradePrompt'
+import { PlanDetailsModal } from './PlanDetailsModal'
+import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign } from 'lucide-react'
+import { User as SupabaseUser } from '@supabase/supabase-js'
+
+interface DashboardProps {
+  user: SupabaseUser
+  onSignOut: () => void
+}
+
+export function Dashboard({ user, onSignOut }: DashboardProps) {
+  const [captures, setCaptures] = useState<Capture[]>([])
+  const [folders, setFolders] = useState<Folder[]>([])
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedTag, setSelectedTag] = useState('')
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [allTags, setAllTags] = useState<string[]>([])
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [selectedCapture, setSelectedCapture] = useState<Capture | null>(null)
+  const [isNewCaptureModalOpen, setIsNewCaptureModalOpen] = useState(false)
+  const [folderCounts, setFolderCounts] = useState<Record<string, number>>({})
+  const [showPlanDetailsModal, setShowPlanDetailsModal] = useState(false)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    loadUserProfile()
+    fetchFolders()
+    fetchCaptures()
+  }, [])
+
+  const loadUserProfile = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (error) throw error
+      
+      if (data) {
+        setProfile(data)
+      } else {
+        // No profile exists yet, set default profile
+        setProfile({
+          id: user.id,
+          plan: 'free',
+          messages_count: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+      }
+    } catch (error) {
+      console.error('Error loading user profile:', error)
+      // Set default profile if none exists
+      setProfile({
+        id: user.id,
+        plan: 'free',
+        messages_count: 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+    }
+  }
+
+  const fetchFolders = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('folders')
+        .select('*')
+        .order('name')
+
+      if (error) throw error
+      setFolders(data || [])
+    } catch (error) {
+      console.error('Error fetching folders:', error)
+    }
+  }
+
+  const fetchCaptures = async () => {
+    try {
+      let query = supabase
+        .from('captures')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      // Apply folder filter if selected
+      if (selectedFolderId) {
+        query = query.eq('folder_id', selectedFolderId)
+      }
+
+      // Apply date filters if provided
+      if (startDate) {
+        query = query.gte('created_at', startDate)
+      }
+      if (endDate) {
+        // Add one day to endDate to include the entire end date
+        const endDateTime = new Date(endDate)
+        endDateTime.setDate(endDateTime.getDate() + 1)
+        query = query.lt('created_at', endDateTime.toISOString())
+      }
+
+      const { data, error } = await query
+
+      if (error) throw error
+
+      setCaptures(data || [])
+      
+      // Extract all unique tags
+      const tags = new Set<string>()
+      data?.forEach(capture => {
+        capture.tags?.forEach(tag => tags.add(tag))
+      })
+      setAllTags(Array.from(tags).sort())
+
+      // Calculate folder counts
+      await calculateFolderCounts()
+    } catch (error) {
+      console.error('Error fetching captures:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const calculateFolderCounts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('captures')
+        .select('folder_id')
+
+      if (error) throw error
+
+      const counts: Record<string, number> = {}
+      data?.forEach(capture => {
+        if (capture.folder_id) {
+          counts[capture.folder_id] = (counts[capture.folder_id] || 0) + 1
+        }
+      })
+      setFolderCounts(counts)
+    } catch (error) {
+      console.error('Error calculating folder counts:', error)
+    }
+  }
+
+  const handleCreateFolder = async (name: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('folders')
+        .insert({ name, user_id: user.id })
+        .select()
+        .single()
+
+      if (error) throw error
+
+      setFolders([...folders, data])
+    } catch (error) {
+      console.error('Error creating folder:', error)
+      throw error
+    }
+  }
+
+  const handleUpdateFolder = async (id: string, name: string) => {
+    try {
+      const { error } = await supabase
+        .from('folders')
+        .update({ name, updated_at: new Date().toISOString() })
+        .eq('id', id)
+
+      if (error) throw error
+
+      setFolders(folders.map(folder => 
+        folder.id === id 
+          ? { ...folder, name, updated_at: new Date().toISOString() }
+          : folder
+      ))
+    } catch (error) {
+      console.error('Error updating folder:', error)
+      throw error
+    }
+  }
+
+  const handleDeleteFolder = async (id: string) => {
+    try {
+      // First, update all captures in this folder to have no folder
+      await supabase
+        .from('captures')
+        .update({ folder_id: null })
+        .eq('folder_id', id)
+
+      // Then delete the folder
+      const { error } = await supabase
+        .from('folders')
+        .delete()
+        .eq('id', id)
+
+      if (error) throw error
+
+      setFolders(folders.filter(folder => folder.id !== id))
+      
+      // If the deleted folder was selected, reset to show all captures
+      if (selectedFolderId === id) {
+        setSelectedFolderId(null)
+      }
+
+      // Refresh captures and counts
+      fetchCaptures()
+    } catch (error) {
+      console.error('Error deleting folder:', error)
+      throw error
+    }
+  }
+
+  const handleSelectFolder = (folderId: string | null) => {
+    setSelectedFolderId(folderId)
+    // Fetch captures will be called by useEffect when selectedFolderId changes
+  }
+
+  // Refetch captures when folder selection changes
+  useEffect(() => {
+    if (!loading) {
+      fetchCaptures()
+    }
+  }, [selectedFolderId])
+
+  const handleDelete = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('captures')
+        .delete()
+        .eq('id', id)
+
+      if (error) throw error
+
+      setCaptures(captures.filter(capture => capture.id !== id))
+      calculateFolderCounts()
+    } catch (error) {
+      console.error('Error deleting capture:', error)
+      alert('Failed to delete capture. Please try again.')
+    }
+  }
+
+  const handleUpdateCapture = async (updatedCapture: Partial<Capture>) => {
+    try {
+      const { error } = await supabase
+        .from('captures')
+        .update({
+          title: updatedCapture.title,
+          content: updatedCapture.content,
+          folder_id: updatedCapture.folder_id,
+          tags: updatedCapture.tags,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', updatedCapture.id)
+
+      if (error) throw error
+
+      // Update local state
+      setCaptures(captures.map(capture => 
+        capture.id === updatedCapture.id 
+          ? { ...capture, ...updatedCapture, updated_at: new Date().toISOString() }
+          : capture
+      ))
+
+      // Update selected capture if it's the one being edited
+      if (selectedCapture?.id === updatedCapture.id) {
+        setSelectedCapture({ ...selectedCapture, ...updatedCapture, updated_at: new Date().toISOString() })
+      }
+
+      // Refresh tags
+      const tags = new Set<string>()
+      captures.forEach(capture => {
+        if (capture.id === updatedCapture.id) {
+          updatedCapture.tags?.forEach(tag => tags.add(tag))
+        } else {
+          capture.tags?.forEach(tag => tags.add(tag))
+        }
+      })
+      setAllTags(Array.from(tags).sort())
+
+      // Recalculate folder counts
+      calculateFolderCounts()
+
+    } catch (error) {
+      console.error('Error updating capture:', error)
+      throw error
+    }
+  }
+
+  const handleCaptureClick = (capture: Capture) => {
+    setSelectedCapture(capture)
+    setIsModalOpen(true)
+  }
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false)
+    setSelectedCapture(null)
+  }
+
+  const handleCloseNewCaptureModal = () => {
+    setIsNewCaptureModalOpen(false)
+  }
+
+  const handleCreateCapture = async (newCaptureData: Partial<Capture>) => {
+    try {
+      const { data, error } = await supabase
+        .from('captures')
+        .insert({
+          title: newCaptureData.title || 'Untitled Capture',
+          content: newCaptureData.content || '',
+          folder_id: newCaptureData.folder_id || null,
+          tags: newCaptureData.tags || [],
+          user_id: user.id
+        })
+        .select()
+        .single()
+
+      if (error) throw error
+
+      // Add the new capture to the local state
+      setCaptures([data, ...captures])
+
+      // Update tags
+      const tags = new Set<string>()
+      captures.forEach(capture => {
+        capture.tags?.forEach(tag => tags.add(tag))
+      })
+      newCaptureData.tags?.forEach(tag => tags.add(tag))
+      setAllTags(Array.from(tags).sort())
+
+      // Recalculate folder counts
+      calculateFolderCounts()
+
+      // Close the modal
+      setIsNewCaptureModalOpen(false)
+
+    } catch (error) {
+      console.error('Error creating capture:', error)
+      alert('Failed to create capture. Please try again.')
+      throw error
+    }
+  }
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    onSignOut()
+  }
+
+  const filteredCaptures = captures.filter(capture => {
+    // For free users, ignore search and tag filters
+    if (profile?.plan !== 'pro') {
+      return true
+    }
+    
+    // For pro users, apply all filters
+    const matchesSearch = !searchTerm || 
+      capture.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      capture.title.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesTag = !selectedTag || capture.tags?.includes(selectedTag)
+    return matchesSearch && matchesTag
+  })
+
+  // Apply date filtering only for Pro users
+  const dateFilteredCaptures = filteredCaptures.filter(capture => {
+    // For free users, ignore date filters
+    if (profile?.plan !== 'pro') {
+      return true
+    }
+    
+    if (!startDate && !endDate) return true
+    
+    const captureDate = new Date(capture.created_at || '')
+    const start = startDate ? new Date(startDate) : null
+    const end = endDate ? new Date(endDate) : null
+    
+    if (start && captureDate < start) return false
+    if (end && captureDate > end) return false
+    
+    return true
+  })
+
+  // Get all captures count for "All Captures" folder
+  const getAllCapturesCount = async () => {
+    try {
+      const { count, error } = await supabase
+        .from('captures')
+        .select('*', { count: 'exact', head: true })
+
+      if (error) throw error
+      return count || 0
+    } catch (error) {
+      console.error('Error getting all captures count:', error)
+      return captures.length
+    }
+  }
+
+  const [allCapturesCount, setAllCapturesCount] = useState(0)
+
+  useEffect(() => {
+    getAllCapturesCount().then(setAllCapturesCount)
+  }, [captures])
+
+  const stats = {
+    total: allCapturesCount,
+    thisWeek: dateFilteredCaptures.filter(c => {
+      const weekAgo = new Date()
+      weekAgo.setDate(weekAgo.getDate() - 7)
+      return new Date(c.created_at || '') > weekAgo
+    }).length,
+    totalTags: allTags.length
+  }
+
+  const getSelectedFolderName = () => {
+    if (!selectedFolderId) return 'All Captures'
+    const folder = folders.find(f => f.id === selectedFolderId)
+    return folder ? folder.name : 'Unknown Folder'
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading your captures...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
+                <FileText className="w-5 h-5 text-white" />
+              </div>
+              <h1 className="text-xl font-semibold text-gray-900">Text Vault Dashboard</h1>
+              <button
+                onClick={() => setIsNewCaptureModalOpen(true)}
+                className="ml-4 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md"
+              >
+                <Plus className="w-4 h-4" />
+                New Capture
+              </button>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              {/* Navigation Links */}
+              <nav className="flex items-center gap-4 mr-6">
+                <Link 
+                  to="/" 
+                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
+                >
+                  <Home className="w-4 h-4" />
+                  Home
+                </Link>
+                
+                <button
+                  onClick={() => navigate('/dashboard')}
+                  className="flex items-center gap-2 text-indigo-600 font-medium text-sm"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  Dashboard
+                </button>
+                
+                <Link 
+                  to="/pricing" 
+                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
+                >
+                  <DollarSign className="w-4 h-4" />
+                  Pricing
+                </Link>
+              </nav>
+              
+              {/* User Actions */}
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <User className="w-4 h-4" />
+                {user.email}
+              </div>
+              <button
+                onClick={() => setShowPlanDetailsModal(true)}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+              >
+                <FileText className="w-4 h-4" />
+                Plan Details
+              </button>
+              <button
+                onClick={handleSignOut}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex gap-8">
+          {/* Left Sidebar - Folders */}
+          <div className="flex-shrink-0">
+            <FolderList
+              folders={folders}
+              selectedFolderId={selectedFolderId}
+              onSelectFolder={handleSelectFolder}
+              onCreateFolder={handleCreateFolder}
+              onUpdateFolder={handleUpdateFolder}
+              onDeleteFolder={handleDeleteFolder}
+              captureCount={allCapturesCount}
+              folderCounts={folderCounts}
+              userPlan={profile?.plan || 'free'}
+            />
+          </div>
+
+          {/* Main Content */}
+          <div className="flex-1 min-w-0">
+            {/* Current Folder Header */}
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">{getSelectedFolderName()}</h2>
+              <p className="text-gray-600">
+                {dateFilteredCaptures.length} capture{dateFilteredCaptures.length !== 1 ? 's' : ''}
+                {selectedFolderId && ' in this folder'}
+              </p>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
+                    <p className="text-sm text-gray-600">Total Captures</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">{stats.thisWeek}</p>
+                    <p className="text-sm text-gray-600">This Week</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <TagIcon className="w-5 h-5 text-purple-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">{stats.totalTags}</p>
+                    <p className="text-sm text-gray-600">Unique Tags</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder={profile?.plan === 'pro' ? "Search captures..." : "Search available in Pro plan"}
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      disabled={profile?.plan !== 'pro'}
+                      className={`w-full pl-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
+                        profile?.plan !== 'pro' 
+                          ? 'pr-16 bg-gray-50 text-gray-400 cursor-not-allowed' 
+                          : 'pr-4'
+                      }`}
+                    />
+                    {profile?.plan !== 'pro' && (
+                      <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
+                        Pro
+                      </span>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <div className="relative">
+                    <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <select
+                      value={selectedTag}
+                      onChange={(e) => setSelectedTag(e.target.value)}
+                      disabled={profile?.plan !== 'pro'}
+                      className={`w-full pl-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 appearance-none ${
+                        profile?.plan !== 'pro' 
+                          ? 'pr-16 bg-gray-50 text-gray-400 cursor-not-allowed' 
+                          : 'pr-4 bg-white'
+                      }`}
+                    >
+                      <option value="">{profile?.plan === 'pro' ? 'All Tags' : 'Tags (Pro only)'}</option>
+                      {profile?.plan === 'pro' && allTags.map(tag => (
+                        <option key={tag} value={tag}>{tag}</option>
+                      ))}
+                    </select>
+                    {profile?.plan !== 'pro' && (
+                      <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
+                        Pro
+                      </span>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Start Date {profile?.plan !== 'pro' && '(Pro)'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => {
+                        setStartDate(e.target.value)
+                        // Refetch captures when date filter changes
+                        setTimeout(fetchCaptures, 100)
+                      }}
+                      disabled={profile?.plan !== 'pro'}
+                      className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
+                        profile?.plan !== 'pro' 
+                          ? 'bg-gray-50 text-gray-400 cursor-not-allowed pr-16' 
+                          : ''
+                      }`}
+                    />
+                    {profile?.plan !== 'pro' && (
+                      <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
+                        Pro
+                      </span>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    End Date {profile?.plan !== 'pro' && '(Pro)'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => {
+                        setEndDate(e.target.value)
+                        // Refetch captures when date filter changes
+                        setTimeout(fetchCaptures, 100)
+                      }}
+                      disabled={profile?.plan !== 'pro'}
+                      className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
+                        profile?.plan !== 'pro' 
+                          ? 'bg-gray-50 text-gray-400 cursor-not-allowed pr-16' 
+                          : ''
+                      }`}
+                    />
+                    {profile?.plan !== 'pro' && (
+                      <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
+                        Pro
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              {profile?.plan === 'pro' && (startDate || endDate) && (
+                <div className="mt-4 flex items-center justify-between">
+                  <p className="text-sm text-gray-600">
+                    Showing captures {startDate && `from ${new Date(startDate).toLocaleDateString()}`} 
+                    {startDate && endDate && ' '}
+                    {endDate && `to ${new Date(endDate).toLocaleDateString()}`}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setStartDate('')
+                      setEndDate('')
+                      fetchCaptures()
+                    }}
+                    className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
+                  >
+                    Clear Date Filters
+                  </button>
+                </div>
+              )}
+              
+              {/* Pro Feature Notice for Free Users */}
+              {profile?.plan !== 'pro' && (
+                <div className="mt-6 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-8 h-8 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-full flex items-center justify-center">
+                      <Filter className="w-4 h-4 text-yellow-600" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900">Advanced Filtering is a Pro Feature</h3>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Unlock powerful search, tag filtering, and date range capabilities to find your captures instantly.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-gray-700">
+                      <Search className="w-4 h-4 text-indigo-600" />
+                      <span>Search through all content</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-700">
+                      <TagIcon className="w-4 h-4 text-indigo-600" />
+                      <span>Filter by tags</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-700">
+                      <Filter className="w-4 h-4 text-indigo-600" />
+                      <span>Date range filtering</span>
+                    </div>
+                  </div>
+                  <Link
+                    to="/pricing"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md text-sm font-medium"
+                  >
+                    <TagIcon className="w-4 h-4" />
+                    Upgrade to Pro
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Captures Grid */}
+            {dateFilteredCaptures.length === 0 ? (
+              <div className="text-center py-12">
+                <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  {captures.length === 0 ? 'No captures yet' : 'No captures match your filters'}
+                </h3>
+                <p className="text-gray-600">
+                  {captures.length === 0 
+                    ? 'Start capturing text from websites using your Chrome extension!'
+                    : 'Try adjusting your search or filter criteria.'
+                  }
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {dateFilteredCaptures.map(capture => (
+                  <CaptureCard
+                    key={capture.id}
+                    capture={capture}
+                    onDelete={handleDelete}
+                    onClick={handleCaptureClick}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        
+        {/* Capture Detail Modal */}
+        <CaptureDetailModal
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+          capture={selectedCapture}
+          folders={folders}
+          onSave={handleUpdateCapture}
+          userPlan={profile?.plan || 'free'}
+        />
+        
+        {/* New Capture Modal */}
+        <CaptureDetailModal
+          isOpen={isNewCaptureModalOpen}
+          onClose={handleCloseNewCaptureModal}
+          capture={null}
+          folders={folders}
+          onSave={handleCreateCapture}
+          userPlan={profile?.plan || 'free'}
+        />
+        
+        {/* Plan Details Modal */}
+        <PlanDetailsModal
+          isOpen={showPlanDetailsModal}
+          onClose={() => setShowPlanDetailsModal(false)}
+          userEmail={user.email || ''}
+          profile={profile}
+        />
+      </main>
+    </div>
+  )
+}
