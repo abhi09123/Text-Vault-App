@@ -215,6 +215,20 @@ export function TermsOfService() {
             </section>
 
             <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">No Warranty for Compatibility</h2>
+              <p className="text-gray-700 mb-4">
+                We do not guarantee compatibility with all browser extensions, operating systems, or third-party websites.
+              </p>
+            </section>
+
+            <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Changes to Pricing</h2>
+              <p className="text-gray-700 mb-4">
+                We reserve the right to change pricing in the future. Users will be notified in advance and given the opportunity to cancel before any pricing change takes effect.
+              </p>
+            </section>
+
+            <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">Governing Law</h2>
               <p className="text-gray-700">
               These terms shall be governed by and construed in accordance with the laws of the State of Gujarat, India,
