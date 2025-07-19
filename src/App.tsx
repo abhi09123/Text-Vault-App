@@ -110,7 +110,7 @@ function App() {
     <Router>
       <Routes>
         {/* Landing Page */}
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<LandingPage user={user} />} />
         
         {/* Authentication Route */}
         <Route path="/auth" element={<AuthRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage} />} />

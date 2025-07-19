@@ -29,6 +29,11 @@ class PopupController {
       this.upgradeToPro();
     });
 
+    // Start trial button
+    document.getElementById('start-trial-btn').addEventListener('click', () => {
+      this.startProTrial();
+    });
+
     // Policy links
     document.getElementById('privacy-policy-link').addEventListener('click', (e) => {
       e.preventDefault();
@@ -227,11 +232,21 @@ class PopupController {
     const planBadge = document.getElementById('plan-badge');
     const messageCount = document.getElementById('message-count');
     const upgradeSection = document.getElementById('upgrade-section');
+    const startTrialBtn = document.getElementById('start-trial-btn');
+    const upgradeBtn = document.getElementById('upgrade-btn');
 
     if (planBadge) {
-      const planText = this.userProfile.plan === 'pro' 
-        ? `Pro (${this.userProfile.billing_cycle || 'monthly'})`
-        : 'Free';
+      let planText = 'Free';
+      if (this.userProfile.plan === 'pro') {
+        if (this.userProfile.payment_status === 'trial') {
+          const expiresAt = new Date(this.userProfile.sub_expires_at);
+          const now = new Date();
+          const daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24));
+          planText = `Pro Trial (${daysLeft} days left)`;
+        } else {
+          planText = `Pro (${this.userProfile.billing_cycle || 'monthly'})`;
+        }
+      }
       planBadge.textContent = planText;
       planBadge.className = `plan-badge ${this.userProfile.plan}`;
     }
@@ -243,8 +258,23 @@ class PopupController {
       messageCount.style.display = 'none';
     }
 
-    if (upgradeSection) {
-      upgradeSection.style.display = this.userProfile.plan === 'free' ? 'block' : 'none';
+    // Show/hide trial and upgrade buttons based on user status
+    if (startTrialBtn && upgradeBtn && upgradeSection) {
+      if (this.userProfile.plan === 'free') {
+        upgradeSection.style.display = 'block';
+        if (!this.userProfile.trial_used) {
+          // Show trial button for eligible users
+          startTrialBtn.style.display = 'block';
+          upgradeBtn.textContent = 'Or View Pro Plans & Pricing';
+        } else {
+          // Hide trial button if already used
+          startTrialBtn.style.display = 'none';
+          upgradeBtn.textContent = 'View Pro Plans & Pricing';
+        }
+      } else {
+        // Hide upgrade section for Pro users
+        upgradeSection.style.display = 'none';
+      }
     }
   }
 
@@ -417,6 +447,28 @@ class PopupController {
         url: baseUrl + path
       });
     });
+  }
+
+  async startProTrial() {
+    try {
+      const response = await chrome.runtime.sendMessage({ action: 'startProTrial' });
+      
+      if (response.success) {
+        this.showSuccess(response.message || '7-day Pro trial activated! 🎉');
+        // Reload user profile to update UI
+        this.loadUserProfile();
+      } else {
+        if (response.sessionExpired) {
+          this.showError('Your session has expired. Please log in again.');
+          this.showAuth();
+          return;
+        }
+        this.showError(response.error || 'Failed to start trial');
+      }
+    } catch (error) {
+      console.error('Trial activation error:', error);
+      this.showError('Error activating trial: ' + error.message);
+    }
   }
 
   escapeHtml(text) {

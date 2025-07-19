@@ -66,6 +66,11 @@ class BackgroundService {
           sendResponse(deleteResult);
           break;
         
+        case 'startProTrial':
+          const trialResult = await this.startProTrial();
+          sendResponse(trialResult);
+          break;
+        
         case 'openPopup':
           chrome.action.openPopup();
           sendResponse({ success: true });
@@ -475,6 +480,83 @@ class BackgroundService {
       }
     } catch (error) {
       console.error('Error notifying content scripts:', error);
+    }
+  }
+
+  async startProTrial() {
+    try {
+      const session = await chrome.storage.local.get(['session']);
+      if (!session.session) {
+        return { success: false, error: 'Not authenticated', sessionExpired: true };
+      }
+
+      // Get current user profile
+      const profileResponse = await this.getUserProfile();
+      if (!profileResponse.success) {
+        return profileResponse;
+      }
+
+      const profile = profileResponse.profile;
+
+      // Check if user is eligible for trial
+      if (profile.plan !== 'free') {
+        return { success: false, error: 'Trial is only available for free plan users' };
+      }
+
+      if (profile.trial_used) {
+        return { success: false, error: 'You have already used your free trial' };
+      }
+
+      // Calculate trial expiration (7 days from now)
+      const now = new Date();
+      const trialExpires = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000)); // 7 days
+
+      // Update profile to start trial
+      const response = await fetch(`${this.supabaseUrl}/rest/v1/profiles?id=eq.${session.session.user.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': this.supabaseKey,
+          'Authorization': `Bearer ${session.session.access_token}`
+        },
+        body: JSON.stringify({
+          plan: 'pro',
+          payment_status: 'trial',
+          sub_started_at: now.toISOString(),
+          sub_expires_at: trialExpires.toISOString(),
+          is_active: true,
+          trial_used: true,
+          updated_at: now.toISOString()
+        })
+      });
+
+      if (response.ok) {
+        this.notifyContentScripts('authStatusChanged');
+        return { 
+          success: true, 
+          message: '7-day Pro trial activated! Enjoy unlimited features.',
+          expiresAt: trialExpires.toISOString()
+        };
+      } else {
+        if (this.isAuthError(response)) {
+          await this.handleAuthError();
+          return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
+        }
+        
+        try {
+          const error = await response.json();
+          return { success: false, error: error.message || 'Failed to start trial' };
+        } catch {
+          return { success: false, error: 'Failed to start trial' };
+        }
+      }
+    } catch (error) {
+      console.error('Start trial error:', error);
+      if (this.isAuthError(null, error)) {
+        await this.handleAuthError();
+        return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
+      }
+      return { success: false, error: error.message || 'Failed to start trial' };
     }
   }
 }

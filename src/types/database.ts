@@ -9,6 +9,7 @@ export interface Database {
           billing_cycle: 'monthly' | 'yearly'
           created_at: string | null
           updated_at: string | null
+          trial_used: boolean
         }
         Insert: {
           id: string
@@ -17,6 +18,7 @@ export interface Database {
           billing_cycle?: 'monthly' | 'yearly'
           created_at?: string | null
           updated_at?: string | null
+          trial_used?: boolean
         }
         Update: {
           id?: string
@@ -25,6 +27,7 @@ export interface Database {
           billing_cycle?: 'monthly' | 'yearly'
           created_at?: string | null
           updated_at?: string | null
+          trial_used?: boolean
         }
       }
       folders: {

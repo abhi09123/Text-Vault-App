@@ -1,8 +1,9 @@
 import React from 'react'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star } from 'lucide-react'
+import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
+import { User } from '@supabase/supabase-js'
 
 // Currency symbols mapping
 const currencySymbols: Record<string, string> = {
@@ -82,7 +83,11 @@ const currencySymbols: Record<string, string> = {
   SSP: '£'
 }
 
-export function LandingPage() {
+interface LandingPageProps {
+  user: User | null
+}
+
+export function LandingPage({ user }: LandingPageProps) {
   const [localCurrencySymbol, setLocalCurrencySymbol] = useState('$')
   const [localCurrencyCode, setLocalCurrencyCode] = useState('USD')
   const [convertedMonthlyPrice, setConvertedMonthlyPrice] = useState(3)
@@ -197,9 +202,18 @@ export function LandingPage() {
               to="/auth"
               className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
             >
-              Start Capturing Now
+              {user ? 'Go to Dashboard' : 'Start Capturing Now'}
               <ArrowRight className="w-5 h-5" />
             </Link>
+            {!user && (
+              <Link 
+                to="/auth"
+                className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
+              >
+                <Gift className="w-5 h-5" />
+                Start 7-Day Free Trial
+              </Link>
+            )}
             <a 
               href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
               target="_blank"
@@ -350,7 +364,7 @@ export function LandingPage() {
                 to="/auth"
                 className="w-full inline-block px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
               >
-                Get Started Free
+                {user ? 'Current Plan' : 'Get Started Free'}
               </Link>
             </div>
 
@@ -402,7 +416,7 @@ export function LandingPage() {
                 to="/pricing"
                 className="w-full inline-block px-6 py-3 bg-white text-indigo-600 rounded-lg hover:bg-gray-50 transition-colors font-semibold"
               >
-                Upgrade to Pro
+                {user ? 'Manage Plan' : 'Try Pro Free'}
               </Link>
             </div>
           </div>
@@ -431,7 +445,7 @@ export function LandingPage() {
             to="/auth"
             className="inline-flex items-center gap-2 px-8 py-4 bg-white text-indigo-600 rounded-xl hover:bg-gray-50 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
           >
-            Get Started Free
+            {user ? 'Go to Dashboard' : 'Start 7-Day Free Trial'}
             <ArrowRight className="w-5 h-5" />
           </Link>
         </div>

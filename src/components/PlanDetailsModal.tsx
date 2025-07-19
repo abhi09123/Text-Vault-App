@@ -22,8 +22,28 @@ export function PlanDetailsModal({ isOpen, onClose, userEmail, profile }: PlanDe
   }
 
   const calculatePlanEndDate = () => {
-    if (!profile.created_at || profile.plan === 'free') {
+    if (profile.plan === 'free') {
       return 'N/A (Free Plan)'
+    }
+
+    // Handle trial users
+    if (profile.payment_status === 'trial' && profile.sub_expires_at) {
+      const expiresAt = new Date(profile.sub_expires_at)
+      const now = new Date()
+      const daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24))
+      const hoursLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60))
+      
+      if (daysLeft > 1) {
+        return `Trial ends in ${daysLeft} days`
+      } else if (hoursLeft > 1) {
+        return `Trial ends in ${hoursLeft} hours`
+      } else {
+        return 'Trial expires soon'
+      }
+    }
+
+    if (!profile.created_at) {
+      return 'Unknown'
     }
 
     const startDate = new Date(profile.created_at)
@@ -40,6 +60,9 @@ export function PlanDetailsModal({ isOpen, onClose, userEmail, profile }: PlanDe
 
   const getPlanDisplayName = () => {
     if (profile.plan === 'pro') {
+      if (profile.payment_status === 'trial') {
+        return 'Pro (7-Day Trial)'
+      }
       return `Pro (${profile.billing_cycle === 'yearly' ? 'Yearly' : 'Monthly'})`
     }
     return 'Free'
@@ -48,6 +71,9 @@ export function PlanDetailsModal({ isOpen, onClose, userEmail, profile }: PlanDe
   const getBillingCycleInfo = () => {
     if (profile.plan === 'free') {
       return 'No billing cycle (Free plan)'
+    }
+    if (profile.payment_status === 'trial') {
+      return 'Free trial (No billing)'
     }
     return profile.billing_cycle === 'yearly' ? 'Billed annually' : 'Billed monthly'
   }

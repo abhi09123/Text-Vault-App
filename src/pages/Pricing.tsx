@@ -1,9 +1,11 @@
 import React from 'react'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, Crown, Zap, ArrowRight } from 'lucide-react'
+import { Check, Crown, Zap, ArrowRight, Gift } from 'lucide-react'
 import { User } from '@supabase/supabase-js'
 import { AppHeader } from '../components/AppHeader'
+import { supabase } from '../lib/supabase'
+import { Profile } from '../types/database'
 
 // Currency symbols mapping
 const currencySymbols: Record<string, string> = {
@@ -95,6 +97,9 @@ export function Pricing({ user }: PricingProps) {
   const [convertedYearlyPrice, setConvertedYearlyPrice] = useState(15)
   const [isLoadingCurrency, setIsLoadingCurrency] = useState(true)
   const [currencyError, setCurrencyError] = useState<string | null>(null)
+  const [userProfile, setUserProfile] = useState<Profile | null>(null)
+  const [isProfileLoading, setIsProfileLoading] = useState(true)
+  const [isActivatingTrial, setIsActivatingTrial] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -169,7 +174,60 @@ export function Pricing({ user }: PricingProps) {
     }
 
     fetchAndConvertCurrency()
-  }, [])
+  }, [user])
+
+  // Load user profile when user changes
+  useEffect(() => {
+    const loadUserProfile = async () => {
+      if (!user) {
+        setUserProfile(null)
+        setIsProfileLoading(false)
+        return
+      }
+
+      setIsProfileLoading(true)
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (error) throw error
+        
+        if (data) {
+          setUserProfile(data)
+        } else {
+          // No profile exists yet, set default profile
+          setUserProfile({
+            id: user.id,
+            plan: 'free',
+            messages_count: 0,
+            billing_cycle: 'monthly',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            trial_used: false
+          })
+        }
+      } catch (error) {
+        console.error('Error loading user profile:', error)
+        // Set default profile if none exists
+        setUserProfile({
+          id: user.id,
+          plan: 'free',
+          messages_count: 0,
+          billing_cycle: 'monthly',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          trial_used: false
+        })
+      } finally {
+        setIsProfileLoading(false)
+      }
+    }
+
+    loadUserProfile()
+  }, [user])
 
   const handleUpgrade = (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
     // Check if user is logged in
@@ -184,6 +242,48 @@ export function Pricing({ user }: PricingProps) {
       : `Monthly Plan (${localCurrencySymbol}${convertedMonthlyPrice}/month)`
     
     alert(`🚧 Payment Integration Required\n\nUser: ${user.email}\nSelected: ${planDetails}\n\nIn a production app, this would:\n• Use ${user.email} for payment processing\n• Redirect to Razorpay/Stripe checkout with pre-filled email\n• Process payment securely\n• Update user plan and billing cycle after successful payment\n• Send confirmation email to ${user.email}\n\nFor demo purposes, payment processing is not implemented.`)
+  }
+
+  const handleStartTrialFromPricingPage = async () => {
+    if (!user) {
+      navigate('/auth')
+      return
+    }
+
+    if (!userProfile || userProfile.plan !== 'free' || userProfile.trial_used) {
+      alert('Trial is only available for free plan users who haven\'t used their trial yet.')
+      return
+    }
+
+    setIsActivatingTrial(true)
+    try {
+      // Calculate trial expiration (7 days from now)
+      const now = new Date()
+      const trialExpires = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000)) // 7 days
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          plan: 'pro',
+          payment_status: 'trial',
+          sub_started_at: now.toISOString(),
+          sub_expires_at: trialExpires.toISOString(),
+          is_active: true,
+          trial_used: true,
+          updated_at: now.toISOString()
+        })
+        .eq('id', user.id)
+
+      if (error) throw error
+
+      alert('🎉 7-day Pro trial activated! Redirecting to your dashboard...')
+      navigate('/dashboard')
+    } catch (error) {
+      console.error('Error starting trial:', error)
+      alert('Failed to start trial. Please try again.')
+    } finally {
+      setIsActivatingTrial(false)
+    }
   }
 
   const handleLoginToUpgrade = () => {
@@ -378,19 +478,41 @@ export function Pricing({ user }: PricingProps) {
             </ul>
 
             {user ? (
-              <button
-                onClick={() => handleUpgrade(selectedBillingCycle)}
-                className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
-              >
-                Upgrade to Pro ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              <div className="space-y-3">
+                {/* Show trial button if user is eligible */}
+                {isProfileLoading ? (
+                  <button
+                    disabled
+                    className="w-full py-3 px-4 bg-gray-300 text-gray-500 rounded-lg font-semibold cursor-not-allowed"
+                  >
+                    Loading plan...
+                  </button>
+                ) : userProfile?.plan === 'free' && !userProfile?.trial_used ? (
+                  <button
+                    onClick={handleStartTrialFromPricingPage}
+                    disabled={isActivatingTrial}
+                    className="w-full py-3 px-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg font-semibold hover:from-green-600 hover:to-emerald-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Gift className="w-4 h-4" />
+                    {isActivatingTrial ? 'Activating Trial...' : 'Start 7-Day Free Trial'}
+                  </button>
+                ) : null}
+                
+                {/* Regular upgrade button */}
+                <button
+                  onClick={() => handleUpgrade(selectedBillingCycle)}
+                  className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                >
+                  {userProfile?.plan === 'free' && !userProfile?.trial_used ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
             ) : (
               <button
                 onClick={handleLoginToUpgrade}
                 className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
               >
-                Login to Upgrade to Pro
+                Login to Start Free Trial
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -456,7 +578,7 @@ export function Pricing({ user }: PricingProps) {
               className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
             >
               <Crown className="w-5 h-5" />
-              Start Your Pro Journey (Yearly - Save 58%)
+              {userProfile?.plan === 'free' && !userProfile?.trial_used ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
@@ -464,8 +586,8 @@ export function Pricing({ user }: PricingProps) {
               onClick={handleLoginToUpgrade}
               className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
             >
-              <Crown className="w-5 h-5" />
-              Login to Start Your Pro Journey
+              <Gift className="w-5 h-5" />
+              Login to Start 7-Day Free Trial
               <ArrowRight className="w-4 h-4" />
             </button>
           )}

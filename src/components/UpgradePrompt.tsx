@@ -1,14 +1,18 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Crown, Check, AlertCircle } from 'lucide-react'
+import { Crown, Check, AlertCircle, Gift } from 'lucide-react'
+import { Profile } from '../types/database'
 
 interface UpgradePromptProps {
   messagesCount: number
+  profile: Profile | null
+  onStartTrial?: () => Promise<void>
 }
 
-export function UpgradePrompt({ messagesCount }: UpgradePromptProps) {
+export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradePromptProps) {
   const isNearLimit = messagesCount >= 20
   const isAtLimit = messagesCount >= 25
+  const canStartTrial = profile?.plan === 'free' && !profile?.trial_used
   
   return (
     <div className={`mb-8 rounded-xl border-2 ${
@@ -58,6 +62,28 @@ export function UpgradePrompt({ messagesCount }: UpgradePromptProps) {
             <p className="text-xs text-gray-500 self-center">
               Secure payment processing required
             </p>
+            
+            {/* Free Trial CTA */}
+            {canStartTrial && onStartTrial && (
+              <div className="mb-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-8 h-8 bg-gradient-to-r from-green-100 to-emerald-200 rounded-full flex items-center justify-center">
+                    <Gift className="w-4 h-4 text-green-600" />
+                  </div>
+                  <h4 className="text-lg font-semibold text-green-900">Try Pro Free for 7 Days!</h4>
+                </div>
+                <p className="text-sm text-green-700 mb-4">
+                  Get full access to all Pro features with no credit card required. Cancel anytime.
+                </p>
+                <button
+                  onClick={onStartTrial}
+                  className="inline-flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-sm hover:shadow-md font-medium"
+                >
+                  <Gift className="w-4 h-4" />
+                  Start 7-Day Free Trial
+                </button>
+              </div>
+            )}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Free Plan */}
@@ -127,7 +153,7 @@ export function UpgradePrompt({ messagesCount }: UpgradePromptProps) {
                 className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md font-medium"
               >
                 <Crown className="w-4 h-4" />
-                Upgrade to Pro
+                {canStartTrial ? 'Or Upgrade to Pro' : 'Upgrade to Pro'}
               </Link>
             </div>
           </div>

@@ -351,6 +351,37 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
   }
 
+  const handleStartTrial = async () => {
+    try {
+      // Calculate trial expiration (7 days from now)
+      const now = new Date()
+      const trialExpires = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000)) // 7 days
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          plan: 'pro',
+          payment_status: 'trial',
+          sub_started_at: now.toISOString(),
+          sub_expires_at: trialExpires.toISOString(),
+          is_active: true,
+          trial_used: true,
+          updated_at: now.toISOString()
+        })
+        .eq('id', user.id)
+
+      if (error) throw error
+
+      // Reload user profile to update UI
+      await loadUserProfile()
+      
+      alert('🎉 7-day Pro trial activated! Enjoy unlimited features.')
+    } catch (error) {
+      console.error('Error starting trial:', error)
+      alert('Failed to start trial. Please try again.')
+    }
+  }
+
   const handleSignOut = async () => {
     await supabase.auth.signOut()
     onSignOut()
@@ -785,6 +816,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     onClick={handleCaptureClick}
                   />
                 ))}
+                profile={profile}
+                onStartTrial={handleStartTrial}
               </div>
             )}
           </div>
