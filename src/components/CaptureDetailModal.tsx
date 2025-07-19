@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react'
 import { Capture, Folder } from '../types/database'
 import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink } from 'lucide-react'
 
+// Import jsPDF from CDN (will be loaded via script tag)
+declare const jsPDF: any
+
 interface CaptureDetailModalProps {
   isOpen: boolean
   onClose: () => void
@@ -100,6 +103,67 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+  }
+
+  const handleDownloadPDF = () => {
+    if (!capture) return
+    
+    // Check if jsPDF is available
+    if (typeof jsPDF === 'undefined') {
+      alert('PDF generation library is not loaded. Please refresh the page and try again.')
+      return
+    }
+    
+    try {
+      // Create new PDF document
+      const doc = new jsPDF()
+      
+      // Set font and title
+      doc.setFontSize(16)
+      doc.text(capture.title || 'Untitled Capture', 20, 20)
+      
+      // Add metadata
+      doc.setFontSize(10)
+      doc.text(`Created: ${formatDate(capture.created_at)}`, 20, 35)
+      if (capture.source_url) {
+        doc.text(`Source: ${capture.source_url}`, 20, 45)
+      }
+      if (capture.tags && capture.tags.length > 0) {
+        doc.text(`Tags: ${capture.tags.join(', ')}`, 20, 55)
+      }
+      
+      // Add content
+      doc.setFontSize(12)
+      const startY = capture.source_url || (capture.tags && capture.tags.length > 0) ? 70 : 60
+      
+      // Split content into lines that fit the page width
+      const pageWidth = doc.internal.pageSize.getWidth()
+      const margin = 20
+      const maxWidth = pageWidth - (margin * 2)
+      
+      const lines = doc.splitTextToSize(capture.content || '', maxWidth)
+      
+      // Add content with page breaks if needed
+      let currentY = startY
+      const lineHeight = 7
+      const pageHeight = doc.internal.pageSize.getHeight()
+      const bottomMargin = 20
+      
+      lines.forEach((line: string) => {
+        if (currentY + lineHeight > pageHeight - bottomMargin) {
+          doc.addPage()
+          currentY = 20
+        }
+        doc.text(line, margin, currentY)
+        currentY += lineHeight
+      })
+      
+      // Save the PDF
+      doc.save(`${capture.title || 'capture'}.pdf`)
+    } catch (error) {
+      console.error('Error generating PDF:', error)
+      alert('Failed to generate PDF. Please try again.')
+    }
   }
 
   const handleCancel = () => {
@@ -330,6 +394,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               >
                 <Download className="w-4 h-4" />
                 Download as JSON
+              </button>
+              <button
+                onClick={handleDownloadPDF}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                <FileText className="w-4 h-4" />
+                Download as PDF
               </button>
               </div>
             )}
