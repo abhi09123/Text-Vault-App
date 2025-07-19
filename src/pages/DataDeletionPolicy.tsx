@@ -124,7 +124,7 @@ export function DataDeletionPolicy() {
                 For complete account deletion or complex requests, email us at:
               </p>
               <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                <p className="text-gray-700 mb-2"><strong>Email:</strong> privacy@textcapturepro.com</p>
+                <p className="text-gray-700 mb-2"><strong>Email:</strong> support@textvault.app</p>
                 <p className="text-gray-700 mb-2"><strong>Subject:</strong> Data Deletion Request</p>
                 <p className="text-gray-700 text-sm">
                   <strong>Include:</strong> Your registered email address and specific deletion requirements

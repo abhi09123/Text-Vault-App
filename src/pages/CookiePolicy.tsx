@@ -141,7 +141,7 @@ export function CookiePolicy() {
 
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
                 <p className="text-orange-800 text-sm">
-                  <strong>Important:</strong> Disabling essential cookies may prevent Text Capture Pro from 
+                  <strong>Important:</strong> Disabling essential cookies may prevent Text Vault App from 
                   functioning properly. You may not be able to log in or use certain features.
                 </p>
               </div>
@@ -152,7 +152,7 @@ export function CookiePolicy() {
               </p>
               <ol className="list-decimal list-inside text-gray-700 space-y-2">
                 <li>Go to Chrome Extensions (chrome://extensions/)</li>
-                <li>Find Text Capture Pro</li>
+                <li>Find Text Vault App</li>
                 <li>Click "Details"</li>
                 <li>Scroll down and click "Extension options" or use the popup settings</li>
                 <li>Use the logout function to clear stored authentication data</li>
