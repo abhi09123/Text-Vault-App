@@ -92,6 +92,16 @@ export function TermsOfService() {
             </section>
 
             <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Refund Policy</h2>
+              <p className="text-gray-700 mb-4">
+                We handle refund requests on a case-by-case basis to ensure fair treatment for all users.
+              </p>
+              <p className="text-gray-700">
+                Refunds will be processed within 5–7 business days after approval.
+              </p>
+            </section>
+
+            <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <AlertTriangle className="w-6 h-6 text-yellow-600" />
                 Acceptable Use Policy
