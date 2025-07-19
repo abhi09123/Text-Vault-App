@@ -105,18 +105,36 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
     URL.revokeObjectURL(url)
   }
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     if (!capture) return
     
-    // Check if jsPDF is available
-    if (typeof jsPDF === 'undefined') {
-      alert('PDF generation library is not loaded. Please refresh the page and try again.')
-      return
-    }
-    
     try {
+      // Dynamically load jsPDF if not already loaded
+      let jsPDFLib = (window as any).jsPDF
+      
+      if (!jsPDFLib) {
+        // Load jsPDF dynamically
+        const script = document.createElement('script')
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+        
+        await new Promise((resolve, reject) => {
+          script.onload = resolve
+          script.onerror = reject
+          document.head.appendChild(script)
+        })
+        
+        // Wait a bit for the library to initialize
+        await new Promise(resolve => setTimeout(resolve, 100))
+        jsPDFLib = (window as any).jsPDF
+      }
+      
+      if (!jsPDFLib) {
+        alert('Failed to load PDF generation library. Please check your internet connection and try again.')
+        return
+      }
+      
       // Create new PDF document
-      const doc = new jsPDF()
+      const doc = new jsPDFLib()
       
       // Set font and title
       doc.setFontSize(16)
@@ -162,7 +180,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
       doc.save(`${capture.title || 'capture'}.pdf`)
     } catch (error) {
       console.error('Error generating PDF:', error)
-      alert('Failed to generate PDF. Please try again.')
+      alert('Failed to generate PDF. Please try again or check your internet connection.')
     }
   }
 
