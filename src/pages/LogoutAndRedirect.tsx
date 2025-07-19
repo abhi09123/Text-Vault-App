@@ -15,7 +15,7 @@ export function LogoutAndRedirect() {
         console.error('Error signing out from web dashboard:', error)
       } finally {
         // After signing out, redirect to the dashboard (which will then handle re-authentication)
-        navigate('/dashboard', { replace: true })
+        navigate('/auth', { replace: true })
       }
     }
 
@@ -27,6 +27,7 @@ export function LogoutAndRedirect() {
       <div className="text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
         <p className="text-gray-600">Synchronizing dashboard session...</p>
+        <p className="text-sm text-gray-500 mt-2">Clearing previous session and redirecting...</p>
         <p className="text-sm text-gray-500 mt-2">Clearing previous session and redirecting...</p>
       </div>
     </div>
