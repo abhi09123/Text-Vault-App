@@ -2,9 +2,6 @@ import React, { useState, useEffect } from 'react'
 import { Capture, Folder } from '../types/database'
 import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink } from 'lucide-react'
 
-// Import jsPDF from CDN (will be loaded via script tag)
-declare const jsPDF: any
-
 interface CaptureDetailModalProps {
   isOpen: boolean
   onClose: () => void
@@ -103,105 +100,6 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-  }
-
-  const handleDownloadPDF = () => {
-    if (!capture) return
-    
-    try {
-      // Create HTML content for PDF
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="UTF-8">
-          <title>${capture.title || 'Untitled Capture'}</title>
-          <style>
-            body {
-              font-family: Arial, sans-serif;
-              max-width: 800px;
-              margin: 0 auto;
-              padding: 20px;
-              line-height: 1.6;
-              color: #333;
-            }
-            .header {
-              border-bottom: 2px solid #333;
-              padding-bottom: 10px;
-              margin-bottom: 20px;
-            }
-            .title {
-              font-size: 24px;
-              font-weight: bold;
-              margin-bottom: 10px;
-            }
-            .metadata {
-              font-size: 12px;
-              color: #666;
-              margin-bottom: 20px;
-            }
-            .content {
-              white-space: pre-wrap;
-              word-wrap: break-word;
-            }
-            .tags {
-              margin-top: 20px;
-              padding-top: 10px;
-              border-top: 1px solid #ddd;
-              font-size: 14px;
-            }
-            @media print {
-              body { margin: 0; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="title">${capture.title || 'Untitled Capture'}</div>
-            <div class="metadata">
-              <div>Created: ${formatDate(capture.created_at)}</div>
-              ${capture.source_url ? `<div>Source: ${capture.source_url}</div>` : ''}
-            </div>
-          </div>
-          <div class="content">${(capture.content || '').replace(/\n/g, '<br>')}</div>
-          ${capture.tags && capture.tags.length > 0 ? `
-            <div class="tags">
-              <strong>Tags:</strong> ${capture.tags.join(', ')}
-            </div>
-          ` : ''}
-        </body>
-        </html>
-      `
-      
-      // Create a new window for printing
-      const printWindow = window.open('', '_blank')
-      if (!printWindow) {
-        alert('Please allow popups to download PDF')
-        return
-      }
-      
-      printWindow.document.write(htmlContent)
-      printWindow.document.close()
-      
-      // Wait for content to load, then trigger print dialog
-      printWindow.onload = () => {
-        setTimeout(() => {
-          printWindow.print()
-          // Close the window after printing
-          setTimeout(() => {
-            printWindow.close()
-          }, 1000)
-        }, 500)
-      }
-      
-      // Show instructions to user
-      alert('A print dialog will open. Choose "Save as PDF" or "Microsoft Print to PDF" as your printer to save as PDF file.')
-      
-    } catch (error) {
-      console.error('Error generating PDF:', error)
-      alert('Failed to open print dialog. Downloading as text file instead.')
-      handleDownloadText()
-    }
   }
 
   const handleCancel = () => {
@@ -432,13 +330,6 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               >
                 <Download className="w-4 h-4" />
                 Download as JSON
-              </button>
-              <button
-                onClick={handleDownloadPDF}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-              >
-                <FileText className="w-4 h-4" />
-                Download as PDF
               </button>
               </div>
             )}
