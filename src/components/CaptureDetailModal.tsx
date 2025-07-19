@@ -113,24 +113,59 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
       let jsPDFLib = (window as any).jsPDF
       
       if (!jsPDFLib) {
-        // Load jsPDF dynamically
-        const script = document.createElement('script')
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+        // Try multiple CDN sources as fallback
+        const cdnSources = [
+          'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+          'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
+          'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+        ]
         
-        await new Promise((resolve, reject) => {
-          script.onload = resolve
-          script.onerror = reject
-          document.head.appendChild(script)
-        })
+        let loaded = false
         
-        // Wait a bit for the library to initialize
-        await new Promise(resolve => setTimeout(resolve, 100))
-        jsPDFLib = (window as any).jsPDF
-      }
-      
-      if (!jsPDFLib) {
-        alert('Failed to load PDF generation library. Please check your internet connection and try again.')
-        return
+        for (const src of cdnSources) {
+          try {
+            console.log(`Attempting to load jsPDF from: ${src}`)
+            const script = document.createElement('script')
+            script.src = src
+            
+            await new Promise((resolve, reject) => {
+              const timeout = setTimeout(() => {
+                reject(new Error('Timeout loading script'))
+              }, 10000) // 10 second timeout
+              
+              script.onload = () => {
+                clearTimeout(timeout)
+                resolve(true)
+              }
+              script.onerror = () => {
+                clearTimeout(timeout)
+                reject(new Error('Failed to load script'))
+              }
+              document.head.appendChild(script)
+            })
+            
+            // Wait for library to initialize
+            await new Promise(resolve => setTimeout(resolve, 200))
+            jsPDFLib = (window as any).jsPDF
+            
+            if (jsPDFLib) {
+              console.log('jsPDF loaded successfully from:', src)
+              loaded = true
+              break
+            }
+          } catch (error) {
+            console.warn(`Failed to load from ${src}:`, error)
+            continue
+          }
+        }
+        
+        if (!loaded || !jsPDFLib) {
+          // Fallback: Create a simple text-based PDF alternative
+          console.warn('jsPDF failed to load, using text fallback')
+          handleDownloadText()
+          alert('PDF library unavailable. Downloaded as text file instead.')
+          return
+        }
       }
       
       // Create new PDF document
