@@ -47,7 +47,7 @@ class PopupController {
 
     // Go to Dashboard button
     document.getElementById('go-to-dashboard-btn').addEventListener('click', () => {
-      this.goToDashboard();
+      this.goToDashboardWithSessionSync();
     });
 
     // Enter key for login
@@ -427,6 +427,10 @@ class PopupController {
 
   goToDashboard() {
     this.openWebDashboardPage('/dashboard');
+  }
+
+  goToDashboardWithSessionSync() {
+    this.openWebDashboardPage('/logout-and-redirect');
   }
 
   openWebDashboardPage(path) {

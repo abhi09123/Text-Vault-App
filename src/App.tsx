@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { AuthForm } from './components/AuthForm'
 import { Dashboard } from './components/Dashboard'
 import { LandingPage } from './pages/LandingPage'
+import { LogoutAndRedirect } from './pages/LogoutAndRedirect'
 import { Pricing } from './pages/Pricing'
 import { PrivacyPolicy } from './pages/PrivacyPolicy'
 import { TermsOfService } from './pages/TermsOfService'
@@ -117,6 +118,9 @@ function App() {
         
         {/* Authentication Route */}
         <Route path="/auth" element={<AuthRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage} />} />
+        
+        {/* Session Synchronization Route */}
+        <Route path="/logout-and-redirect" element={<LogoutAndRedirect />} />
         
         {/* Protected Dashboard Route */}
         <Route 
