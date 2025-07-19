@@ -272,15 +272,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           title: updatedCapture.title,
           content: updatedCapture.content,
           folder_id: updatedCapture.folder_id,
-          billing_cycle: 'monthly',
           tags: updatedCapture.tags,
           updated_at: new Date().toISOString(),
-          payment_status: null,
-          payu_sub_id: null,
-          sub_started_at: null,
-          sub_expires_at: null,
-          is_active: null,
-          trial_used: false
         })
         .eq('id', updatedCapture.id)
 
