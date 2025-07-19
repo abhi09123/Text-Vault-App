@@ -1,9 +1,87 @@
 import React from 'react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, Crown, Zap, ArrowRight } from 'lucide-react'
 import { User } from '@supabase/supabase-js'
 import { AppHeader } from '../components/AppHeader'
+
+// Currency symbols mapping
+const currencySymbols: Record<string, string> = {
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+  CAD: 'C$',
+  AUD: 'A$',
+  CHF: 'CHF',
+  CNY: '¥',
+  INR: '₹',
+  KRW: '₩',
+  BRL: 'R$',
+  MXN: '$',
+  RUB: '₽',
+  ZAR: 'R',
+  SGD: 'S$',
+  HKD: 'HK$',
+  NOK: 'kr',
+  SEK: 'kr',
+  DKK: 'kr',
+  PLN: 'zł',
+  CZK: 'Kč',
+  HUF: 'Ft',
+  RON: 'lei',
+  BGN: 'лв',
+  HRK: 'kn',
+  TRY: '₺',
+  ILS: '₪',
+  AED: 'د.إ',
+  SAR: 'ر.س',
+  QAR: 'ر.ق',
+  KWD: 'د.ك',
+  BHD: '.د.ب',
+  OMR: 'ر.ع.',
+  JOD: 'د.ا',
+  LBP: 'ل.ل',
+  EGP: 'ج.م',
+  MAD: 'د.م.',
+  TND: 'د.ت',
+  DZD: 'د.ج',
+  LYD: 'ل.د',
+  SDG: 'ج.س.',
+  ETB: 'Br',
+  KES: 'KSh',
+  UGX: 'USh',
+  TZS: 'TSh',
+  RWF: 'RF',
+  GHS: '₵',
+  NGN: '₦',
+  XOF: 'CFA',
+  XAF: 'FCFA',
+  MGA: 'Ar',
+  MUR: '₨',
+  SCR: '₨',
+  MWK: 'MK',
+  ZMW: 'ZK',
+  BWP: 'P',
+  SZL: 'L',
+  LSL: 'L',
+  NAD: 'N$',
+  AOA: 'Kz',
+  MZN: 'MT',
+  STD: 'Db',
+  CVE: '$',
+  GMD: 'D',
+  GNF: 'FG',
+  LRD: 'L$',
+  SLL: 'Le',
+  CDF: 'FC',
+  BIF: 'FBu',
+  KMF: 'CF',
+  DJF: 'Fdj',
+  ERN: 'Nfk',
+  SOS: 'S',
+  SSP: '£'
+}
 
 interface PricingProps {
   user: User | null
@@ -11,7 +89,87 @@ interface PricingProps {
 
 export function Pricing({ user }: PricingProps) {
   const [selectedBillingCycle, setSelectedBillingCycle] = useState<'monthly' | 'yearly'>('yearly')
+  const [localCurrencySymbol, setLocalCurrencySymbol] = useState('$')
+  const [localCurrencyCode, setLocalCurrencyCode] = useState('USD')
+  const [convertedMonthlyPrice, setConvertedMonthlyPrice] = useState(3)
+  const [convertedYearlyPrice, setConvertedYearlyPrice] = useState(15)
+  const [isLoadingCurrency, setIsLoadingCurrency] = useState(true)
+  const [currencyError, setCurrencyError] = useState<string | null>(null)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const fetchAndConvertCurrency = async () => {
+      setIsLoadingCurrency(true)
+      setCurrencyError(null)
+
+      try {
+        // Step 1: Get user's country and currency from IP geolocation (try multiple services)
+        let detectedCurrency = 'USD'
+        
+        try {
+          // Try ip-api.com first (HTTPS)
+          const geoResponse = await fetch('https://ip-api.com/json?fields=currency')
+          if (geoResponse.ok) {
+            const geoData = await geoResponse.json()
+            detectedCurrency = geoData.currency || 'USD'
+          } else {
+            throw new Error('ip-api failed')
+          }
+        } catch (error) {
+          console.log('ip-api failed, trying backup service...')
+          try {
+            // Backup: Try ipapi.co
+            const backupResponse = await fetch('https://ipapi.co/currency/')
+            if (backupResponse.ok) {
+              const currencyText = await backupResponse.text()
+              detectedCurrency = currencyText.trim() || 'USD'
+            }
+          } catch (backupError) {
+            console.log('Backup geolocation service also failed')
+          }
+        }
+        
+        console.log('Detected currency:', detectedCurrency)
+        
+        // If already USD, no conversion needed
+        if (detectedCurrency === 'USD') {
+          setIsLoadingCurrency(false)
+          return
+        }
+
+        // Step 2: Get exchange rates
+        const exchangeResponse = await fetch('https://open.er-api.com/v6/latest/USD')
+        if (!exchangeResponse.ok) {
+          throw new Error('Failed to fetch exchange rates')
+        }
+        const exchangeData = await exchangeResponse.json()
+        
+        const exchangeRate = exchangeData.rates[detectedCurrency]
+        if (!exchangeRate) {
+          throw new Error(`Exchange rate not found for ${detectedCurrency}`)
+        }
+
+        // Step 3: Convert prices
+        const newMonthlyPrice = Math.round(3 * exchangeRate)
+        const newYearlyPrice = Math.round(15 * exchangeRate)
+
+        // Step 4: Update state
+        setLocalCurrencyCode(detectedCurrency)
+        setLocalCurrencySymbol(currencySymbols[detectedCurrency] || detectedCurrency)
+        setConvertedMonthlyPrice(newMonthlyPrice)
+        setConvertedYearlyPrice(newYearlyPrice)
+
+      } catch (error) {
+        console.error('Currency conversion error:', error)
+        setCurrencyError('Unable to load local pricing. Showing USD prices.')
+        // Keep default USD values
+      } finally {
+        setIsLoadingCurrency(false)
+      }
+    }
+
+    fetchAndConvertCurrency()
+  }, [])
 
   const handleUpgrade = (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
     // Check if user is logged in
@@ -21,9 +179,9 @@ export function Pricing({ user }: PricingProps) {
     }
 
     // In a real app, this would integrate with Stripe, PayPal, etc.
-    const planDetails = billingCycle === 'yearly' 
-      ? 'Yearly Plan ($15/year - 50% off)'
-      : 'Monthly Plan ($3/month)'
+    const planDetails = billingCycle === 'yearly'
+      ? `Yearly Plan (${localCurrencySymbol}${convertedYearlyPrice}/year)`
+      : `Monthly Plan (${localCurrencySymbol}${convertedMonthlyPrice}/month)`
     
     alert(`🚧 Payment Integration Required\n\nUser: ${user.email}\nSelected: ${planDetails}\n\nIn a production app, this would:\n• Use ${user.email} for payment processing\n• Redirect to Razorpay/Stripe checkout with pre-filled email\n• Process payment securely\n• Update user plan and billing cycle after successful payment\n• Send confirmation email to ${user.email}\n\nFor demo purposes, payment processing is not implemented.`)
   }
@@ -31,6 +189,11 @@ export function Pricing({ user }: PricingProps) {
   const handleLoginToUpgrade = () => {
     navigate('/auth')
   }
+
+  // Calculate savings percentage
+  const savingsPercentage = convertedMonthlyPrice > 0 
+    ? Math.round(((convertedMonthlyPrice * 12 - convertedYearlyPrice) / (convertedMonthlyPrice * 12)) * 100)
+    : 58
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
@@ -47,6 +210,14 @@ export function Pricing({ user }: PricingProps) {
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
             Start with our free plan or upgrade to Pro for unlimited captures and advanced features
           </p>
+          {currencyError && (
+            <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg max-w-md mx-auto">
+              <p className="text-sm text-yellow-800">{currencyError}</p>
+            </div>
+          )}
+          {isLoadingCurrency && (
+            <p className="text-sm text-gray-500 mt-2">Loading local pricing...</p>
+          )}
         </div>
 
         {/* Pricing Cards */}
@@ -64,7 +235,9 @@ export function Pricing({ user }: PricingProps) {
             </div>
 
             <div className="mb-6">
-              <span className="text-4xl font-bold text-gray-900">$0</span>
+              <span className="text-4xl font-bold text-gray-900" suppressHydrationWarning>
+                {isLoadingCurrency ? 'Loading...' : `${localCurrencySymbol}0`}
+              </span>
               <span className="text-gray-600">/month</span>
             </div>
 
@@ -150,8 +323,12 @@ export function Pricing({ user }: PricingProps) {
 
             <div className="mb-6">
               <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-bold">
-                  ${selectedBillingCycle === 'yearly' ? '15' : '3'}
+                <span className="text-4xl font-bold" suppressHydrationWarning>
+                  {isLoadingCurrency ? (
+                    <span className="text-2xl">Loading...</span>
+                  ) : (
+                    `${localCurrencySymbol}${selectedBillingCycle === 'yearly' ? convertedYearlyPrice : convertedMonthlyPrice}`
+                  )}
                 </span>
                 <span className="text-indigo-200">
                   /{selectedBillingCycle === 'yearly' ? 'year' : 'month'}
@@ -160,14 +337,14 @@ export function Pricing({ user }: PricingProps) {
               {selectedBillingCycle === 'yearly' && (
                 <div className="mt-2 p-3 bg-white/10 rounded-lg">
                   <p className="text-sm text-indigo-100">
-                    <span className="font-semibold">Save 58%</span> compared to monthly
+                    <span className="font-semibold">Save {savingsPercentage}%</span> compared to monthly
                   </p>
                 </div>
               )}
               {selectedBillingCycle === 'monthly' && (
                 <div className="mt-2 p-3 bg-white/10 rounded-lg">
                   <p className="text-sm text-indigo-100">
-                    <span className="font-semibold">Or save 58% with yearly</span> ($15/year)
+                    <span className="font-semibold">Or save {savingsPercentage}% with yearly</span> ({localCurrencySymbol}{convertedYearlyPrice}/year)
                   </p>
                 </div>
               )}

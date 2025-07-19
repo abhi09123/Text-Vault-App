@@ -1,9 +1,174 @@
 import React from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 
+// Currency symbols mapping
+const currencySymbols: Record<string, string> = {
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+  CAD: 'C$',
+  AUD: 'A$',
+  CHF: 'CHF',
+  CNY: '¥',
+  INR: '₹',
+  KRW: '₩',
+  BRL: 'R$',
+  MXN: '$',
+  RUB: '₽',
+  ZAR: 'R',
+  SGD: 'S$',
+  HKD: 'HK$',
+  NOK: 'kr',
+  SEK: 'kr',
+  DKK: 'kr',
+  PLN: 'zł',
+  CZK: 'Kč',
+  HUF: 'Ft',
+  RON: 'lei',
+  BGN: 'лв',
+  HRK: 'kn',
+  TRY: '₺',
+  ILS: '₪',
+  AED: 'د.إ',
+  SAR: 'ر.س',
+  QAR: 'ر.ق',
+  KWD: 'د.ك',
+  BHD: '.د.ب',
+  OMR: 'ر.ع.',
+  JOD: 'د.ا',
+  LBP: 'ل.ل',
+  EGP: 'ج.م',
+  MAD: 'د.م.',
+  TND: 'د.ت',
+  DZD: 'د.ج',
+  LYD: 'ل.د',
+  SDG: 'ج.س.',
+  ETB: 'Br',
+  KES: 'KSh',
+  UGX: 'USh',
+  TZS: 'TSh',
+  RWF: 'RF',
+  GHS: '₵',
+  NGN: '₦',
+  XOF: 'CFA',
+  XAF: 'FCFA',
+  MGA: 'Ar',
+  MUR: '₨',
+  SCR: '₨',
+  MWK: 'MK',
+  ZMW: 'ZK',
+  BWP: 'P',
+  SZL: 'L',
+  LSL: 'L',
+  NAD: 'N$',
+  AOA: 'Kz',
+  MZN: 'MT',
+  STD: 'Db',
+  CVE: '$',
+  GMD: 'D',
+  GNF: 'FG',
+  LRD: 'L$',
+  SLL: 'Le',
+  CDF: 'FC',
+  BIF: 'FBu',
+  KMF: 'CF',
+  DJF: 'Fdj',
+  ERN: 'Nfk',
+  SOS: 'S',
+  SSP: '£'
+}
+
 export function LandingPage() {
+  const [localCurrencySymbol, setLocalCurrencySymbol] = useState('$')
+  const [localCurrencyCode, setLocalCurrencyCode] = useState('USD')
+  const [convertedMonthlyPrice, setConvertedMonthlyPrice] = useState(3)
+  const [convertedYearlyPrice, setConvertedYearlyPrice] = useState(15)
+  const [isLoadingCurrency, setIsLoadingCurrency] = useState(true)
+  const [currencyError, setCurrencyError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchAndConvertCurrency = async () => {
+      setIsLoadingCurrency(true)
+      setCurrencyError(null)
+
+      try {
+        // Step 1: Get user's country and currency from IP geolocation (try multiple services)
+        let detectedCurrency = 'USD'
+        
+        try {
+          // Try ip-api.com first (HTTPS)
+          const geoResponse = await fetch('https://ip-api.com/json?fields=currency')
+          if (geoResponse.ok) {
+            const geoData = await geoResponse.json()
+            detectedCurrency = geoData.currency || 'USD'
+          } else {
+            throw new Error('ip-api failed')
+          }
+        } catch (error) {
+          console.log('ip-api failed, trying backup service...')
+          try {
+            // Backup: Try ipapi.co
+            const backupResponse = await fetch('https://ipapi.co/currency/')
+            if (backupResponse.ok) {
+              const currencyText = await backupResponse.text()
+              detectedCurrency = currencyText.trim() || 'USD'
+            }
+          } catch (backupError) {
+            console.log('Backup geolocation service also failed')
+          }
+        }
+        
+        console.log('Detected currency:', detectedCurrency)
+        
+        // If already USD, no conversion needed
+        if (detectedCurrency === 'USD') {
+          setIsLoadingCurrency(false)
+          return
+        }
+
+        // Step 2: Get exchange rates
+        const exchangeResponse = await fetch('https://open.er-api.com/v6/latest/USD')
+        if (!exchangeResponse.ok) {
+          throw new Error('Failed to fetch exchange rates')
+        }
+        const exchangeData = await exchangeResponse.json()
+        
+        const exchangeRate = exchangeData.rates[detectedCurrency]
+        if (!exchangeRate) {
+          throw new Error(`Exchange rate not found for ${detectedCurrency}`)
+        }
+
+        // Step 3: Convert prices
+        const newMonthlyPrice = Math.round(3 * exchangeRate)
+        const newYearlyPrice = Math.round(15 * exchangeRate)
+
+        // Step 4: Update state
+        setLocalCurrencyCode(detectedCurrency)
+        setLocalCurrencySymbol(currencySymbols[detectedCurrency] || detectedCurrency)
+        setConvertedMonthlyPrice(newMonthlyPrice)
+        setConvertedYearlyPrice(newYearlyPrice)
+
+      } catch (error) {
+        console.error('Currency conversion error:', error)
+        setCurrencyError('Unable to load local pricing. Showing USD prices.')
+        // Keep default USD values
+      } finally {
+        setIsLoadingCurrency(false)
+      }
+    }
+
+    fetchAndConvertCurrency()
+  }, [])
+
+  // Calculate savings percentage
+  const savingsPercentage = convertedMonthlyPrice > 0 
+    ? Math.round(((convertedMonthlyPrice * 12 - convertedYearlyPrice) / (convertedMonthlyPrice * 12)) * 100)
+    : 58
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
       {/* Header */}
@@ -155,11 +320,22 @@ export function LandingPage() {
           <p className="text-xl text-gray-600 mb-12">
             Start free, upgrade when you need more
           </p>
+          {currencyError && (
+            <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg max-w-md mx-auto">
+              <p className="text-sm text-yellow-800">{currencyError}</p>
+            </div>
+          )}
+          {isLoadingCurrency && (
+            <p className="text-sm text-gray-500 mt-2">Loading local pricing...</p>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-2xl mx-auto">
             <div className="bg-gray-50 rounded-2xl p-8 border border-gray-200">
               <h3 className="text-2xl font-bold text-gray-900 mb-2">Free</h3>
-              <p className="text-4xl font-bold text-gray-900 mb-4">$0<span className="text-lg text-gray-600">/month</span></p>
+              <p className="text-4xl font-bold text-gray-900 mb-4" suppressHydrationWarning>
+                {isLoadingCurrency ? 'Loading...' : `${localCurrencySymbol}0`}
+                <span className="text-lg text-gray-600">/month</span>
+              </p>
               <ul className="space-y-3 mb-8 text-left">
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-500" />
@@ -185,7 +361,10 @@ export function LandingPage() {
                 </span>
               </div>
               <h3 className="text-2xl font-bold mb-2">Pro</h3>
-              <p className="text-4xl font-bold mb-4">$3<span className="text-lg opacity-80">/month</span></p>
+              <p className="text-4xl font-bold mb-4" suppressHydrationWarning>
+                {isLoadingCurrency ? 'Loading...' : `${localCurrencySymbol}${convertedMonthlyPrice}`}
+                <span className="text-lg opacity-80">/month</span>
+              </p>
               <ul className="space-y-3 mb-8 text-left">
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
@@ -212,6 +391,13 @@ export function LandingPage() {
                   <span>Export capabilities</span>
                 </li>
               </ul>
+              {!isLoadingCurrency && (
+                <div className="mb-4 p-3 bg-white/10 rounded-lg">
+                  <p className="text-sm opacity-90">
+                    <span className="font-semibold">Or save {savingsPercentage}% with yearly</span> ({localCurrencySymbol}{convertedYearlyPrice}/year)
+                  </p>
+                </div>
+              )}
               <Link 
                 to="/pricing"
                 className="w-full inline-block px-6 py-3 bg-white text-indigo-600 rounded-lg hover:bg-gray-50 transition-colors font-semibold"

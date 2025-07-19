@@ -10,7 +10,10 @@
   ],
   "host_permissions": [
     "http://*/*",
-    "https://*/*"
+    "https://*/*",
+    "https://ip-api.com/*",
+    "https://ipapi.co/*",
+    "https://open.er-api.com/*"
   ],
   "background": {
     "service_worker": "background.js"
