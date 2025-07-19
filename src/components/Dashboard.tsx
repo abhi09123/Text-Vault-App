@@ -57,8 +57,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           id: user.id,
           plan: 'free',
           messages_count: 0,
+          billing_cycle: 'monthly',
           created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
+          payment_status: null,
+          payu_sub_id: null,
+          sub_started_at: null,
+          sub_expires_at: null,
+          is_active: null,
+          trial_used: false
         })
       }
     } catch (error) {
@@ -68,8 +75,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         id: user.id,
         plan: 'free',
         messages_count: 0,
+        billing_cycle: 'monthly',
         created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        payment_status: null,
+        payu_sub_id: null,
+        sub_started_at: null,
+        sub_expires_at: null,
+        is_active: null,
+        trial_used: false
       })
     }
   }
@@ -258,8 +272,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           title: updatedCapture.title,
           content: updatedCapture.content,
           folder_id: updatedCapture.folder_id,
+          billing_cycle: 'monthly',
           tags: updatedCapture.tags,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
+          payment_status: null,
+          payu_sub_id: null,
+          sub_started_at: null,
+          sub_expires_at: null,
+          is_active: null,
+          trial_used: false
         })
         .eq('id', updatedCapture.id)
 
@@ -816,8 +837,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     onClick={handleCaptureClick}
                   />
                 ))}
-                profile={profile}
-                onStartTrial={handleStartTrial}
               </div>
             )}
           </div>

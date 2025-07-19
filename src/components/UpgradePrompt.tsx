@@ -12,7 +12,7 @@ interface UpgradePromptProps {
 export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradePromptProps) {
   const isNearLimit = messagesCount >= 20
   const isAtLimit = messagesCount >= 25
-  const canStartTrial = profile?.plan === 'free' && !profile?.trial_used
+  const canStartTrial = profile?.plan === 'free' && profile?.trial_used !== true
   
   return (
     <div className={`mb-8 rounded-xl border-2 ${

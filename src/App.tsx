@@ -71,6 +71,9 @@ function App() {
           // Clear the invalid session from local storage
           supabase.auth.signOut()
           setSessionExpiredMessage('Your session has expired. Please log in again.')
+        } else {
+          // Only log unexpected errors to console
+          console.error('Authentication error:', error)
         }
         setUser(null)
         setLoading(false)

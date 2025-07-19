@@ -219,6 +219,16 @@ export function Pricing({ user }: PricingProps) {
           billing_cycle: 'monthly',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
+          payment_status: null,
+          payu_sub_id: null,
+          sub_started_at: null,
+          sub_expires_at: null,
+          is_active: null,
+          payment_status: null,
+          payu_sub_id: null,
+          sub_started_at: null,
+          sub_expires_at: null,
+          is_active: null,
           trial_used: false
         })
       } finally {
@@ -250,7 +260,7 @@ export function Pricing({ user }: PricingProps) {
       return
     }
 
-    if (!userProfile || userProfile.plan !== 'free' || userProfile.trial_used) {
+    if (!userProfile || userProfile.plan !== 'free' || userProfile.trial_used === true) {
       alert('Trial is only available for free plan users who haven\'t used their trial yet.')
       return
     }
@@ -487,7 +497,7 @@ export function Pricing({ user }: PricingProps) {
                   >
                     Loading plan...
                   </button>
-                ) : userProfile?.plan === 'free' && !userProfile?.trial_used ? (
+                ) : userProfile?.plan === 'free' && userProfile?.trial_used !== true ? (
                   <button
                     onClick={handleStartTrialFromPricingPage}
                     disabled={isActivatingTrial}
@@ -503,7 +513,7 @@ export function Pricing({ user }: PricingProps) {
                   onClick={() => handleUpgrade(selectedBillingCycle)}
                   className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                 >
-                  {userProfile?.plan === 'free' && !userProfile?.trial_used ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
+                  {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -578,7 +588,7 @@ export function Pricing({ user }: PricingProps) {
               className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
             >
               <Crown className="w-5 h-5" />
-              {userProfile?.plan === 'free' && !userProfile?.trial_used ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
+              {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (

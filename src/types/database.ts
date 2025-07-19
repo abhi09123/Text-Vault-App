@@ -6,28 +6,46 @@ export interface Database {
           id: string
           plan: 'free' | 'pro'
           messages_count: number
+          billing_cycle: 'monthly' | 'yearly' | null
           billing_cycle: 'monthly' | 'yearly'
           created_at: string | null
           updated_at: string | null
-          trial_used: boolean
+          payment_status: string | null
+          payu_sub_id: string | null
+          sub_started_at: string | null
+          sub_expires_at: string | null
+          is_active: boolean | null
+          trial_used: boolean | null
         }
         Insert: {
           id: string
           plan?: 'free' | 'pro'
           messages_count?: number
+          billing_cycle?: 'monthly' | 'yearly' | null
           billing_cycle?: 'monthly' | 'yearly'
           created_at?: string | null
           updated_at?: string | null
-          trial_used?: boolean
+          payment_status?: string | null
+          payu_sub_id?: string | null
+          sub_started_at?: string | null
+          sub_expires_at?: string | null
+          is_active?: boolean | null
+          trial_used?: boolean | null
         }
         Update: {
           id?: string
           plan?: 'free' | 'pro'
           messages_count?: number
+          billing_cycle?: 'monthly' | 'yearly' | null
           billing_cycle?: 'monthly' | 'yearly'
           created_at?: string | null
           updated_at?: string | null
-          trial_used?: boolean
+          payment_status?: string | null
+          payu_sub_id?: string | null
+          sub_started_at?: string | null
+          sub_expires_at?: string | null
+          is_active?: boolean | null
+          trial_used?: boolean | null
         }
       }
       folders: {
