@@ -93,6 +93,24 @@ export function PrivacyPolicy() {
             </section>
 
             <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Data Usage Restrictions</h2>
+              <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-4">
+                <h3 className="text-lg font-semibold text-green-800 mb-3">Our Commitment to Your Privacy</h3>
+                <p className="text-green-700 mb-4">
+                  We are committed to protecting your privacy and using your data responsibly. Your data is:
+                </p>
+                <ul className="list-disc list-inside text-green-700 space-y-2">
+                  <li><strong>Not sold to third parties:</strong> We never sell, rent, or trade your personal information or captured content to any third parties</li>
+                  <li><strong>Not used for unrelated purposes:</strong> Your data is only used for Text Vault App's core functionality and is not used or transferred for purposes unrelated to the app's primary features</li>
+                  <li><strong>Not used for financial decisions:</strong> Your data is not used or transferred to determine creditworthiness or for lending purposes</li>
+                </ul>
+              </div>
+              <p className="text-gray-700">
+                These restrictions are fundamental to our privacy practices and will remain in effect as long as you use Text Vault App.
+              </p>
+            </section>
+
+            <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">Data Storage and Security</h2>
               
               <h3 className="text-xl font-semibold text-gray-800 mb-3">Storage Location</h3>
