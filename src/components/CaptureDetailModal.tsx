@@ -105,117 +105,102 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
     URL.revokeObjectURL(url)
   }
 
-  const handleDownloadPDF = async () => {
+  const handleDownloadPDF = () => {
     if (!capture) return
     
     try {
-      // Dynamically load jsPDF if not already loaded
-      let jsPDFLib = (window as any).jsPDF
-      
-      if (!jsPDFLib) {
-        // Try multiple CDN sources as fallback
-        const cdnSources = [
-          'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-          'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
-          'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
-        ]
-        
-        let loaded = false
-        
-        for (const src of cdnSources) {
-          try {
-            console.log(`Attempting to load jsPDF from: ${src}`)
-            const script = document.createElement('script')
-            script.src = src
-            
-            await new Promise((resolve, reject) => {
-              const timeout = setTimeout(() => {
-                reject(new Error('Timeout loading script'))
-              }, 10000) // 10 second timeout
-              
-              script.onload = () => {
-                clearTimeout(timeout)
-                resolve(true)
-              }
-              script.onerror = () => {
-                clearTimeout(timeout)
-                reject(new Error('Failed to load script'))
-              }
-              document.head.appendChild(script)
-            })
-            
-            // Wait for library to initialize
-            await new Promise(resolve => setTimeout(resolve, 200))
-            jsPDFLib = (window as any).jsPDF
-            
-            if (jsPDFLib) {
-              console.log('jsPDF loaded successfully from:', src)
-              loaded = true
-              break
+      // Create HTML content for PDF
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>${capture.title || 'Untitled Capture'}</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 20px;
+              line-height: 1.6;
+              color: #333;
             }
-          } catch (error) {
-            console.warn(`Failed to load from ${src}:`, error)
-            continue
-          }
-        }
-        
-        if (!loaded || !jsPDFLib) {
-          // Fallback: Create a simple text-based PDF alternative
-          console.warn('jsPDF failed to load, using text fallback')
-          handleDownloadText()
-          alert('PDF library unavailable. Downloaded as text file instead.')
-          return
-        }
+            .header {
+              border-bottom: 2px solid #333;
+              padding-bottom: 10px;
+              margin-bottom: 20px;
+            }
+            .title {
+              font-size: 24px;
+              font-weight: bold;
+              margin-bottom: 10px;
+            }
+            .metadata {
+              font-size: 12px;
+              color: #666;
+              margin-bottom: 20px;
+            }
+            .content {
+              white-space: pre-wrap;
+              word-wrap: break-word;
+            }
+            .tags {
+              margin-top: 20px;
+              padding-top: 10px;
+              border-top: 1px solid #ddd;
+              font-size: 14px;
+            }
+            @media print {
+              body { margin: 0; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="title">${capture.title || 'Untitled Capture'}</div>
+            <div class="metadata">
+              <div>Created: ${formatDate(capture.created_at)}</div>
+              ${capture.source_url ? `<div>Source: ${capture.source_url}</div>` : ''}
+            </div>
+          </div>
+          <div class="content">${(capture.content || '').replace(/\n/g, '<br>')}</div>
+          ${capture.tags && capture.tags.length > 0 ? `
+            <div class="tags">
+              <strong>Tags:</strong> ${capture.tags.join(', ')}
+            </div>
+          ` : ''}
+        </body>
+        </html>
+      `
+      
+      // Create a new window for printing
+      const printWindow = window.open('', '_blank')
+      if (!printWindow) {
+        alert('Please allow popups to download PDF')
+        return
       }
       
-      // Create new PDF document
-      const doc = new jsPDFLib()
+      printWindow.document.write(htmlContent)
+      printWindow.document.close()
       
-      // Set font and title
-      doc.setFontSize(16)
-      doc.text(capture.title || 'Untitled Capture', 20, 20)
-      
-      // Add metadata
-      doc.setFontSize(10)
-      doc.text(`Created: ${formatDate(capture.created_at)}`, 20, 35)
-      if (capture.source_url) {
-        doc.text(`Source: ${capture.source_url}`, 20, 45)
-      }
-      if (capture.tags && capture.tags.length > 0) {
-        doc.text(`Tags: ${capture.tags.join(', ')}`, 20, 55)
+      // Wait for content to load, then trigger print dialog
+      printWindow.onload = () => {
+        setTimeout(() => {
+          printWindow.print()
+          // Close the window after printing
+          setTimeout(() => {
+            printWindow.close()
+          }, 1000)
+        }, 500)
       }
       
-      // Add content
-      doc.setFontSize(12)
-      const startY = capture.source_url || (capture.tags && capture.tags.length > 0) ? 70 : 60
+      // Show instructions to user
+      alert('A print dialog will open. Choose "Save as PDF" or "Microsoft Print to PDF" as your printer to save as PDF file.')
       
-      // Split content into lines that fit the page width
-      const pageWidth = doc.internal.pageSize.getWidth()
-      const margin = 20
-      const maxWidth = pageWidth - (margin * 2)
-      
-      const lines = doc.splitTextToSize(capture.content || '', maxWidth)
-      
-      // Add content with page breaks if needed
-      let currentY = startY
-      const lineHeight = 7
-      const pageHeight = doc.internal.pageSize.getHeight()
-      const bottomMargin = 20
-      
-      lines.forEach((line: string) => {
-        if (currentY + lineHeight > pageHeight - bottomMargin) {
-          doc.addPage()
-          currentY = 20
-        }
-        doc.text(line, margin, currentY)
-        currentY += lineHeight
-      })
-      
-      // Save the PDF
-      doc.save(`${capture.title || 'capture'}.pdf`)
     } catch (error) {
       console.error('Error generating PDF:', error)
-      alert('Failed to generate PDF. Please try again or check your internet connection.')
+      alert('Failed to open print dialog. Downloading as text file instead.')
+      handleDownloadText()
     }
   }
 
