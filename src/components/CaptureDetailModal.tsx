@@ -230,6 +230,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   value={editedContent}
                   onChange={setEditedContent}
                   className="w-full text-lg text-gray-800 h-full"
+                  style={{ height: 'calc(100vh - 300px)' }}
                 />
               ) : (
                 <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: capture?.content || 'No content' }} />
