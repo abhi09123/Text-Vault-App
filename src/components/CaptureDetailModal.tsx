@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Capture, Folder } from '../types/database'
 import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink } from 'lucide-react'
 
@@ -18,6 +18,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   const [editedTags, setEditedTags] = useState('')
   const [editedFolderId, setEditedFolderId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const captureContentRef = useRef<HTMLDivElement>(null)
 
   const isCreating = capture === null
   const isProUser = userPlan === 'pro'
@@ -100,6 +101,22 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+  }
+
+  const handleDownloadPdf = () => {
+    if (captureContentRef.current) {
+      const { jsPDF } = window.jspdf
+      const html2canvas = window.html2canvas
+
+      html2canvas(captureContentRef.current).then(canvas => {
+        const imgData = canvas.toDataURL('image/png')
+        const pdf = new jsPDF()
+        const pdfWidth = pdf.internal.pageSize.getWidth()
+        const pdfHeight = (canvas.height * pdfWidth) / canvas.width
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
+        pdf.save(`${capture?.title || 'capture'}.pdf`)
+      })
+    }
   }
 
   const handleCancel = () => {
@@ -193,10 +210,18 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                 placeholder="Enter content..."
               />
             ) : (
-              <div className="bg-gray-50 rounded-lg p-4 border">
+              <div ref={captureContentRef} className="bg-gray-50 rounded-lg p-4 border">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                  {capture?.title || 'Untitled Capture'}
+                </h3>
                 <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">
                   {capture?.content || 'No content'}
                 </p>
+                <div className="mt-4 text-sm text-gray-600">
+                  <p><strong>Tags:</strong> {capture?.tags?.join(', ') || 'None'}</p>
+                  <p><strong>Source:</strong> {capture?.source_url || 'Unknown'}</p>
+                  <p><strong>Captured:</strong> {formatDate(capture?.created_at || null)}</p>
+                </div>
               </div>
             )}
           </div>
@@ -323,6 +348,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               >
                 <Download className="w-4 h-4" />
                 Download as Text
+              </button>
+              <button
+                onClick={handleDownloadPdf}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                Download as PDF
               </button>
               <button
                 onClick={handleDownloadJson}
