@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Folder } from '../types/database'
-import { Folder as FolderIcon, Edit3, Trash2, Check, X, ChevronRight } from 'lucide-react'
+import { Folder as FolderIcon, Edit3, Trash2, Check, X, ChevronRight, Plus } from 'lucide-react'
 
 interface FolderTreeProps {
   folders: Folder[]
@@ -9,10 +9,11 @@ interface FolderTreeProps {
   onUpdateFolder: (id: string, name: string) => Promise<void>
   onDeleteFolder: (id: string) => Promise<void>
   folderCounts: Record<string, number>
+  onCreateFolder: (name: string, parentId?: string) => Promise<void>
   level?: number
 }
 
-export function FolderTree({ folders, selectedFolderId, onSelectFolder, onUpdateFolder, onDeleteFolder, folderCounts, level = 0 }: FolderTreeProps) {
+export function FolderTree({ folders, selectedFolderId, onSelectFolder, onUpdateFolder, onDeleteFolder, folderCounts, onCreateFolder, level = 0 }: FolderTreeProps) {
   return (
     <div style={{ marginLeft: `${level * 20}px` }}>
       {folders.map(folder => (
@@ -26,6 +27,7 @@ export function FolderTree({ folders, selectedFolderId, onSelectFolder, onUpdate
           selectedFolderId={selectedFolderId}
           onSelectFolder={onSelectFolder}
           folderCounts={folderCounts}
+          onCreateFolder={onCreateFolder}
         />
       ))}
     </div>
@@ -42,6 +44,7 @@ interface FolderItemProps {
   selectedFolderId: string | null
   onSelectFolder: (folderId: string | null) => void
   folderCounts: Record<string, number>
+  onCreateFolder: (name: string, parentId?: string) => Promise<void>
 }
 
 export function FolderItem({
@@ -53,10 +56,14 @@ export function FolderItem({
   onDelete,
   selectedFolderId,
   onSelectFolder,
-  folderCounts
+  folderCounts,
+  onCreateFolder
 }: FolderItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
+  const [isCreatingSubfolder, setIsCreatingSubfolder] = useState(false)
+  const [newSubfolderName, setNewSubfolderName] = useState('')
+  const [creating, setCreating] = useState(false)
   const [editName, setEditName] = useState(folder.name)
   const [updating, setUpdating] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -103,6 +110,22 @@ export function FolderItem({
     } else if (e.key === 'Escape') {
       setIsEditing(false)
       setEditName(folder.name)
+    }
+  }
+
+  const handleCreateSubfolder = async () => {
+    if (!newSubfolderName.trim()) return
+
+    setCreating(true)
+    try {
+      await onCreateFolder(newSubfolderName.trim(), folder.id)
+      setNewSubfolderName('')
+      setIsCreatingSubfolder(false)
+    } catch (error) {
+      console.error('Error creating subfolder:', error)
+      alert('Failed to create subfolder. Please try again.')
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -175,6 +198,16 @@ export function FolderItem({
           <button
             onClick={(e) => {
               e.stopPropagation()
+              setIsCreatingSubfolder(true)
+            }}
+            className="p-1 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded transition-colors"
+            title="Add subfolder"
+          >
+            <Plus className="w-3 h-3" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
               setIsEditing(true)
             }}
             className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
@@ -203,8 +236,37 @@ export function FolderItem({
           onUpdateFolder={onUpdate}
           onDeleteFolder={onDelete}
           folderCounts={folderCounts}
+          onCreateFolder={onCreateFolder}
           level={1}
         />
+      )}
+      {isCreatingSubfolder && (
+        <div className="ml-5 mt-2">
+          <input
+            type="text"
+            value={newSubfolderName}
+            onChange={(e) => setNewSubfolderName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleCreateSubfolder()}
+            placeholder="New subfolder..."
+            className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+            autoFocus
+          />
+          <div className="flex gap-1 mt-1">
+            <button
+              onClick={handleCreateSubfolder}
+              disabled={creating}
+              className="flex-1 text-xs bg-green-600 text-white rounded py-1"
+            >
+              Create
+            </button>
+            <button
+              onClick={() => setIsCreatingSubfolder(false)}
+              className="flex-1 text-xs bg-gray-500 text-white rounded py-1"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
       )}
     </>
   )

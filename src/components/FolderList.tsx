@@ -148,6 +148,7 @@ export function FolderList({
             onUpdateFolder={onUpdateFolder}
             onDeleteFolder={onDeleteFolder}
             folderCounts={folderCounts}
+            onCreateFolder={onCreateFolder}
           />
         </div>
       ) : (
