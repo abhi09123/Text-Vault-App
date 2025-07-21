@@ -153,255 +153,190 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 bg-white z-50">
+      <div className="flex flex-col h-full">
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <FileText className="w-6 h-6 text-white" />
-            <h2 className="text-xl font-semibold text-white">
-              {isCreating ? 'New Capture' : 'Capture Details'}
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            {!isEditing && !isCreating ? (
+        <header className="flex-shrink-0 bg-gray-50 border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <FileText className="w-6 h-6 text-indigo-600" />
+              <h2 className="text-xl font-semibold text-gray-900">
+                {isCreating ? 'New Capture' : 'Capture Details'}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              {!isEditing && !isCreating ? (
+                <button
+                  onClick={() => setIsEditing(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  Edit
+                </button>
+              ) : (
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                  >
+                    <Save className="w-4 h-4" />
+                    {saving ? (isCreating ? 'Creating...' : 'Saving...') : (isCreating ? 'Create' : 'Save')}
+                  </button>
+                  <button
+                    onClick={handleCancel}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
               <button
-                onClick={() => setIsEditing(true)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-white/20 text-white rounded-lg hover:bg-white/30 transition-colors"
+                onClick={onClose}
+                className="p-2 text-gray-500 hover:text-gray-800 rounded-lg transition-colors"
               >
-                <Edit3 className="w-4 h-4" />
-                Edit
+                <X className="w-5 h-5" />
               </button>
-            ) : (
-              <div className="flex gap-2">
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {saving ? (isCreating ? 'Creating...' : 'Saving...') : (isCreating ? 'Create' : 'Save')}
-                </button>
-                <button
-                  onClick={handleCancel}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-white/20 text-white rounded-lg hover:bg-white/30 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-            <button
-              onClick={onClose}
-              className="p-1.5 text-white hover:bg-white/20 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            </div>
           </div>
-        </div>
+        </header>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
-          {/* Title */}
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
-            {isEditing ? (
-              <input
-                type="text"
-                value={editedTitle}
-                onChange={(e) => setEditedTitle(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Enter title..."
-              />
-            ) : (
-              <h3 className="text-xl font-semibold text-gray-900">
-                {capture?.title || 'Untitled Capture'}
-              </h3>
-            )}
-          </div>
-
-          {/* Content */}
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Content</label>
-            {isEditing ? (
-              <textarea
-                value={editedContent}
-                onChange={(e) => setEditedContent(e.target.value)}
-                rows={8}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-vertical"
-                placeholder="Enter content..."
-              />
-            ) : (
-              <div ref={captureContentRef} className="bg-gray-50 rounded-lg p-4 border">
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="max-w-4xl mx-auto">
+            {/* Title */}
+            <div className="mb-6">
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={editedTitle}
+                  onChange={(e) => setEditedTitle(e.target.value)}
+                  className="w-full text-3xl font-bold text-gray-900 border-b-2 border-transparent focus:border-indigo-500 outline-none pb-2"
+                  placeholder="Enter title..."
+                />
+              ) : (
+                <h3 className="text-3xl font-bold text-gray-900">
                   {capture?.title || 'Untitled Capture'}
                 </h3>
-                <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">
-                  {capture?.content || 'No content'}
-                </p>
-                <div className="mt-4 text-sm text-gray-600">
-                  <p><strong>Tags:</strong> {capture?.tags?.join(', ') || 'None'}</p>
-                  <p><strong>Source:</strong> {capture?.source_url || 'Unknown'}</p>
-                  <p><strong>Captured:</strong> {formatDate(capture?.created_at || null)}</p>
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
 
-          {/* Folder Selection */}
-          {isProUser && (
+            {/* Content */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Folder</label>
               {isEditing ? (
-                <select
-                  value={editedFolderId || ''}
-                  onChange={(e) => setEditedFolderId(e.target.value || null)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                >
-                  <option value="">No Folder</option>
-                  {folders.map(folder => (
-                    <option key={folder.id} value={folder.id}>
-                      {folder.name}
-                    </option>
-                  ))}
-                </select>
+                <textarea
+                  value={editedContent}
+                  onChange={(e) => setEditedContent(e.target.value)}
+                  rows={15}
+                  className="w-full text-lg text-gray-800 border border-gray-300 rounded-lg p-4 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                  placeholder="Enter content..."
+                />
               ) : (
-                <div className="text-gray-800">
-                  {capture?.folder_id ? (
-                    <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full">
-                      <FileText className="w-4 h-4" />
-                      {folders.find(f => f.id === capture?.folder_id)?.name || 'Unknown Folder'}
-                    </span>
-                  ) : (
-                    <span className="text-gray-500">No folder assigned</span>
-                  )}
+                <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed">
+                  {capture?.content || 'No content'}
                 </div>
               )}
             </div>
-          )}
 
-          {/* Tags */}
-          <div className="mb-6">
-            <label className={`block text-sm font-medium mb-2 ${
-              isProUser ? 'text-gray-700' : 'text-gray-400'
-            }`}>
-              Tags {!isProUser && '(Pro feature)'}
-            </label>
-            {isEditing ? (
-              <div className="relative">
-                <input
-                  type="text"
-                  value={editedTags}
-                  onChange={(e) => setEditedTags(e.target.value)}
-                  disabled={!isProUser}
-                  className={`w-full px-4 py-2 border rounded-lg ${
-                    isProUser
-                      ? 'border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500'
-                      : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'
-                  }`}
-                  placeholder={isProUser ? "Enter tags separated by commas..." : "Tags available in Pro plan"}
-                />
-                {!isProUser && (
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
-                      Pro
-                    </span>
+            {/* Folder & Tags */}
+            <div className="flex flex-wrap gap-6 mb-6">
+              {isProUser && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Folder</label>
+                  {isEditing ? (
+                    <select
+                      value={editedFolderId || ''}
+                      onChange={(e) => setEditedFolderId(e.target.value || null)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                      <option value="">No Folder</option>
+                      {folders.map(folder => (
+                        <option key={folder.id} value={folder.id}>
+                          {folder.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="text-gray-800">
+                      {capture?.folder_id ? (
+                        <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full">
+                          <FileText className="w-4 h-4" />
+                          {folders.find(f => f.id === capture?.folder_id)?.name || 'Unknown Folder'}
+                        </span>
+                      ) : (
+                        <span className="text-gray-500">No folder assigned</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              <div>
+                <label className={`block text-sm font-medium mb-2 ${isProUser ? 'text-gray-700' : 'text-gray-400'}`}>
+                  Tags {!isProUser && '(Pro feature)'}
+                </label>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={editedTags}
+                    onChange={(e) => setEditedTags(e.target.value)}
+                    disabled={!isProUser}
+                    className={`w-full px-4 py-2 border rounded-lg ${isProUser ? 'border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500' : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'}`}
+                    placeholder={isProUser ? "Enter tags separated by commas..." : "Tags available in Pro plan"}
+                  />
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {isProUser && capture?.tags && capture.tags.length > 0 ? (
+                      capture?.tags.map((tag, index) => (
+                        <span key={index} className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full">
+                          <TagIcon className="w-3 h-3" />
+                          {tag}
+                        </span>
+                      ))
+                    ) : isProUser ? (
+                      <span className="text-gray-500 text-sm">No tags</span>
+                    ) : (
+                      <span className="text-gray-400 text-sm">Tags available in Pro plan</span>
+                    )}
                   </div>
                 )}
               </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {isProUser && capture?.tags && capture.tags.length > 0 ? (
-                  capture?.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full"
-                    >
-                      <TagIcon className="w-3 h-3" />
-                      {tag}
-                    </span>
-                  ))
-                ) : isProUser ? (
-                  <span className="text-gray-500 text-sm">No tags</span>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <span className="text-gray-400 text-sm">Tags available in Pro plan</span>
-                    <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
-                      Pro
-                    </span>
-                  </div>
-                )}
+            </div>
+
+            {/* Metadata */}
+            {!isCreating && (
+              <div className="text-sm text-gray-500">
+                <p>Created: {formatDate(capture?.created_at || null)}</p>
+                {capture?.source_url && <p>Source: <a href={capture.source_url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{capture.source_url}</a></p>}
               </div>
             )}
           </div>
-
-          {/* Metadata */}
-          {!isCreating && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <Calendar className="w-4 h-4" />
-              <span>Created: {formatDate(capture?.created_at || null)}</span>
-            </div>
-            {capture?.source_url && (
-              <div className="flex items-center gap-2 text-sm">
-                <ExternalLink className="w-4 h-4 text-gray-600" />
-                <a
-                  href={capture?.source_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 hover:text-indigo-700 truncate"
-                >
-                  {capture?.source_url}
-                </a>
-              <button
-                onClick={() => setIsShareModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                <Share2 className="w-4 h-4" />
-                Share
-              </button>
-              </div>
-            )}
-            </div>
-          )}
-        </div>
+        </main>
 
         {/* Footer */}
-        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50">
-          <div className="flex items-center justify-between">
+        <footer className="flex-shrink-0 bg-gray-50 border-t border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-end gap-2">
             {!isCreating && (
-              <div className="flex gap-3">
-              <button
-                onClick={handleDownloadText}
-                className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Download as Text
-              </button>
-              <button
-                onClick={handleDownloadPdf}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Download as PDF
-              </button>
-              <button
-                onClick={handleDownloadJson}
-                className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Download as JSON
-              </button>
-              </div>
+              <>
+                <button onClick={() => setIsShareModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                  <Share2 className="w-4 h-4" />
+                  Share
+                </button>
+                <button onClick={handleDownloadText} className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                  <Download className="w-4 h-4" />
+                  Text
+                </button>
+                <button onClick={handleDownloadPdf} className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                  <Download className="w-4 h-4" />
+                  PDF
+                </button>
+                <button onClick={handleDownloadJson} className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                  <Download className="w-4 h-4" />
+                  JSON
+                </button>
+              </>
             )}
-            {isCreating && <div></div>}
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-            >
-              Close
-            </button>
           </div>
-        </div>
+        </footer>
       </div>
       <ShareModal
         isOpen={isShareModalOpen}
