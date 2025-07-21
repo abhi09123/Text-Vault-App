@@ -229,7 +229,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                 <ReactQuill
                   value={editedContent}
                   onChange={setEditedContent}
-                  className="w-full text-lg text-gray-800"
+                  className="w-full text-lg text-gray-800 h-full"
                 />
               ) : (
                 <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: capture?.content || 'No content' }} />
