@@ -185,14 +185,14 @@ export function LandingPage({ user }: LandingPageProps) {
           <div className="mb-8">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium mb-6">
               <Star className="w-4 h-4" />
-              The Ultimate Text Capture Tool
+              Lose ChatGPT responses? Save them instantly.
             </div>
             <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Your Go-To Online Note Taking &
-              <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> Text Organizer</span>
+              Stop Copying & Pasting.
+              <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
             </h1>
             <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-              The best online note-taking experience. Save text from any website, organize your thoughts, and even export from ChatGPT with our powerful text capture tool.
+              Research overload? Organize highlights from any page. Create your own personal dashboard with saved content from any website.
             </p>
           </div>
           
@@ -241,10 +241,10 @@ export function LandingPage({ user }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              The Best Online Note Taking Websites Feature...
+              Everything You Need to Organize Your Digital Life
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              And Text Vault has them all. See why we're the best note-taking app online.
+              Stop losing valuable information. Text Vault helps you keep everything in one place.
             </p>
           </div>
 
@@ -253,8 +253,8 @@ export function LandingPage({ user }: LandingPageProps) {
               <div className="w-16 h-16 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <Globe className="w-8 h-8 text-indigo-600" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Universal Compatibility</h3>
-              <p className="text-gray-600">Our text capture tool works on any website, including being a powerful ChatGPT exporter.</p>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Personal Dashboard</h3>
+              <p className="text-gray-600">Save messages from ChatGPT or highlights from any website with a single click to your personal dashboard.</p>
             </div>
 
             <div className="text-center p-6">
@@ -356,6 +356,10 @@ export function LandingPage({ user }: LandingPageProps) {
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-500" />
+                  <span>Personal Dashboard</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-500" />
                   <span>ChatGPT only</span>
                 </li>
               </ul>
@@ -382,6 +386,10 @@ export function LandingPage({ user }: LandingPageProps) {
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
                   <span>Unlimited captures</span>
+                </li>
+                 <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-400" />
+                  <span>Personal Dashboard</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />

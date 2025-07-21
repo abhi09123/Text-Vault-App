@@ -224,11 +224,6 @@ export function Pricing({ user }: PricingProps) {
           sub_started_at: null,
           sub_expires_at: null,
           is_active: null,
-          payment_status: null,
-          payu_sub_id: null,
-          sub_started_at: null,
-          sub_expires_at: null,
-          is_active: null,
           trial_used: false
         })
       } finally {
@@ -315,10 +310,10 @@ export function Pricing({ user }: PricingProps) {
         {/* Hero Section */}
         <div className="text-center mb-16">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Choose Your Plan
+            Stop Losing Valuable Info. Start Saving It.
           </h1>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Start with our free plan or upgrade to Pro for unlimited captures and advanced features
+            Choose a plan that fits your research and note-taking needs.
           </p>
           {currencyError && (
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg max-w-md mx-auto">
@@ -355,6 +350,10 @@ export function Pricing({ user }: PricingProps) {
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
                 <span className="text-gray-700">Up to 25 saved messages</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
+                <span className="text-gray-700">Personal Dashboard</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
@@ -444,26 +443,23 @@ export function Pricing({ user }: PricingProps) {
                   /{selectedBillingCycle === 'yearly' ? 'year' : 'month'}
                 </span>
               </div>
-              {selectedBillingCycle === 'yearly' && (
-                <div className="mt-2 p-3 bg-white/10 rounded-lg">
-                  <p className="text-sm text-indigo-100">
-                    <span className="font-semibold">Save {savingsPercentage}%</span> compared to monthly
-                  </p>
-                </div>
-              )}
-              {selectedBillingCycle === 'monthly' && (
-                <div className="mt-2 p-3 bg-white/10 rounded-lg">
-                  <p className="text-sm text-indigo-100">
-                    <span className="font-semibold">Or save {savingsPercentage}% with yearly</span> ({localCurrencySymbol}{convertedYearlyPrice}/year)
-                  </p>
-                </div>
-              )}
+              <div className="text-sm text-indigo-200 mb-4">
+                “Just $0.04/day to never lose valuable info”
+              </div>
+              <div className="mb-4 text-center">
+                <p className="font-semibold text-yellow-300">✅ “Join 280+ researchers saving hours of note-taking.”</p>
+                <p className="font-semibold text-yellow-300">🔒 “Lock in the $15/year price — early access.”</p>
+              </div>
             </div>
 
             <ul className="space-y-4 mb-8">
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
                 <span>Unlimited saved messages</span>
+              </li>
+               <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>Personal Dashboard</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
@@ -529,8 +525,30 @@ export function Pricing({ user }: PricingProps) {
           </div>
         </div>
 
+        {/* Use Cases Section */}
+        <div className="mt-16 text-center">
+          <h3 className="text-2xl font-bold text-gray-900 mb-4">Pro is perfect for:</h3>
+          <div className="flex justify-center gap-8">
+            <div className="text-center">
+              <p className="text-4xl">🧑‍🎓</p>
+              <p className="font-semibold">Students</p>
+              <p className="text-sm text-gray-600">managing reading notes</p>
+            </div>
+            <div className="text-center">
+              <p className="text-4xl">👨‍🔬</p>
+              <p className="font-semibold">Researchers</p>
+              <p className="text-sm text-gray-600">organizing ChatGPT & article insights</p>
+            </div>
+            <div className="text-center">
+              <p className="text-4xl">💬</p>
+              <p className="font-semibold">Professionals</p>
+              <p className="text-sm text-gray-600">saving key client chats</p>
+            </div>
+          </div>
+        </div>
+
         {/* FAQ Section */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 mt-16">
           <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">
             Frequently Asked Questions
           </h2>
@@ -559,7 +577,7 @@ export function Pricing({ user }: PricingProps) {
                 Is there a free trial for Pro?
               </h3>
               <p className="text-gray-600 text-sm">
-                The Free plan serves as your trial. You can test the core functionality before upgrading to Pro.
+                Our free plan is a great way to experience the best online note taking. You can see how our text capture tool works before upgrading.
               </p>
             </div>
             

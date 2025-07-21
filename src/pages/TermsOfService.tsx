@@ -241,7 +241,7 @@ export function TermsOfService() {
                 For questions about these Terms of Service, please contact us:
               </p>
               <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-gray-700 mb-2"><strong>Email:</strong> contact@textvault.app</p>
+                <p className="text-gray-700 mb-2"><strong>Email:</strong> support@textvault.app</p>
                 <p className="text-gray-700 mb-2"><strong>Support:</strong> support@textvault.app</p>
                 <p className="text-gray-700"><strong>Response Time:</strong> We aim to respond within 48 hours</p>
               </div>
