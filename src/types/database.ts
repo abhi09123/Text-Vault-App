@@ -53,6 +53,7 @@ export interface Database {
           created_at: string | null
           updated_at: string | null
           parent_id: string | null
+          is_public: boolean | null
         }
         Insert: {
           id?: string
@@ -61,6 +62,7 @@ export interface Database {
           created_at?: string | null
           updated_at?: string | null
           parent_id?: string | null
+          is_public?: boolean | null
         }
         Update: {
           id?: string
@@ -69,6 +71,7 @@ export interface Database {
           created_at?: string | null
           updated_at?: string | null
           parent_id?: string | null
+          is_public?: boolean | null
         }
       }
       captures: {
@@ -82,6 +85,8 @@ export interface Database {
           tags: string[] | null
           created_at: string | null
           updated_at: string | null
+          is_public: boolean
+          public_id: string
         }
         Insert: {
           id?: string
@@ -93,6 +98,8 @@ export interface Database {
           tags?: string[] | null
           created_at?: string | null
           updated_at?: string | null
+          is_public?: boolean
+          public_id?: string
         }
         Update: {
           id?: string
@@ -104,6 +111,8 @@ export interface Database {
           tags?: string[] | null
           created_at?: string | null
           updated_at?: string | null
+          is_public?: boolean
+          public_id?: string
         }
       }
     }

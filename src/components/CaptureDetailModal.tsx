@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Capture, Folder } from '../types/database'
-import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink } from 'lucide-react'
+import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink, Share2 } from 'lucide-react'
+import { ShareModal } from './ShareModal'
+import { supabase } from '../lib/supabase'
 
 interface CaptureDetailModalProps {
   isOpen: boolean
@@ -18,6 +20,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   const [editedTags, setEditedTags] = useState('')
   const [editedFolderId, setEditedFolderId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const captureContentRef = useRef<HTMLDivElement>(null)
 
   const isCreating = capture === null
@@ -129,6 +132,24 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
       setEditedFolderId(capture?.folder_id || null)
     }
     setIsEditing(false)
+  }
+
+  const handleTogglePublic = async (isPublic: boolean) => {
+    if (!capture) return
+
+    try {
+      const { error } = await supabase
+        .from('captures')
+        .update({ is_public: isPublic })
+        .eq('id', capture.id)
+
+      if (error) throw error
+
+      onSave({ ...capture, is_public: isPublic })
+    } catch (error) {
+      console.error('Error updating public status:', error)
+      alert('Failed to update public status. Please try again.')
+    }
   }
 
   return (
@@ -331,6 +352,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                 >
                   {capture?.source_url}
                 </a>
+              <button
+                onClick={() => setIsShareModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                <Share2 className="w-4 h-4" />
+                Share
+              </button>
               </div>
             )}
             </div>
@@ -375,6 +403,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
           </div>
         </div>
       </div>
+      <ShareModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        publicUrl={`${window.location.origin}/share/${capture?.public_id}`}
+        isPublic={capture?.is_public || false}
+        onTogglePublic={handleTogglePublic}
+      />
     </div>
   )
 }

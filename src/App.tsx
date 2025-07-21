@@ -10,6 +10,7 @@ import { PrivacyPolicy } from './pages/PrivacyPolicy'
 import { TermsOfService } from './pages/TermsOfService'
 import { CookiePolicy } from './pages/CookiePolicy'
 import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
+import { PublicCapturePage } from './pages/PublicCapturePage'
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
@@ -140,6 +141,7 @@ function App() {
         <Route path="/terms-of-service" element={<TermsOfService />} />
         <Route path="/cookie-policy" element={<CookiePolicy />} />
         <Route path="/data-deletion" element={<DataDeletionPolicy />} />
+        <Route path="/share/:publicId" element={<PublicCapturePage />} />
         
         {/* Catch all - redirect to landing page */}
         <Route path="*" element={<Navigate to="/" replace />} />

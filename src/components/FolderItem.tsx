@@ -89,7 +89,7 @@ export function FolderItem({
   }
 
   const handleDelete = async () => {
-    if (!window.confirm(`Are you sure you want to delete the folder "${folder.name}"? Captures in this folder will be moved to "All Captures".`)) {
+    if (!window.confirm(`Are you sure you want to delete the folder "${folder.name}"? This will also delete all of its subfolders. Captures in this folder and its subfolders will be moved to "All Captures".`)) {
       return
     }
 

@@ -207,10 +207,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const handleDeleteFolder = async (id: string) => {
     try {
       // First, update all captures in this folder to have no folder
-      await supabase
-        .from('captures')
-        .update({ folder_id: null })
-        .eq('folder_id', id)
+      // The ON DELETE CASCADE constraint in the database will handle deleting subfolders
+      // and moving captures to "All Captures".
 
       // Then delete the folder
       const { error } = await supabase

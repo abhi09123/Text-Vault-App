@@ -36,7 +36,7 @@ export function FolderList({
 
     setCreating(true)
     try {
-      await onCreateFolder(newFolderName.trim(), selectedFolderId)
+      await onCreateFolder(newFolderName.trim())
       setNewFolderName('')
       setIsCreating(false)
     } catch (error) {
