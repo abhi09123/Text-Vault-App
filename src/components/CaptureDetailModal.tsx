@@ -38,7 +38,10 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
       setIsEditing(true) // Start in edit mode for new captures
     } else if (capture) {
       setEditedTitle(capture.title || '')
-      setEditedContent(capture.content || '')
+      // If content looks like plain text (no HTML tags), convert to HTML
+      const content = capture.content || ''
+      const isHtml = /<([A-Za-z][A-Za-z0-9]*)\b[^>]*>(.*?)<\/\1>/.test(content)
+      setEditedContent(isHtml ? content : `<p>${content.replace(/\n/g, '<br />')}</p>`)
       setEditedTags(capture.tags?.join(', ') || '')
       setEditedFolderId(capture.folder_id || null)
       setIsEditing(false) // Start in view mode for existing captures
@@ -61,14 +64,14 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   const handleSave = async () => {
     setSaving(true)
     try {
+      // Always save content as HTML
       const captureData = {
         ...(capture && { id: capture.id }),
         title: editedTitle.trim() || 'Untitled Capture',
-        content: editedContent.trim(),
+        content: editedContent.trim(), // ReactQuill value is HTML
         folder_id: editedFolderId,
         tags: editedTags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)
       }
-      
       await onSave(captureData)
       setIsEditing(false)
     } catch (error) {
