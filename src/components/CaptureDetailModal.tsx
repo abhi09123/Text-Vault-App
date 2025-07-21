@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
+import ReactQuill from 'react-quill'
+import 'react-quill/dist/quill.snow.css'
 import { Capture, Folder } from '../types/database'
 import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink, Share2 } from 'lucide-react'
 import { ShareModal } from './ShareModal'
@@ -224,17 +226,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
             {/* Content */}
             <div className="mb-6">
               {isEditing ? (
-                <textarea
+                <ReactQuill
                   value={editedContent}
-                  onChange={(e) => setEditedContent(e.target.value)}
-                  rows={15}
-                  className="w-full text-lg text-gray-800 border border-gray-300 rounded-lg p-4 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
-                  placeholder="Enter content..."
+                  onChange={setEditedContent}
+                  className="w-full text-lg text-gray-800"
                 />
               ) : (
-                <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed">
-                  {capture?.content || 'No content'}
-                </div>
+                <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: capture?.content || 'No content' }} />
               )}
             </div>
 
