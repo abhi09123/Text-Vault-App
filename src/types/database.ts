@@ -7,7 +7,6 @@ export interface Database {
           plan: 'free' | 'pro'
           messages_count: number
           billing_cycle: 'monthly' | 'yearly' | null
-          billing_cycle: 'monthly' | 'yearly'
           created_at: string | null
           updated_at: string | null
           payment_status: string | null
@@ -22,7 +21,6 @@ export interface Database {
           plan?: 'free' | 'pro'
           messages_count?: number
           billing_cycle?: 'monthly' | 'yearly' | null
-          billing_cycle?: 'monthly' | 'yearly'
           created_at?: string | null
           updated_at?: string | null
           payment_status?: string | null
@@ -37,7 +35,6 @@ export interface Database {
           plan?: 'free' | 'pro'
           messages_count?: number
           billing_cycle?: 'monthly' | 'yearly' | null
-          billing_cycle?: 'monthly' | 'yearly'
           created_at?: string | null
           updated_at?: string | null
           payment_status?: string | null
@@ -55,6 +52,7 @@ export interface Database {
           name: string
           created_at: string | null
           updated_at: string | null
+          parent_id: string | null
         }
         Insert: {
           id?: string
@@ -62,6 +60,7 @@ export interface Database {
           name: string
           created_at?: string | null
           updated_at?: string | null
+          parent_id?: string | null
         }
         Update: {
           id?: string
@@ -69,6 +68,7 @@ export interface Database {
           name?: string
           created_at?: string | null
           updated_at?: string | null
+          parent_id?: string | null
         }
       }
       captures: {
@@ -120,7 +120,7 @@ export interface Database {
 }
 
 export type Capture = Database['public']['Tables']['captures']['Row']
-export type Folder = Database['public']['Tables']['folders']['Row']
+export type Folder = Database['public']['Tables']['folders']['Row'] & { children?: Folder[] }
 export type Profile = Database['public']['Tables']['profiles']['Row']
 
 export type UserPlan = 'free' | 'pro'

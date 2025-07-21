@@ -409,7 +409,7 @@ export function LandingPage({ user }: LandingPageProps) {
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Export capabilities</span>
+                  <span>Export capabilities (PDF, Text, JSON)</span>
                 </li>
               </ul>
               {!isLoadingCurrency && (

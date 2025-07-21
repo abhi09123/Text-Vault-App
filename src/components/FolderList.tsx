@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Folder } from '../types/database'
-import { FolderItem } from './FolderItem'
+import { FolderTree } from './FolderItem'
 import { Folder as FolderIcon, Plus, FileText, Crown, Lock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -8,7 +8,7 @@ interface FolderListProps {
   folders: Folder[]
   selectedFolderId: string | null
   onSelectFolder: (folderId: string | null) => void
-  onCreateFolder: (name: string) => Promise<void>
+  onCreateFolder: (name: string, parentId?: string | null) => Promise<void>
   onUpdateFolder: (id: string, name: string) => Promise<void>
   onDeleteFolder: (id: string) => Promise<void>
   captureCount: number
@@ -36,7 +36,7 @@ export function FolderList({
 
     setCreating(true)
     try {
-      await onCreateFolder(newFolderName.trim())
+      await onCreateFolder(newFolderName.trim(), selectedFolderId)
       setNewFolderName('')
       setIsCreating(false)
     } catch (error) {
@@ -141,17 +141,14 @@ export function FolderList({
       {/* Folder List */}
       {userPlan === 'pro' ? (
         <div className="space-y-1">
-          {folders.map(folder => (
-            <FolderItem
-              key={folder.id}
-              folder={folder}
-              isSelected={selectedFolderId === folder.id}
-              captureCount={folderCounts[folder.id] || 0}
-              onSelect={() => onSelectFolder(folder.id)}
-              onUpdate={onUpdateFolder}
-              onDelete={onDeleteFolder}
-            />
-          ))}
+          <FolderTree
+            folders={buildFolderTree(folders)}
+            selectedFolderId={selectedFolderId}
+            onSelectFolder={onSelectFolder}
+            onUpdateFolder={onUpdateFolder}
+            onDeleteFolder={onDeleteFolder}
+            folderCounts={folderCounts}
+          />
         </div>
       ) : (
         <div className="text-center py-8">
@@ -193,4 +190,23 @@ export function FolderList({
       )}
     </div>
   )
+}
+
+function buildFolderTree(folders: Folder[]): Folder[] {
+  const folderMap = new Map<string, Folder & { children: Folder[] }>()
+  const tree: Folder[] = []
+
+  folders.forEach(folder => {
+    folderMap.set(folder.id, { ...folder, children: [] })
+  })
+
+  folders.forEach(folder => {
+    if (folder.parent_id && folderMap.has(folder.parent_id)) {
+      folderMap.get(folder.parent_id)?.children.push(folderMap.get(folder.id)!)
+    } else {
+      tree.push(folderMap.get(folder.id)!)
+    }
+  })
+
+  return tree
 }

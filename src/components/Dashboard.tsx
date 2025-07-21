@@ -167,11 +167,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
   }
 
-  const handleCreateFolder = async (name: string) => {
+  const handleCreateFolder = async (name: string, parentId?: string | null) => {
     try {
       const { data, error } = await supabase
         .from('folders')
-        .insert({ name, user_id: user.id })
+        .insert({ name, user_id: user.id, parent_id: parentId })
         .select()
         .single()
 
