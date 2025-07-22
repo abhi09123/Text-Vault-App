@@ -21,6 +21,21 @@ export function PrivacyPolicy() {
 
           <div className="prose prose-gray max-w-none">
             <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Data Flow Transparency</h2>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                <p className="text-yellow-800 text-sm mb-2">
+                  <strong>For Google Chrome Web Store Policies:</strong>
+                </p>
+                <ul className="list-disc list-inside text-yellow-800 text-sm space-y-2">
+                  <li>The extension sends user-highlighted content to your web app (with their account).</li>
+                  <li>The data is only sent on user action.</li>
+                  <li>The data is stored securely in their private dashboard.</li>
+                  <li>You don’t share or sell the content.</li>
+                  <li>Users can delete their saved content.</li>
+                </ul>
+              </div>
+            </section>
+            <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <Eye className="w-6 h-6 text-indigo-600" />
                 Overview
@@ -28,6 +43,11 @@ export function PrivacyPolicy() {
               <p className="text-gray-700 leading-relaxed mb-4">
                 Text Vault App ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Chrome extension and web dashboard.
               </p>
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4">
+                <p className="text-gray-800 text-sm">
+                  <strong>How the Extension Works:</strong> This extension allows users to save manually selected text from websites to their personal dashboard on Text Vault App. The extension only captures content when the user highlights text and clicks the extension. We do not collect any data in the background. All saved content is tied to the user’s account and stored securely.
+                </p>
+              </div>
               <p className="text-gray-700 leading-relaxed">
                 By using Text Vault App, you agree to the collection and use of information in accordance with this policy.
               </p>
