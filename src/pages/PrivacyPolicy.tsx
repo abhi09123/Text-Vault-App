@@ -15,7 +15,6 @@ export function PrivacyPolicy() {
             <div className="flex items-center gap-3 mb-4">
               <Shield className="w-8 h-8 text-indigo-600" />
               <h1 className="text-3xl font-bold text-gray-900">Privacy Policy</h1>
-            </div>
             <p className="text-gray-600">Last updated: {new Date().toLocaleDateString()}</p>
           </div>
 
@@ -37,7 +36,7 @@ export function PrivacyPolicy() {
               <p className="text-gray-700 leading-relaxed">
                 By using Text Vault App, you agree to the collection and use of information in accordance with this policy.
               </p>
-            </div>
+            </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
