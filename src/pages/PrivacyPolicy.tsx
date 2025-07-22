@@ -20,21 +20,7 @@ export function PrivacyPolicy() {
           </div>
 
           <div className="prose prose-gray max-w-none">
-            <section className="mb-8">
-              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Data Flow Transparency</h2>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                <p className="text-yellow-800 text-sm mb-2">
-                  <strong>For Google Chrome Web Store Policies:</strong>
-                </p>
-                <ul className="list-disc list-inside text-yellow-800 text-sm space-y-2">
-                  <li>The extension sends user-highlighted content to your web app (with their account).</li>
-                  <li>The data is only sent on user action.</li>
-                  <li>The data is stored securely in their private dashboard.</li>
-                  <li>You don’t share or sell the content.</li>
-                  <li>Users can delete their saved content.</li>
-                </ul>
-              </div>
-            </section>
+            {/* ...existing code... */}
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
                 <Eye className="w-6 h-6 text-indigo-600" />
@@ -128,6 +114,19 @@ export function PrivacyPolicy() {
               <p className="text-gray-700">
                 These restrictions are fundamental to our privacy practices and will remain in effect as long as you use Text Vault App.
               </p>
+            </section>
+            <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Data Flow Transparency</h2>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                <ul className="list-disc list-inside text-yellow-800 text-sm space-y-2">
+                  <li>The extension sends user-highlighted content to your web app (with their account).</li>
+                  <li>The data is only sent on user action.</li>
+                  <li>The data is stored securely in their private dashboard.</li>
+                  <li>You don’t share or sell the content.</li>
+                  <li>Users can delete their saved content.</li>
+                </ul>
+              </div>
+            </section>
             </section>
 
             <section className="mb-8">
