@@ -37,7 +37,7 @@ export function PrivacyPolicy() {
               <p className="text-gray-700 leading-relaxed">
                 By using Text Vault App, you agree to the collection and use of information in accordance with this policy.
               </p>
-            </section>
+            </div>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
