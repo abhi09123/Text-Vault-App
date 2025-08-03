@@ -248,9 +248,35 @@ export function LandingPage({ user }: LandingPageProps) {
             <h2 className="text-4xl font-bold text-gray-900 mb-4">
               Everything You Need to Organize Your Digital Life
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-8">
               Stop losing valuable information. Text Vault helps you keep everything in one place.
             </p>
+            
+            {/* Key Features List */}
+            <div className="max-w-3xl mx-auto">
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <span className="text-gray-700"><strong>Universal Text Capture</strong>: Works on any website including ChatGPT, Twitter, GitHub</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <span className="text-gray-700"><strong>Smart Organization</strong>: Folders, tags, and powerful search capabilities</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <span className="text-gray-700"><strong>OCR Technology</strong>: Extract text from images (mobile camera + desktop upload)</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <span className="text-gray-700"><strong>Secure Storage</strong>: Personal cloud database with encryption</span>
+                </li>
+                <li className="flex items-start gap-3 md:col-span-2 justify-center">
+                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <span className="text-gray-700"><strong>Cross-Platform</strong>: Chrome extension + PWA web app</span>
+                </li>
+              </ul>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">

@@ -315,10 +315,7 @@ export function Pricing({ user }: PricingProps) {
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
             Choose a plan that fits your research and note-taking needs.
           </p>
-          <div className="mt-6 text-center">
-            <p className="font-semibold text-green-600">✅ "Join 280+ researchers saving hours of note-taking."</p>
-            <p className="font-semibold text-indigo-600">🔒 "Lock in the $15/year price — early access."</p>
-          </div>
+
           {currencyError && (
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg max-w-md mx-auto">
               <p className="text-sm text-yellow-800">{currencyError}</p>
