@@ -2,7 +2,7 @@
   "name": "Text Vault - Universal Text Capture",
   "short_name": "Text Vault",
   "description": "Capture and organize text from any website",
-  "start_url": "/?source=pwa",
+  "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#667eea",
