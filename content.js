@@ -719,23 +719,25 @@
       const container = document.createElement('div');
       container.appendChild(range.cloneContents());
       
+      // Get plain text first
+      const plainText = (container.textContent || container.innerText || '').trim();
+      
       // Get HTML content
       let htmlContent = container.innerHTML;
+      
+      // If no HTML tags or just whitespace, return plain text
+      if (!htmlContent || htmlContent.trim() === plainText) {
+        return plainText;
+      }
       
       // Clean up the HTML - remove unnecessary attributes but keep formatting
       htmlContent = this.cleanHtml(htmlContent);
       
-      // If HTML is just plain text, return plain text
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = htmlContent;
-      const plainText = tempDiv.textContent || tempDiv.innerText || '';
+      // Check if cleaned HTML is meaningful (has actual formatting)
+      const hasFormatting = /<(strong|b|em|i|u|h[1-6]|p|br|ul|ol|li|blockquote|code|pre)\b[^>]*>/i.test(htmlContent);
       
-      // Return HTML if it contains formatting, otherwise return plain text
-      if (htmlContent !== plainText && htmlContent.includes('<')) {
-        return htmlContent;
-      }
-      
-      return plainText.trim();
+      // Return HTML only if it has meaningful formatting
+      return hasFormatting ? htmlContent : plainText;
     }
 
     cleanHtml(html) {
@@ -747,9 +749,21 @@
       const scripts = tempDiv.querySelectorAll('script, style');
       scripts.forEach(el => el.remove());
       
+      // Remove empty or meaningless tags
+      const emptyTags = tempDiv.querySelectorAll('span:empty, div:empty, p:empty');
+      emptyTags.forEach(el => el.remove());
+      
+      // Convert meaningless spans and divs to their content
+      const meaninglessSpans = tempDiv.querySelectorAll('span:not([style]):not([class])');
+      meaninglessSpans.forEach(span => {
+        if (span.children.length === 0) {
+          span.outerHTML = span.innerHTML;
+        }
+      });
+      
       // Remove dangerous attributes but keep formatting ones
-      const allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'span', 'div'];
-      const allowedAttributes = ['style']; // Keep basic styling
+      const allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre'];
+      const allowedAttributes = ['style'];
       
       const walker = document.createTreeWalker(
         tempDiv,
@@ -766,11 +780,16 @@
       }
       
       elementsToClean.forEach(element => {
-        // Remove non-allowed tags (convert to span to preserve content)
-        if (!allowedTags.includes(element.tagName.toLowerCase())) {
-          const span = document.createElement('span');
-          span.innerHTML = element.innerHTML;
-          element.parentNode.replaceChild(span, element);
+        const tagName = element.tagName.toLowerCase();
+        
+        // Remove non-allowed tags (unwrap content)
+        if (!allowedTags.includes(tagName)) {
+          // Replace element with its content
+          const parent = element.parentNode;
+          while (element.firstChild) {
+            parent.insertBefore(element.firstChild, element);
+          }
+          parent.removeChild(element);
           return;
         }
         
@@ -783,7 +802,13 @@
         });
       });
       
-      return tempDiv.innerHTML;
+      // Clean up extra whitespace and normalize
+      let cleaned = tempDiv.innerHTML;
+      cleaned = cleaned.replace(/\s+/g, ' '); // Normalize whitespace
+      cleaned = cleaned.replace(/<p>\s*<\/p>/g, ''); // Remove empty paragraphs
+      cleaned = cleaned.replace(/<br>\s*<br>/g, '<br>'); // Remove double line breaks
+      
+      return cleaned.trim();
     }
   }
 

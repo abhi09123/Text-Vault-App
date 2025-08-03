@@ -341,7 +341,7 @@ export function LandingPage({ user }: LandingPageProps) {
                 2
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Create Account</h3>
-              <p className="text-gray-600">Sign up for free and start with 25 captures</p>
+              <p className="text-gray-600">Sign up for free and start capturing</p>
             </div>
 
             <div className="text-center">

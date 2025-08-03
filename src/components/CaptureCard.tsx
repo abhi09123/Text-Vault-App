@@ -21,6 +21,11 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
   }
 
   const sanitizeHtml = (html: string) => {
+    // Check if content is actually HTML or just plain text
+    if (!html.includes('<') || !html.includes('>')) {
+      return html; // Return as plain text
+    }
+    
     // Simple HTML sanitization - remove script tags and dangerous attributes
     const tempDiv = document.createElement('div')
     tempDiv.innerHTML = html
@@ -52,7 +57,15 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
       })
     })
     
-    return tempDiv.innerHTML
+    const cleaned = tempDiv.innerHTML
+    
+    // If cleaned HTML is the same as plain text, return plain text
+    const plainText = tempDiv.textContent || tempDiv.innerText || ''
+    if (cleaned === plainText || !cleaned.match(/<(strong|b|em|i|u|h[1-6]|p|br|ul|ol|li|blockquote|code|pre)\b[^>]*>/i)) {
+      return plainText
+    }
+    
+    return cleaned
   }
 
   const handleDelete = () => {
@@ -87,10 +100,16 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
         </div>
 
         <div className="mb-4">
-          <div 
-            className="text-gray-700 leading-relaxed line-clamp-4 prose prose-sm max-w-none"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(capture.content) }}
-          />
+          {capture.content.includes('<') && capture.content.includes('>') ? (
+            <div 
+              className="text-gray-700 leading-relaxed line-clamp-4 prose prose-sm max-w-none"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(capture.content) }}
+            />
+          ) : (
+            <p className="text-gray-700 leading-relaxed line-clamp-4">
+              {capture.content}
+            </p>
+          )}
         </div>
 
         {capture.tags && capture.tags.length > 0 && (
