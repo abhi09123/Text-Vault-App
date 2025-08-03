@@ -13,9 +13,10 @@ interface CaptureDetailModalProps {
   folders: Folder[]
   onSave: (updatedCapture: Partial<Capture>) => Promise<void>
   userPlan: string
+  canEdit?: boolean
 }
 
-export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, userPlan }: CaptureDetailModalProps) {
+export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, userPlan, canEdit = true }: CaptureDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editedTitle, setEditedTitle] = useState('')
   const [editedContent, setEditedContent] = useState('')
@@ -170,7 +171,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              {!isEditing && !isCreating ? (
+              {!isEditing && !isCreating && canEdit ? (
                 <button
                   onClick={() => setIsEditing(true)}
                   className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
@@ -178,7 +179,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   <Edit3 className="w-4 h-4" />
                   Edit
                 </button>
-              ) : (
+              ) : canEdit ? (
                 <div className="flex gap-2">
                   <button
                     onClick={handleSave}
