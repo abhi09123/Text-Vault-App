@@ -494,7 +494,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
               </div>
-              <h1 className="text-xl font-semibold text-gray-900">Text Vault Dashboard</h1>
+              <h1 className="text-lg sm:text-xl font-semibold text-gray-900 hidden sm:block">Text Vault Dashboard</h1>
+              <h1 className="text-lg font-semibold text-gray-900 sm:hidden">Text Vault</h1>
               {profile?.plan === 'pro' ? (
                 <button
                   onClick={() => setIsNewCaptureModalOpen(true)}
@@ -523,9 +524,9 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               )}
             </div>
             
-            <div className="flex items-center gap-4">
-              {/* Navigation Links */}
-              <nav className="flex items-center gap-4 mr-6">
+            <div className="flex items-center gap-2">
+              {/* Navigation Links - Hidden on mobile */}
+              <nav className="hidden md:flex items-center gap-4 mr-6">
                 <Link 
                   to="/" 
                   className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
@@ -552,44 +553,60 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               </nav>
               
               {/* User Actions */}
-              <div className="flex items-center gap-2 text-sm text-gray-600">
+              <div className="hidden sm:flex items-center gap-2 text-sm text-gray-600">
                 <User className="w-4 h-4" />
-                {user.email}
+                <span className="hidden md:inline">{user.email}</span>
               </div>
               <button
                 onClick={() => setShowPlanDetailsModal(true)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+                className="hidden sm:flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <FileText className="w-4 h-4" />
-                Plan Details
+                <span className="hidden md:inline">Plan Details</span>
               </button>
               <button
                 onClick={handleSignOut}
                 className="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <LogOut className="w-4 h-4" />
-                Sign Out
+                <span className="hidden sm:inline">Sign Out</span>
               </button>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex gap-8">
-          {/* Left Sidebar - Folders */}
-          <div className="flex-shrink-0">
-            <FolderList
-              folders={folders}
-              selectedFolderId={selectedFolderId}
-              onSelectFolder={handleSelectFolder}
-              onCreateFolder={handleCreateFolder}
-              onUpdateFolder={handleUpdateFolder}
-              onDeleteFolder={handleDeleteFolder}
-              captureCount={allCapturesCount}
-              folderCounts={folderCounts}
-              userPlan={profile?.plan || 'free'}
-            />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
+          {/* Left Sidebar - Folders - Hidden on mobile, show as dropdown */}
+          <div className="lg:flex-shrink-0 lg:block">
+            <div className="lg:hidden mb-4">
+              <select 
+                value={selectedFolderId || ''} 
+                onChange={(e) => handleSelectFolder(e.target.value || null)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <option value="">All Captures ({allCapturesCount})</option>
+                {folders.map(folder => (
+                  <option key={folder.id} value={folder.id}>
+                    {folder.name} ({folderCounts[folder.id] || 0})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="hidden lg:block">
+              <FolderList
+                folders={folders}
+                selectedFolderId={selectedFolderId}
+                onSelectFolder={handleSelectFolder}
+                onCreateFolder={handleCreateFolder}
+                onUpdateFolder={handleUpdateFolder}
+                onDeleteFolder={handleDeleteFolder}
+                captureCount={allCapturesCount}
+                folderCounts={folderCounts}
+                userPlan={profile?.plan || 'free'}
+              />
+            </div>
           </div>
 
           {/* Main Content */}
@@ -613,47 +630,47 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-indigo-600" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
-                    <p className="text-sm text-gray-600">Total Captures</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.total}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">Total Captures</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-green-600" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">{stats.thisWeek}</p>
-                    <p className="text-sm text-gray-600">This Week</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.thisWeek}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">This Week</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <TagIcon className="w-5 h-5 text-purple-600" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <TagIcon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">{stats.totalTags}</p>
-                    <p className="text-sm text-gray-600">Unique Tags</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.totalTags}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">Unique Tags</p>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Filters */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex-1">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -792,7 +809,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <p className="text-sm text-gray-600 mb-4">
                     Unlock powerful search, tag filtering, and date range capabilities to find your captures instantly.
                   </p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <Search className="w-4 h-4 text-indigo-600" />
                       <span>Search through all content</span>
@@ -832,7 +849,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {dateFilteredCaptures.map(capture => (
                   <CaptureCard
                     key={capture.id}
