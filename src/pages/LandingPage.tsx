@@ -398,6 +398,10 @@ export function LandingPage({ user }: LandingPageProps) {
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
+                  <span>Add notes manually</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-400" />
                   <span>300 monthly OCR extractions (mobile + desktop)</span>
                 </li>
                 <li className="flex items-center gap-3">
