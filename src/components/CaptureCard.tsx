@@ -20,6 +20,41 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
     })
   }
 
+  const sanitizeHtml = (html: string) => {
+    // Simple HTML sanitization - remove script tags and dangerous attributes
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = html
+    
+    // Remove script and style tags
+    const scripts = tempDiv.querySelectorAll('script, style')
+    scripts.forEach(el => el.remove())
+    
+    // Remove dangerous attributes
+    const walker = document.createTreeWalker(
+      tempDiv,
+      NodeFilter.SHOW_ELEMENT,
+      null,
+      false
+    )
+    
+    const elements = []
+    let node
+    while (node = walker.nextNode()) {
+      elements.push(node)
+    }
+    
+    elements.forEach(element => {
+      const attributes = Array.from(element.attributes)
+      attributes.forEach(attr => {
+        if (!['style', 'class'].includes(attr.name.toLowerCase())) {
+          element.removeAttribute(attr.name)
+        }
+      })
+    })
+    
+    return tempDiv.innerHTML
+  }
+
   const handleDelete = () => {
     if (window.confirm('Are you sure you want to delete this capture?')) {
       onDelete(capture.id)
@@ -52,9 +87,10 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
         </div>
 
         <div className="mb-4">
-          <p className="text-gray-700 leading-relaxed line-clamp-4">
-            {capture.content}
-          </p>
+          <div 
+            className="text-gray-700 leading-relaxed line-clamp-4 prose prose-sm max-w-none"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(capture.content) }}
+          />
         </div>
 
         {capture.tags && capture.tags.length > 0 && (

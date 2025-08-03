@@ -521,7 +521,8 @@
       document.addEventListener('mouseup', () => {
         const selection = window.getSelection();
         if (selection.toString().trim().length > 0) {
-          this.selectedText = selection.toString().trim();
+          // Capture both plain text and HTML formatting
+          this.selectedText = this.getFormattedSelection(selection);
         }
       });
 
@@ -707,6 +708,82 @@
 
     openPopup() {
       chrome.runtime.sendMessage({ action: 'openPopup' });
+    }
+
+    getFormattedSelection(selection) {
+      if (selection.rangeCount === 0) {
+        return selection.toString().trim();
+      }
+
+      const range = selection.getRangeAt(0);
+      const container = document.createElement('div');
+      container.appendChild(range.cloneContents());
+      
+      // Get HTML content
+      let htmlContent = container.innerHTML;
+      
+      // Clean up the HTML - remove unnecessary attributes but keep formatting
+      htmlContent = this.cleanHtml(htmlContent);
+      
+      // If HTML is just plain text, return plain text
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = htmlContent;
+      const plainText = tempDiv.textContent || tempDiv.innerText || '';
+      
+      // Return HTML if it contains formatting, otherwise return plain text
+      if (htmlContent !== plainText && htmlContent.includes('<')) {
+        return htmlContent;
+      }
+      
+      return plainText.trim();
+    }
+
+    cleanHtml(html) {
+      // Create a temporary div to clean the HTML
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = html;
+      
+      // Remove script and style tags
+      const scripts = tempDiv.querySelectorAll('script, style');
+      scripts.forEach(el => el.remove());
+      
+      // Remove dangerous attributes but keep formatting ones
+      const allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'span', 'div'];
+      const allowedAttributes = ['style']; // Keep basic styling
+      
+      const walker = document.createTreeWalker(
+        tempDiv,
+        NodeFilter.SHOW_ELEMENT,
+        null,
+        false
+      );
+      
+      const elementsToClean = [];
+      let node;
+      
+      while (node = walker.nextNode()) {
+        elementsToClean.push(node);
+      }
+      
+      elementsToClean.forEach(element => {
+        // Remove non-allowed tags (convert to span to preserve content)
+        if (!allowedTags.includes(element.tagName.toLowerCase())) {
+          const span = document.createElement('span');
+          span.innerHTML = element.innerHTML;
+          element.parentNode.replaceChild(span, element);
+          return;
+        }
+        
+        // Clean attributes
+        const attributes = Array.from(element.attributes);
+        attributes.forEach(attr => {
+          if (!allowedAttributes.includes(attr.name.toLowerCase())) {
+            element.removeAttribute(attr.name);
+          }
+        });
+      });
+      
+      return tempDiv.innerHTML;
     }
   }
 
