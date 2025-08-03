@@ -274,10 +274,8 @@ class BackgroundService {
           };
         }
 
-        // Check source URL restriction for both ChatGPT domains
-        if (!processedData.sourceUrl || 
-            (!processedData.sourceUrl.startsWith('https://chat.openai.com') && 
-             !processedData.sourceUrl.startsWith('https://chatgpt.com'))) {
+        // Check source URL restriction for ChatGPT domain
+        if (!processedData.sourceUrl || !processedData.sourceUrl.startsWith('https://chatgpt.com')) {
           return { 
             success: false, 
             error: 'Free plan can only save from ChatGPT. Upgrade to Pro to save from any website.',
