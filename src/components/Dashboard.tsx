@@ -838,7 +838,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     key={capture.id}
                     capture={capture}
                     onDelete={handleDelete}
-                    onClick={profile?.plan === 'pro' ? handleCaptureClick : undefined}
+                    onClick={profile?.plan === 'pro' && profile?.payment_status !== 'trial' ? handleCaptureClick : undefined}
                   />
                 ))}
               </div>
@@ -846,8 +846,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           </div>
         </div>
         
-        {/* Capture Detail Modal - Only for Pro users */}
-        {profile?.plan === 'pro' && (
+        {/* Capture Detail Modal - Only for paid Pro users */}
+        {profile?.plan === 'pro' && profile?.payment_status !== 'trial' && (
           <CaptureDetailModal
             isOpen={isModalOpen}
             onClose={handleCloseModal}

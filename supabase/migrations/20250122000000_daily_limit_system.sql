@@ -108,7 +108,7 @@ CREATE POLICY "Users can insert own captures"
     )
   );
 
--- Restrict capture editing to Pro users only
+-- Restrict capture editing to Pro users only (exclude trial users)
 DROP POLICY IF EXISTS "Users can update own captures" ON captures;
 CREATE POLICY "Users can update own captures"
   ON captures
@@ -116,7 +116,10 @@ CREATE POLICY "Users can update own captures"
   TO authenticated
   USING (
     auth.uid() = user_id AND
-    get_user_plan(auth.uid()) = 'pro'
+    get_user_plan(auth.uid()) = 'pro' AND
+    (
+      SELECT payment_status FROM profiles WHERE id = auth.uid()
+    ) != 'trial'
   );
 
 -- Add index for better performance on daily queries
