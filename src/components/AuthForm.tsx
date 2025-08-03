@@ -58,9 +58,15 @@ export function AuthForm({ onAuthSuccess, sessionExpiredMessage, onClearSessionM
         
         // Send welcome email
         try {
-          await supabase.rpc('send_welcome_email_manual', {
-            user_email: email,
-            user_name: email.split('@')[0]
+          await supabase.functions.invoke('send-email', {
+            body: {
+              type: 'welcome',
+              email: email,
+              data: {
+                name: email.split('@')[0],
+                dashboardUrl: 'https://textvault.app/dashboard'
+              }
+            }
           })
         } catch (emailError) {
           console.log('Welcome email failed:', emailError)
