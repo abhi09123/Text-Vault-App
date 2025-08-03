@@ -109,20 +109,12 @@ function App() {
       </div>
     )
   }
-  
-  // Force re-render on route changes to prevent white screen
-  const forceUpdate = React.useReducer(() => ({}), {})[1];
-  React.useEffect(() => {
-    const timer = setTimeout(() => forceUpdate(), 100);
-    return () => clearTimeout(timer);
-  }, [window.location.pathname]);
 
   return (
     <Router>
       <InstallPrompt />
       <PWADebug />
-      <div key={window.location.pathname}>
-        <Routes>
+      <Routes>
         {/* Landing Page */}
         <Route path="/" element={<LandingPage user={user} />} />
         
@@ -157,8 +149,7 @@ function App() {
         
         {/* Catch all - redirect to landing page */}
         <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
+      </Routes>
     </Router>
   )
 }
