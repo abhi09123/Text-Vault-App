@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { AuthForm } from './components/AuthForm'
 import { Dashboard } from './components/Dashboard'
 import { InstallPrompt } from './components/InstallPrompt'
+import { PWADebug } from './components/PWADebug'
 import { LandingPage } from './pages/LandingPage'
 import { LogoutAndRedirect } from './pages/LogoutAndRedirect'
 import { Pricing } from './pages/Pricing'
@@ -115,6 +116,7 @@ function App() {
   return (
     <Router>
       <InstallPrompt />
+      <PWADebug />
       <Routes>
         {/* Landing Page */}
         <Route path="/" element={<LandingPage user={user} />} />
