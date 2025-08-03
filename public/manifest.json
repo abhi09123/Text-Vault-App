@@ -2,7 +2,7 @@
   "name": "Text Vault - Universal Text Capture",
   "short_name": "Text Vault",
   "description": "Capture and organize text from any website",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#667eea",
@@ -10,15 +10,9 @@
   "icons": [
     {
       "src": "/vite.svg",
-      "sizes": "192x192",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/vite.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "categories": ["productivity", "utilities"],
@@ -28,7 +22,7 @@
       "short_name": "Dashboard",
       "description": "View all captures",
       "url": "/dashboard",
-      "icons": [{ "src": "/vite.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/vite.svg", "sizes": "any" }]
     }
   ]
 }
