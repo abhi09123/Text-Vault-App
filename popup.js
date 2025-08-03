@@ -7,6 +7,7 @@ class PopupController {
 
   init() {
     this.setupEventListeners();
+    this.loadSavedCredentials();
     this.checkAuthStatus();
   }
 
@@ -82,6 +83,7 @@ class PopupController {
   async login() {
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
+    const rememberMe = document.getElementById('remember-me').checked;
 
     if (!email || !password) {
       this.showError('Please enter both email and password');
@@ -95,6 +97,9 @@ class PopupController {
       });
 
       if (response.success) {
+        // Save credentials if remember me is checked
+        await this.saveCredentials(email, password, rememberMe);
+        
         this.showSuccess('Login successful! You are now logged into the Chrome extension. Note: You\'ll need to log in separately on the web dashboard.');
         this.showDashboard(response.user);
       } else {
@@ -152,6 +157,8 @@ class PopupController {
     try {
       const response = await chrome.runtime.sendMessage({ action: 'logout' });
       if (response.success) {
+        // Clear saved credentials on logout
+        await this.clearSavedCredentials();
         this.showSuccess('Logged out successfully!');
         this.showAuth();
       } else {
@@ -173,8 +180,18 @@ class PopupController {
       confirmationSection.classList.add('hidden');
     }
     
-    document.getElementById('email').value = '';
-    document.getElementById('password').value = '';
+    // Don't clear fields - they might be pre-filled from saved credentials
+    // Only clear if no saved credentials exist
+    this.loadSavedCredentials().then(() => {
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+      if (!emailInput.value && !passwordInput.value) {
+        // No saved credentials, safe to clear
+        emailInput.value = '';
+        passwordInput.value = '';
+        document.getElementById('remember-me').checked = false;
+      }
+    });
   }
 
   showDashboard(user) {
@@ -474,6 +491,78 @@ class PopupController {
     } catch (error) {
       console.error('Trial activation error:', error);
       this.showError('Error activating trial: ' + error.message);
+    }
+  }
+
+  // Simple encryption helpers
+  encrypt(text) {
+    return btoa(text + '|textvault|' + Date.now());
+  }
+
+  decrypt(encrypted) {
+    try {
+      const decoded = atob(encrypted);
+      return decoded.split('|textvault|')[0];
+    } catch {
+      return null;
+    }
+  }
+
+  async loadSavedCredentials() {
+    try {
+      const result = await chrome.storage.local.get(['savedCredentials']);
+      if (result.savedCredentials) {
+        const { email, password, timestamp, rememberMe } = result.savedCredentials;
+        
+        // Check if credentials are expired (1 day = 24 hours)
+        const oneDay = 24 * 60 * 60 * 1000;
+        const now = Date.now();
+        const savedTime = new Date(timestamp).getTime();
+        
+        if (now - savedTime > oneDay) {
+          // Expired - clear them
+          await chrome.storage.local.remove(['savedCredentials']);
+          return;
+        }
+        
+        // Valid credentials - pre-fill form
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const rememberCheckbox = document.getElementById('remember-me');
+        
+        if (emailInput && passwordInput && rememberCheckbox) {
+          emailInput.value = this.decrypt(email) || '';
+          passwordInput.value = this.decrypt(password) || '';
+          rememberCheckbox.checked = rememberMe;
+        }
+      }
+    } catch (error) {
+      console.error('Error loading saved credentials:', error);
+    }
+  }
+
+  async saveCredentials(email, password, remember) {
+    if (remember) {
+      try {
+        await chrome.storage.local.set({
+          savedCredentials: {
+            email: this.encrypt(email),
+            password: this.encrypt(password),
+            timestamp: new Date().toISOString(),
+            rememberMe: true
+          }
+        });
+      } catch (error) {
+        console.error('Error saving credentials:', error);
+      }
+    }
+  }
+
+  async clearSavedCredentials() {
+    try {
+      await chrome.storage.local.remove(['savedCredentials']);
+    } catch (error) {
+      console.error('Error clearing credentials:', error);
     }
   }
 
