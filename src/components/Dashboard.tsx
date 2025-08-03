@@ -57,6 +57,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           id: user.id,
           plan: 'free',
           messages_count: 0,
+          daily_messages_count: 0,
+          last_message_date: new Date().toISOString().split('T')[0],
           billing_cycle: 'monthly',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -75,6 +77,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         id: user.id,
         plan: 'free',
         messages_count: 0,
+        daily_messages_count: 0,
+        last_message_date: new Date().toISOString().split('T')[0],
         billing_cycle: 'monthly',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -590,6 +594,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
           {/* Main Content */}
           <div className="flex-1 min-w-0">
+            {/* Upgrade Prompt for Free Users */}
+            {profile?.plan === 'free' && (
+              <UpgradePrompt 
+                messagesCount={profile.messages_count} 
+                profile={profile}
+                onStartTrial={handleStartTrial}
+              />
+            )}
+            
             {/* Current Folder Header */}
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-gray-900">{getSelectedFolderName()}</h2>
@@ -825,7 +838,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     key={capture.id}
                     capture={capture}
                     onDelete={handleDelete}
-                    onClick={handleCaptureClick}
+                    onClick={profile?.plan === 'pro' ? handleCaptureClick : undefined}
                   />
                 ))}
               </div>
@@ -833,15 +846,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           </div>
         </div>
         
-        {/* Capture Detail Modal */}
-        <CaptureDetailModal
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
-          capture={selectedCapture}
-          folders={folders}
-          onSave={handleUpdateCapture}
-          userPlan={profile?.plan || 'free'}
-        />
+        {/* Capture Detail Modal - Only for Pro users */}
+        {profile?.plan === 'pro' && (
+          <CaptureDetailModal
+            isOpen={isModalOpen}
+            onClose={handleCloseModal}
+            capture={selectedCapture}
+            folders={folders}
+            onSave={handleUpdateCapture}
+            userPlan={profile?.plan || 'free'}
+          />
+        )}
         
         {/* New Capture Modal */}
         <CaptureDetailModal

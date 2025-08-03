@@ -6,6 +6,8 @@ export interface Database {
           id: string
           plan: 'free' | 'pro'
           messages_count: number
+          daily_messages_count: number
+          last_message_date: string | null
           billing_cycle: 'monthly' | 'yearly' | null
           created_at: string | null
           updated_at: string | null
@@ -20,6 +22,8 @@ export interface Database {
           id: string
           plan?: 'free' | 'pro'
           messages_count?: number
+          daily_messages_count?: number
+          last_message_date?: string | null
           billing_cycle?: 'monthly' | 'yearly' | null
           created_at?: string | null
           updated_at?: string | null
@@ -34,6 +38,8 @@ export interface Database {
           id?: string
           plan?: 'free' | 'pro'
           messages_count?: number
+          daily_messages_count?: number
+          last_message_date?: string | null
           billing_cycle?: 'monthly' | 'yearly' | null
           created_at?: string | null
           updated_at?: string | null

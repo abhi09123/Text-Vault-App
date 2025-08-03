@@ -5,10 +5,15 @@ import { Crown, Zap } from 'lucide-react'
 interface PlanBadgeProps {
   plan: UserPlan
   messagesCount?: number
+  profile?: any
 }
 
-export function PlanBadge({ plan, messagesCount }: PlanBadgeProps) {
+export function PlanBadge({ plan, messagesCount, profile }: PlanBadgeProps) {
   const isPro = plan === 'pro'
+  
+  // Calculate daily usage for free users
+  const today = new Date().toISOString().split('T')[0]
+  const dailyCount = profile?.last_message_date === today ? profile?.daily_messages_count || 0 : 0
   
   return (
     <div className="flex items-center gap-2">
@@ -30,9 +35,9 @@ export function PlanBadge({ plan, messagesCount }: PlanBadgeProps) {
         )}
       </div>
       
-      {!isPro && messagesCount !== undefined && (
+      {!isPro && profile && (
         <span className="text-xs text-gray-500">
-          {messagesCount}/25 messages
+          {dailyCount}/2 today
         </span>
       )}
     </div>

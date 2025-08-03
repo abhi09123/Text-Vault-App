@@ -252,7 +252,9 @@ class PopupController {
     }
 
     if (messageCount && this.userProfile.plan === 'free') {
-      messageCount.textContent = `${this.userProfile.messages_count}/25 messages used`;
+      const today = new Date().toISOString().split('T')[0];
+      const dailyCount = this.userProfile.last_message_date === today ? this.userProfile.daily_messages_count : 0;
+      messageCount.textContent = `${dailyCount}/2 messages today`;
       messageCount.style.display = 'block';
     } else if (messageCount) {
       messageCount.style.display = 'none';

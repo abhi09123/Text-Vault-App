@@ -5,7 +5,7 @@ import { ExternalLink, Tag, Calendar, Trash2 } from 'lucide-react'
 interface CaptureCardProps {
   capture: Capture
   onDelete: (id: string) => void
-  onClick: (capture: Capture) => void
+  onClick?: (capture: Capture) => void
 }
 
 export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
@@ -28,16 +28,24 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
 
   return (
     <div 
-      className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow duration-200 cursor-pointer"
-      onClick={() => onClick(capture)}
+      className={`bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow duration-200 ${
+        onClick ? 'cursor-pointer' : 'cursor-default'
+      }`}
+      onClick={onClick ? () => onClick(capture) : undefined}
     >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 line-clamp-2">
-            {capture.title || 'Untitled Capture'}
-          </h3>
+          <div className="flex-1">
+            <h3 className="text-lg font-semibold text-gray-900 line-clamp-2">
+              {capture.title || 'Untitled Capture'}
+            </h3>
+            {!onClick && (
+              <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full mt-1">
+                Pro feature
+              </span>
+            )}
+          </div>
           <button
-            onClick={handleDelete}
             onClick={(e) => {
               e.stopPropagation()
               handleDelete()

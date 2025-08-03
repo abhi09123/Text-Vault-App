@@ -244,11 +244,14 @@ class BackgroundService {
 
       // Check plan restrictions
       if (profile.plan === 'free') {
-        // Check message limit
-        if (profile.messages_count >= 25) {
+        // Check daily message limit (2 per day)
+        const today = new Date().toISOString().split('T')[0];
+        const dailyCount = profile.last_message_date === today ? profile.daily_messages_count : 0;
+        
+        if (dailyCount >= 2) {
           return { 
             success: false, 
-            error: 'Free plan limit reached (25 messages). Upgrade to Pro for unlimited messages.',
+            error: 'Daily limit reached (2 messages per day). Upgrade to Pro for unlimited messages or try again tomorrow.',
             planLimit: true
           };
         }
@@ -425,6 +428,8 @@ class BackgroundService {
               id: session.session.user.id,
               plan: 'free',
               messages_count: 0,
+              daily_messages_count: 0,
+              last_message_date: new Date().toISOString().split('T')[0],
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString()
             })

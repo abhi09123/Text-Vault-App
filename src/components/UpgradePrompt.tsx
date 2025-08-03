@@ -10,8 +10,11 @@ interface UpgradePromptProps {
 }
 
 export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradePromptProps) {
-  const isNearLimit = messagesCount >= 20
-  const isAtLimit = messagesCount >= 25
+  // Calculate daily usage
+  const today = new Date().toISOString().split('T')[0]
+  const dailyCount = profile?.last_message_date === today ? profile?.daily_messages_count || 0 : 0
+  const isNearLimit = dailyCount >= 1
+  const isAtLimit = dailyCount >= 2
   const canStartTrial = profile?.plan === 'free' && profile?.trial_used !== true
   
   return (
@@ -43,9 +46,9 @@ export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradeP
               isAtLimit ? 'text-red-900' : isNearLimit ? 'text-yellow-900' : 'text-gray-900'
             }`}>
               {isAtLimit 
-                ? 'Free Plan Limit Reached!' 
+                ? 'Daily Limit Reached!' 
                 : isNearLimit 
-                ? 'Approaching Free Plan Limit' 
+                ? 'Approaching Daily Limit' 
                 : 'Upgrade to Pro for More Features'
               }
             </h3>
@@ -54,9 +57,9 @@ export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradeP
               isAtLimit ? 'text-red-700' : isNearLimit ? 'text-yellow-700' : 'text-gray-600'
             }`}>
               {isAtLimit 
-                ? `You've used all 25 free messages. Upgrade to Pro for unlimited captures from any website.`
+                ? `You've used your 2 daily messages. Upgrade to Pro for unlimited captures or try again tomorrow.`
                 : isNearLimit 
-                ? `You've used ${messagesCount}/25 free messages. Consider upgrading to Pro for unlimited access.`
+                ? `You've used ${dailyCount}/2 daily messages. Consider upgrading to Pro for unlimited access.`
                 : 'Upgrade to Pro for unlimited messages and advanced features.'}
             </p>
             <p className="text-xs text-gray-500 self-center">
@@ -92,7 +95,7 @@ export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradeP
                 <ul className="space-y-1 text-sm text-gray-600">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-green-500" />
-                    25 messages max
+                    2 messages per day
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-green-500" />
