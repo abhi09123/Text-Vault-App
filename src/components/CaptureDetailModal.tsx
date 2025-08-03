@@ -196,7 +196,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                     Cancel
                   </button>
                 </div>
-              )}
+              ) : null}
               <button
                 onClick={onClose}
                 className="p-2 text-gray-500 hover:text-gray-800 rounded-lg transition-colors"
