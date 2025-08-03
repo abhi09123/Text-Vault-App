@@ -171,14 +171,29 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              {!isEditing && !isCreating && canEdit ? (
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-                >
-                  <Edit3 className="w-4 h-4" />
-                  Edit
-                </button>
+              {!isEditing && !isCreating ? (
+                canEdit ? (
+                  <button
+                    onClick={() => setIsEditing(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                    Edit
+                  </button>
+                ) : (
+                  <div className="relative">
+                    <button
+                      disabled
+                      className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      Edit
+                      <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
+                        Pro
+                      </span>
+                    </button>
+                  </div>
+                )
               ) : canEdit && isEditing ? (
                 <div className="flex gap-2">
                   <button
