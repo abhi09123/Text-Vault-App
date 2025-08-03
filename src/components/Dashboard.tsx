@@ -918,15 +918,13 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           isOpen={showCameraOCR}
           onClose={() => setShowCameraOCR(false)}
           onTextExtracted={(text) => {
-            setIsNewCaptureModalOpen(true)
-            // Pre-fill the new capture modal with extracted text
-            setTimeout(() => {
-              const contentInput = document.querySelector('[data-testid="capture-content"]') as HTMLTextAreaElement
-              if (contentInput) {
-                contentInput.value = text
-                contentInput.dispatchEvent(new Event('input', { bubbles: true }))
-              }
-            }, 100)
+            // Create a new capture with the extracted text
+            handleCreateCapture({
+              title: 'OCR Extracted Text',
+              content: text,
+              tags: ['ocr']
+            })
+            setShowCameraOCR(false)
           }}
         />
       </main>
