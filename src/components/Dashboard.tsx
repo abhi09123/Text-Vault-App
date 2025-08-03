@@ -598,24 +598,24 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 <div className="ml-4 flex gap-2">
                   <button
                     onClick={() => setIsNewCaptureModalOpen(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                    className="flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 text-sm"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span className="hidden sm:inline">New Capture</span>
+                    <Plus className="w-3 h-3" />
+                    <span className="hidden sm:inline">New</span>
                   </button>
                   <button
                     onClick={() => handleOCRClick('mobile')}
-                    className="md:hidden flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                    className="md:hidden flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-md hover:from-green-700 hover:to-emerald-700 transition-all duration-200 text-sm"
                   >
-                    <Camera className="w-4 h-4" />
+                    <Camera className="w-3 h-3" />
                     <span className="hidden sm:inline">OCR</span>
                   </button>
                   <button
                     onClick={() => handleOCRClick('desktop')}
-                    className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-lg hover:from-orange-700 hover:to-red-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                    className="hidden md:flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-md hover:from-orange-700 hover:to-red-700 transition-all duration-200 text-sm"
                   >
-                    <Upload className="w-4 h-4" />
-                    <span className="hidden lg:inline">Upload Image</span>
+                    <Upload className="w-3 h-3" />
+                    <span className="hidden lg:inline">Upload</span>
                   </button>
                 </div>
               ) : (
@@ -623,11 +623,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <div className="relative group">
                     <button
                       disabled
-                      className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                      className="flex items-center gap-1 px-3 py-1.5 bg-gray-300 text-gray-500 rounded-md cursor-not-allowed opacity-60 text-sm"
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-3 h-3" />
                       <span className="hidden sm:inline">New</span>
-                      <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
+                      <span className="text-xs bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded-full font-medium ml-1">
                         Pro
                       </span>
                     </button>
@@ -635,20 +635,20 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <div className="relative group">
                     <button
                       onClick={() => handleOCRClick('mobile')}
-                      className="md:hidden flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                      className="md:hidden flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-md hover:from-green-700 hover:to-emerald-700 transition-all duration-200 text-sm"
                     >
-                      <Camera className="w-4 h-4" />
+                      <Camera className="w-3 h-3" />
                       <span className="hidden sm:inline">OCR</span>
                     </button>
                   </div>
                   <div className="relative group">
                     <button
                       onClick={() => handleOCRClick('desktop')}
-                      className="hidden md:flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg hover:bg-gray-400 transition-colors"
+                      className="hidden md:flex items-center gap-1 px-3 py-1.5 bg-gray-300 text-gray-500 rounded-md hover:bg-gray-400 transition-colors text-sm"
                     >
-                      <Upload className="w-4 h-4" />
+                      <Upload className="w-3 h-3" />
                       <span className="hidden lg:inline">Upload</span>
-                      <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
+                      <span className="text-xs bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded-full font-medium ml-1">
                         Pro
                       </span>
                     </button>
@@ -682,6 +682,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 >
                   <DollarSign className="w-4 h-4" />
                   Pricing
+                </Link>
+                
+                <Link 
+                  to="/support" 
+                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
+                >
+                  <User className="w-4 h-4" />
+                  Support
                 </Link>
               </nav>
               
