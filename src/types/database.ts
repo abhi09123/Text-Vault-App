@@ -8,6 +8,11 @@ export interface Database {
           messages_count: number
           daily_messages_count: number
           last_message_date: string | null
+          ocr_count: number
+          daily_ocr_count: number
+          last_ocr_date: string | null
+          monthly_ocr_count: number
+          last_ocr_month: string | null
           billing_cycle: 'monthly' | 'yearly' | null
           created_at: string | null
           updated_at: string | null
@@ -24,6 +29,11 @@ export interface Database {
           messages_count?: number
           daily_messages_count?: number
           last_message_date?: string | null
+          ocr_count?: number
+          daily_ocr_count?: number
+          last_ocr_date?: string | null
+          monthly_ocr_count?: number
+          last_ocr_month?: string | null
           billing_cycle?: 'monthly' | 'yearly' | null
           created_at?: string | null
           updated_at?: string | null
@@ -40,6 +50,11 @@ export interface Database {
           messages_count?: number
           daily_messages_count?: number
           last_message_date?: string | null
+          ocr_count?: number
+          daily_ocr_count?: number
+          last_ocr_date?: string | null
+          monthly_ocr_count?: number
+          last_ocr_month?: string | null
           billing_cycle?: 'monthly' | 'yearly' | null
           created_at?: string | null
           updated_at?: string | null

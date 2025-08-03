@@ -13,21 +13,18 @@ import { TermsOfService } from './pages/TermsOfService'
 import { CookiePolicy } from './pages/CookiePolicy'
 import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
 import { PublicCapturePage } from './pages/PublicCapturePage'
+import { SupportPage } from './pages/SupportPage'
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
-function ProtectedRoute({ user, children }: { user: User | null; children: React.ReactNode }) {
-  const navigate = useNavigate()
-  
-  useEffect(() => {
-    if (!user) {
-      // Redirect to root if not authenticated
-      navigate('/')
-    }
-  }, [user, navigate])
-  
+function ProtectedRoute({ user, children, sessionExpiredMessage, onClearSessionMessage }: { 
+  user: User | null; 
+  children: React.ReactNode;
+  sessionExpiredMessage: string;
+  onClearSessionMessage: () => void;
+}) {
   if (!user) {
-    return <AuthForm onAuthSuccess={() => navigate('/dashboard')} />
+    return <AuthForm onAuthSuccess={() => {}} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={onClearSessionMessage} />
   }
   
   return <>{children}</>
@@ -131,7 +128,7 @@ function App() {
         <Route 
           path="/dashboard" 
           element={
-            <ProtectedRoute user={user}>
+            <ProtectedRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage}>
               <Dashboard user={user!} onSignOut={handleSignOut} />
             </ProtectedRoute>
           } 
@@ -139,6 +136,9 @@ function App() {
         
         {/* Pricing Page */}
         <Route path="/pricing" element={<Pricing user={user} />} />
+        
+        {/* Support Page */}
+        <Route path="/support" element={<SupportPage />} />
         
         {/* Policy Pages */}
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />

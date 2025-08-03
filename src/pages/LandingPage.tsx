@@ -1,6 +1,6 @@
 import React from 'react'
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 import { User } from '@supabase/supabase-js'
@@ -88,6 +88,11 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ user }: LandingPageProps) {
+  // Redirect authenticated users to dashboard
+  if (user) {
+    return <Navigate to="/dashboard" replace />
+  }
+  
   const [localCurrencySymbol, setLocalCurrencySymbol] = useState('$')
   const [localCurrencyCode, setLocalCurrencyCode] = useState('USD')
   const [convertedMonthlyPrice, setConvertedMonthlyPrice] = useState(3)
@@ -352,15 +357,19 @@ export function LandingPage({ user }: LandingPageProps) {
               <ul className="space-y-3 mb-8 text-left">
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-500" />
-                  <span>25 captures</span>
+                  <span>2 daily captures (ChatGPT only)</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span>2 total OCR extractions (mobile camera only)</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span>PWA (mobile app experience)</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-500" />
                   <span>Personal Dashboard</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check className="w-5 h-5 text-green-500" />
-                  <span>ChatGPT only</span>
                 </li>
               </ul>
               <Link 
@@ -385,31 +394,35 @@ export function LandingPage({ user }: LandingPageProps) {
               <ul className="space-y-3 mb-8 text-left">
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Unlimited captures</span>
-                </li>
-                 <li className="flex items-center gap-3">
-                  <Check className="w-5 h-5 text-green-400" />
-                  <span>Personal Dashboard</span>
+                  <span>Unlimited captures (any website)</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Any website</span>
+                  <span>300 monthly OCR extractions (mobile + desktop)</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Folders & tags</span>
+                  <span>Edit captures</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Advanced search</span>
+                  <span>Share via public links</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Date range filtering</span>
+                  <span>PWA (mobile app experience)</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
-                  <span>Export capabilities (PDF, Text, JSON)</span>
+                  <span>2-level folders & tags</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-400" />
+                  <span>Advanced search & filters</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-400" />
+                  <span>Export (PDF, Text, JSON)</span>
                 </li>
               </ul>
               {!isLoadingCurrency && (
@@ -475,6 +488,9 @@ export function LandingPage({ user }: LandingPageProps) {
               </Link>
               <Link to="/dashboard" className="text-gray-300 hover:text-white transition-colors">
                 Dashboard
+              </Link>
+              <Link to="/support" className="text-gray-300 hover:text-white transition-colors">
+                Support
               </Link>
             </div>
           </div>

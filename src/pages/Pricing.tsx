@@ -349,15 +349,19 @@ export function Pricing({ user }: PricingProps) {
             <ul className="space-y-4 mb-8">
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-                <span className="text-gray-700">Up to 25 saved messages</span>
+                <span className="text-gray-700">2 daily captures (ChatGPT only)</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
+                <span className="text-gray-700">2 total OCR extractions (mobile camera only)</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
+                <span className="text-gray-700">PWA (mobile app experience)</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
                 <span className="text-gray-700">Personal Dashboard</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-                <span className="text-gray-700">Save from ChatGPT only</span>
               </li>
               <li className="flex items-center gap-3 opacity-50">
                 <span className="w-5 h-5 text-gray-400 flex-shrink-0">×</span>
@@ -455,19 +459,27 @@ export function Pricing({ user }: PricingProps) {
             <ul className="space-y-4 mb-8">
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Unlimited saved messages</span>
-              </li>
-               <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Personal Dashboard</span>
+                <span>Unlimited captures (any website)</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Save from any website</span>
+                <span>300 monthly OCR extractions (mobile + desktop)</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Organize with folders & tags</span>
+                <span>Edit captures</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>Share via public links</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>PWA (mobile app experience)</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>2-level folders & tags</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
@@ -475,11 +487,7 @@ export function Pricing({ user }: PricingProps) {
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Date range filtering</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Export capabilities (PDF, Text, JSON)</span>
+                <span>Export (PDF, Text, JSON)</span>
               </li>
             </ul>
 
@@ -556,6 +564,15 @@ export function Pricing({ user }: PricingProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
               <h3 className="font-semibold text-gray-900 mb-2">
+                What is PWA (Progressive Web App)?
+              </h3>
+              <p className="text-gray-600 text-sm">
+                PWA gives you a native mobile app experience through your browser. Install Text Vault on your phone's home screen for quick access, offline viewing, and app-like performance.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-2">
                 Can I upgrade or downgrade anytime?
               </h3>
               <p className="text-gray-600 text-sm">
@@ -577,7 +594,7 @@ export function Pricing({ user }: PricingProps) {
                 Is there a free trial for Pro?
               </h3>
               <p className="text-gray-600 text-sm">
-                Our free plan is a great way to experience the best online note taking. You can see how our text capture tool works before upgrading.
+                Yes! New users get a 7-day free trial of all Pro features. No credit card required to start.
               </p>
             </div>
             
@@ -587,6 +604,15 @@ export function Pricing({ user }: PricingProps) {
               </h3>
               <p className="text-gray-600 text-sm">
                 All data is encrypted and stored securely in Supabase with row-level security. Only you can access your captures.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-2">
+                What are OCR extractions?
+              </h3>
+              <p className="text-gray-600 text-sm">
+                OCR (Optical Character Recognition) extracts text from images. Free users can take photos with mobile camera (2 total). Pro users get mobile camera + desktop upload/paste (300/month).
               </p>
             </div>
           </div>

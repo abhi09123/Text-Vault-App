@@ -41,6 +41,10 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
       setError('Failed to extract text. Please try again.');
       console.error('OCR Error:', err);
     } finally {
+      // Clear file input to release memory
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       setIsProcessing(false);
       setProgress(0);
     }

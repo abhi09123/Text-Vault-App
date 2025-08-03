@@ -8,7 +8,8 @@ import { FolderList } from './FolderList'
 import { UpgradePrompt } from './UpgradePrompt'
 import { PlanDetailsModal } from './PlanDetailsModal'
 import { CameraOCR } from './CameraOCR'
-import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera } from 'lucide-react'
+import { DesktopOCR } from './DesktopOCR'
+import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload } from 'lucide-react'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 
 interface DashboardProps {
@@ -33,6 +34,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [folderCounts, setFolderCounts] = useState<Record<string, number>>({})
   const [showPlanDetailsModal, setShowPlanDetailsModal] = useState(false)
   const [showCameraOCR, setShowCameraOCR] = useState(false)
+  const [showDesktopOCR, setShowDesktopOCR] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -61,6 +63,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           messages_count: 0,
           daily_messages_count: 0,
           last_message_date: new Date().toISOString().split('T')[0],
+          ocr_count: 0,
+          daily_ocr_count: 0,
+          last_ocr_date: new Date().toISOString().split('T')[0],
+          monthly_ocr_count: 0,
+          last_ocr_month: new Date().toISOString().slice(0, 7),
           billing_cycle: 'monthly',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -81,6 +88,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         messages_count: 0,
         daily_messages_count: 0,
         last_message_date: new Date().toISOString().split('T')[0],
+        ocr_count: 0,
+        daily_ocr_count: 0,
+        last_ocr_date: new Date().toISOString().split('T')[0],
+        monthly_ocr_count: 0,
+        last_ocr_month: new Date().toISOString().slice(0, 7),
         billing_cycle: 'monthly',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -362,10 +374,94 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       // Close the modal
       setIsNewCaptureModalOpen(false)
 
+      // Reload profile to update OCR counts if this was an OCR capture
+      if (newCaptureData.tags?.includes('ocr')) {
+        await loadUserProfile()
+      }
+
     } catch (error) {
       console.error('Error creating capture:', error)
       alert('Failed to create capture. Please try again.')
       throw error
+    }
+  }
+
+  const checkOCRLimit = (type: 'mobile' | 'desktop') => {
+    if (!profile) return false
+    
+    // Pro users have monthly limit of 300
+    if (profile.plan === 'pro' && profile.payment_status !== 'trial') {
+      const currentMonth = new Date().toISOString().slice(0, 7) // YYYY-MM format
+      const monthlyOCRCount = profile.last_ocr_month === currentMonth ? (profile.monthly_ocr_count || 0) : 0
+      return monthlyOCRCount < 300
+    }
+    
+    // Desktop OCR is Pro-only
+    if (type === 'desktop') {
+      return false // Free/trial users cannot use desktop OCR
+    }
+    
+    // Free and trial users have total limit of 2 (mobile only)
+    return (profile.ocr_count || 0) < 2
+  }
+
+  const handleOCRClick = (type: 'mobile' | 'desktop') => {
+    // Desktop OCR requires Pro plan
+    if (type === 'desktop' && profile?.plan !== 'pro') {
+      const result = confirm(
+        'Desktop OCR is a Pro feature.\n\n' +
+        'Upgrade to Pro for desktop OCR + 300 monthly extractions.\n\n' +
+        'Click OK to view pricing, or Cancel to continue.'
+      )
+      if (result) {
+        navigate('/pricing')
+      }
+      return
+    }
+    
+    if (!checkOCRLimit(type)) {
+      if (profile?.plan === 'pro' && profile.payment_status !== 'trial') {
+        const result = confirm(
+          'Monthly OCR limit reached (300 per month).\n\n' +
+          'Need more OCR extractions? Contact our support team.\n\n' +
+          'Click OK to contact support, or Cancel to continue.'
+        )
+        if (result) {
+          window.open('mailto:support@textvault.com?subject=OCR Limit Increase Request&body=Hi, I need to increase my monthly OCR limit beyond 300. Please help.', '_blank')
+        }
+      } else {
+        const result = confirm(
+          'Total OCR limit reached (2 total).\n\n' +
+          'Upgrade to Pro for 300 OCR extractions per month.\n\n' +
+          'Click OK to view pricing, or Cancel to continue.'
+        )
+        if (result) {
+          navigate('/pricing')
+        }
+      }
+      return
+    }
+    
+    // Show warning when approaching limits
+    if (profile) {
+      if (profile.plan === 'pro' && profile.payment_status !== 'trial') {
+        const currentMonth = new Date().toISOString().slice(0, 7)
+        const monthlyCount = profile.last_ocr_month === currentMonth ? (profile.monthly_ocr_count || 0) : 0
+        if (monthlyCount >= 280) { // Warning at 280/300
+          alert(`OCR Usage Warning: ${monthlyCount}/300 monthly extractions used. ${300 - monthlyCount} remaining.`)
+        }
+      } else if (type === 'mobile') {
+        const totalCount = profile.ocr_count || 0
+        if (totalCount >= 1) { // Warning at 1/2
+          alert(`OCR Usage Warning: ${totalCount}/2 total extractions used. ${2 - totalCount} remaining.`)
+        }
+      }
+    }
+    
+    if (type === 'mobile') {
+      setShowCameraOCR(true)
+    } else {
+      setShowDesktopOCR(true)
     }
   }
 
@@ -508,11 +604,18 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     <span className="hidden sm:inline">New Capture</span>
                   </button>
                   <button
-                    onClick={() => setShowCameraOCR(true)}
+                    onClick={() => handleOCRClick('mobile')}
                     className="md:hidden flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-sm hover:shadow-md"
                   >
                     <Camera className="w-4 h-4" />
                     <span className="hidden sm:inline">OCR</span>
+                  </button>
+                  <button
+                    onClick={() => handleOCRClick('desktop')}
+                    className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-lg hover:from-orange-700 hover:to-red-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span className="hidden lg:inline">Upload Image</span>
                   </button>
                 </div>
               ) : (
@@ -531,11 +634,20 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   </div>
                   <div className="relative group">
                     <button
-                      disabled
-                      className="md:hidden flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                      onClick={() => handleOCRClick('mobile')}
+                      className="md:hidden flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-sm hover:shadow-md"
                     >
                       <Camera className="w-4 h-4" />
                       <span className="hidden sm:inline">OCR</span>
+                    </button>
+                  </div>
+                  <div className="relative group">
+                    <button
+                      onClick={() => handleOCRClick('desktop')}
+                      className="hidden md:flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg hover:bg-gray-400 transition-colors"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span className="hidden lg:inline">Upload</span>
                       <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
                         Pro
                       </span>
@@ -925,6 +1037,21 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               tags: ['ocr']
             })
             setShowCameraOCR(false)
+          }}
+        />
+        
+        {/* Desktop OCR Modal */}
+        <DesktopOCR
+          isOpen={showDesktopOCR}
+          onClose={() => setShowDesktopOCR(false)}
+          onTextExtracted={(text) => {
+            // Create a new capture with the extracted text
+            handleCreateCapture({
+              title: 'OCR Extracted Text',
+              content: text,
+              tags: ['ocr']
+            })
+            setShowDesktopOCR(false)
           }}
         />
       </main>
