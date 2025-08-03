@@ -250,6 +250,51 @@
           font-size: 14px;
           margin-bottom: 12px;
         }
+
+        .error-message {
+          background: #fef2f2;
+          color: #b91c1c;
+          padding: 8px 12px;
+          border-radius: 6px;
+          font-size: 14px;
+          margin-bottom: 12px;
+        }
+
+        .upgrade-notice {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          padding: 16px;
+          border-radius: 8px;
+          margin-bottom: 12px;
+          text-align: center;
+        }
+
+        .upgrade-notice h4 {
+          margin-bottom: 8px;
+          font-size: 16px;
+        }
+
+        .upgrade-notice p {
+          margin-bottom: 12px;
+          font-size: 14px;
+          opacity: 0.9;
+        }
+
+        .upgrade-btn {
+          background: rgba(255, 255, 255, 0.2);
+          color: white;
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          padding: 8px 16px;
+          border-radius: 6px;
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .upgrade-btn:hover {
+          background: rgba(255, 255, 255, 0.3);
+          transform: translateY(-1px);
+        }
       `;
 
       this.shadow.appendChild(style);
@@ -550,7 +595,7 @@
       const tags = tagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
 
       if (!content) {
-        alert('Please enter some content to capture');
+        this.showError('Please enter some content to capture');
         return;
       }
 
@@ -587,16 +632,77 @@
           }
         } else {
           if (response.sessionExpired) {
-            alert('Your session has expired. Please log in again through the extension popup.');
+            this.showError('Your session has expired. Please log in again through the extension popup.');
             this.checkAuthStatus(); // Update auth status
+          } else if (response.planLimit) {
+            this.showUpgradeNotice(response.error);
           } else {
-            alert('Error saving capture: ' + response.error);
+            this.showError('Error saving capture: ' + response.error);
           }
         }
       } catch (error) {
         console.error('Error saving capture:', error);
         alert('Error saving capture. Please try again.');
       }
+    }
+
+    showError(message) {
+      const errorDiv = this.shadow.querySelector('#error-message') || this.createErrorDiv();
+      errorDiv.textContent = message;
+      errorDiv.style.display = 'block';
+      this.hideSuccess();
+      setTimeout(() => {
+        errorDiv.style.display = 'none';
+      }, 5000);
+    }
+
+    showUpgradeNotice(message) {
+      const upgradeDiv = this.shadow.querySelector('#upgrade-notice') || this.createUpgradeDiv();
+      upgradeDiv.style.display = 'block';
+      this.hideSuccess();
+      this.hideError();
+    }
+
+    createErrorDiv() {
+      const errorDiv = document.createElement('div');
+      errorDiv.id = 'error-message';
+      errorDiv.className = 'error-message';
+      errorDiv.style.display = 'none';
+      this.shadow.querySelector('.widget-body').insertBefore(errorDiv, this.shadow.querySelector('.form-group'));
+      return errorDiv;
+    }
+
+    createUpgradeDiv() {
+      const upgradeDiv = document.createElement('div');
+      upgradeDiv.id = 'upgrade-notice';
+      upgradeDiv.className = 'upgrade-notice';
+      upgradeDiv.innerHTML = `
+        <h4>🚀 Upgrade to Pro</h4>
+        <p>Free plan reached daily limit or can only save from ChatGPT</p>
+        <button class="upgrade-btn" onclick="this.openPricingPage()">View Pro Plans</button>
+      `;
+      upgradeDiv.style.display = 'none';
+      this.shadow.querySelector('.widget-body').insertBefore(upgradeDiv, this.shadow.querySelector('.form-group'));
+      
+      upgradeDiv.querySelector('.upgrade-btn').addEventListener('click', () => {
+        this.openPricingPage();
+      });
+      
+      return upgradeDiv;
+    }
+
+    hideError() {
+      const errorDiv = this.shadow.querySelector('#error-message');
+      if (errorDiv) errorDiv.style.display = 'none';
+    }
+
+    hideSuccess() {
+      const successDiv = this.shadow.querySelector('#success-message');
+      if (successDiv) successDiv.style.display = 'none';
+    }
+
+    openPricingPage() {
+      chrome.runtime.sendMessage({ action: 'openPopup' });
     }
 
     openPopup() {
