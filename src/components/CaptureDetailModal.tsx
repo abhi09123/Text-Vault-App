@@ -179,7 +179,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   <Edit3 className="w-4 h-4" />
                   Edit
                 </button>
-              ) : canEdit ? (
+              ) : canEdit && isEditing ? (
                 <div className="flex gap-2">
                   <button
                     onClick={handleSave}
