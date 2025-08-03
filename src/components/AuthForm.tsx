@@ -56,6 +56,16 @@ export function AuthForm({ onAuthSuccess, sessionExpiredMessage, onClearSessionM
         })
         if (error) throw error
         
+        // Send welcome email
+        try {
+          await supabase.rpc('send_welcome_email_manual', {
+            user_email: email,
+            user_name: email.split('@')[0]
+          })
+        } catch (emailError) {
+          console.log('Welcome email failed:', emailError)
+        }
+        
         // Check if email confirmation is required
         if (!data.session) {
           // Email confirmation is required
