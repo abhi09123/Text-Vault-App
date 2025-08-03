@@ -7,7 +7,8 @@ import { CaptureDetailModal } from './CaptureDetailModal'
 import { FolderList } from './FolderList'
 import { UpgradePrompt } from './UpgradePrompt'
 import { PlanDetailsModal } from './PlanDetailsModal'
-import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign } from 'lucide-react'
+import { CameraOCR } from './CameraOCR'
+import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera } from 'lucide-react'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 
 interface DashboardProps {
@@ -31,6 +32,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [isNewCaptureModalOpen, setIsNewCaptureModalOpen] = useState(false)
   const [folderCounts, setFolderCounts] = useState<Record<string, number>>({})
   const [showPlanDetailsModal, setShowPlanDetailsModal] = useState(false)
+  const [showCameraOCR, setShowCameraOCR] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -497,28 +499,47 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               <h1 className="text-lg sm:text-xl font-semibold text-gray-900 hidden sm:block">Text Vault Dashboard</h1>
               <h1 className="text-lg font-semibold text-gray-900 sm:hidden">Text Vault</h1>
               {profile?.plan === 'pro' ? (
-                <button
-                  onClick={() => setIsNewCaptureModalOpen(true)}
-                  className="ml-4 flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md"
-                >
-                  <Plus className="w-4 h-4" />
-                  New Capture
-                </button>
-              ) : (
-                <div className="ml-4 relative group">
+                <div className="ml-4 flex gap-2">
                   <button
-                    disabled
-                    className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                    onClick={() => setIsNewCaptureModalOpen(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md"
                   >
                     <Plus className="w-4 h-4" />
-                    New Capture
-                    <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
-                      Pro
-                    </span>
+                    <span className="hidden sm:inline">New Capture</span>
                   </button>
-                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-10">
-                    Manual capture creation is a Pro feature
-                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                  <button
+                    onClick={() => setShowCameraOCR(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span className="hidden sm:inline">OCR</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="ml-4 flex gap-2">
+                  <div className="relative group">
+                    <button
+                      disabled
+                      className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span className="hidden sm:inline">New</span>
+                      <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
+                        Pro
+                      </span>
+                    </button>
+                  </div>
+                  <div className="relative group">
+                    <button
+                      disabled
+                      className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed opacity-60"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span className="hidden sm:inline">OCR</span>
+                      <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium ml-2">
+                        Pro
+                      </span>
+                    </button>
                   </div>
                 </div>
               )}
@@ -890,6 +911,23 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           onClose={() => setShowPlanDetailsModal(false)}
           userEmail={user.email || ''}
           profile={profile}
+        />
+        
+        {/* Camera OCR Modal */}
+        <CameraOCR
+          isOpen={showCameraOCR}
+          onClose={() => setShowCameraOCR(false)}
+          onTextExtracted={(text) => {
+            setIsNewCaptureModalOpen(true)
+            // Pre-fill the new capture modal with extracted text
+            setTimeout(() => {
+              const contentInput = document.querySelector('[data-testid="capture-content"]') as HTMLTextAreaElement
+              if (contentInput) {
+                contentInput.value = text
+                contentInput.dispatchEvent(new Event('input', { bubbles: true }))
+              }
+            }, 100)
+          }}
         />
       </main>
     </div>

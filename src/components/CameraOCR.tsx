@@ -1,0 +1,128 @@
+import React, { useState, useRef } from 'react';
+import { Camera, X, Upload, Loader } from 'lucide-react';
+import Tesseract from 'tesseract.js';
+
+interface CameraOCRProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onTextExtracted: (text: string) => void;
+}
+
+export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (!isOpen) return null;
+
+  const processImage = async (file: File) => {
+    setIsProcessing(true);
+    setProgress(0);
+    setError(null);
+
+    try {
+      const result = await Tesseract.recognize(file, 'eng', {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            setProgress(Math.round(m.progress * 100));
+          }
+        }
+      });
+
+      const extractedText = result.data.text.trim();
+      if (extractedText) {
+        onTextExtracted(extractedText);
+        onClose();
+      } else {
+        setError('No text found in image. Try a clearer photo.');
+      }
+    } catch (err) {
+      setError('Failed to extract text. Please try again.');
+      console.error('OCR Error:', err);
+    } finally {
+      setIsProcessing(false);
+      setProgress(0);
+    }
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      processImage(file);
+    }
+  };
+
+  const handleCameraCapture = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-lg font-semibold text-gray-900">Extract Text from Image</h3>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 p-1 rounded"
+            disabled={isProcessing}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {isProcessing ? (
+          <div className="text-center py-8">
+            <Loader className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-4" />
+            <p className="text-gray-600 mb-2">Extracting text from image...</p>
+            <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+              <div 
+                className="bg-indigo-600 h-2 rounded-full transition-all duration-300"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <p className="text-sm text-gray-500">{progress}% complete</p>
+          </div>
+        ) : (
+          <>
+            <div className="text-center py-8">
+              <Camera className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 mb-6">
+                Take a photo or upload an image to extract text
+              </p>
+              
+              <button
+                onClick={handleCameraCapture}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors mb-3"
+              >
+                <Upload className="w-4 h-4" />
+                Choose Image
+              </button>
+              
+              <p className="text-xs text-gray-500">
+                Supports JPG, PNG, WebP formats
+              </p>
+            </div>
+
+            {error && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-600">{error}</p>
+              </div>
+            )}
+          </>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleFileSelect}
+          className="hidden"
+        />
+      </div>
+    </div>
+  );
+}
