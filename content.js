@@ -586,7 +586,12 @@
             tagsInput.placeholder = 'Tags available in Pro plan';
           }
         } else {
-          alert('Error saving capture: ' + response.error);
+          if (response.sessionExpired) {
+            alert('Your session has expired. Please log in again through the extension popup.');
+            this.checkAuthStatus(); // Update auth status
+          } else {
+            alert('Error saving capture: ' + response.error);
+          }
         }
       } catch (error) {
         console.error('Error saving capture:', error);

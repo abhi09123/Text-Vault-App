@@ -86,24 +86,36 @@ class BackgroundService {
   }
 
   isAuthError(response, error) {
-    // Check for various authentication error indicators
-    if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
+    // Only treat as auth error if it's clearly authentication related
+    if (response && !response.ok) {
+      if (response.status === 401) {
+        console.log('401 Unauthorized - treating as auth error');
         return true;
+      }
+      // Don't treat 403 as auth error immediately - could be RLS policy
+      if (response.status === 403) {
+        console.log('403 Forbidden - checking if auth related');
+        // Only if it's specifically about JWT/token
+        return false; // Let it be handled as regular error first
       }
     }
     
     if (error && error.message) {
-      const authErrorKeywords = ['JWT', 'expired', 'invalid', 'token', 'unauthorized', 'forbidden'];
-      return authErrorKeywords.some(keyword => 
+      const authErrorKeywords = ['JWT expired', 'invalid JWT', 'token expired'];
+      const isAuthError = authErrorKeywords.some(keyword => 
         error.message.toLowerCase().includes(keyword.toLowerCase())
       );
+      if (isAuthError) {
+        console.log('Error message indicates auth issue:', error.message);
+      }
+      return isAuthError;
     }
     
     return false;
   }
 
   async handleAuthError() {
+    console.log('Handling auth error - clearing session');
     // Clear stored session when auth error occurs
     await chrome.storage.local.remove(['user', 'session']);
     this.user = null;
@@ -112,12 +124,18 @@ class BackgroundService {
   async checkAuthStatus() {
     try {
       const result = await chrome.storage.local.get(['user', 'session']);
+      console.log('Auth check result:', {
+        hasUser: !!result.user,
+        hasSession: !!result.session,
+        sessionKeys: result.session ? Object.keys(result.session) : null
+      });
       return {
         isAuthenticated: !!result.user,
         user: result.user || null
       };
     } catch (error) {
       console.error('Error checking auth status:', error);
+      console.error('Error details:', error.message, error.stack);
       return { isAuthenticated: false, user: null };
     }
   }
@@ -219,7 +237,7 @@ class BackgroundService {
   async saveCapture(data) {
     try {
       const session = await chrome.storage.local.get(['session']);
-      if (!session.session) {
+      if (!session.session || !session.session.access_token) {
         return { success: false, error: 'Not authenticated', sessionExpired: true };
       }
 
@@ -287,6 +305,8 @@ class BackgroundService {
       });
 
       if (response.ok) {
+        // Update message count after successful save
+        await this.getUserProfile();
         return { success: true };
       } else {
         if (this.isAuthError(response)) {
@@ -298,7 +318,7 @@ class BackgroundService {
           const error = await response.json();
           return { success: false, error: error.message || 'Failed to save capture' };
         } catch {
-          return { success: false, error: 'Failed to save capture' };
+          return { success: false, error: `Failed to save capture (${response.status})` };
         }
       }
     } catch (error) {
@@ -397,22 +417,29 @@ class BackgroundService {
   async getUserProfile() {
     try {
       const session = await chrome.storage.local.get(['session']);
-      if (!session.session) {
+      if (!session.session || !session.session.access_token) {
+        console.log('No valid session found');
         return { success: false, error: 'Not authenticated', sessionExpired: true };
       }
+      
+      console.log('Fetching profile for user:', session.session.user?.id);
 
       const response = await fetch(
         `${this.supabaseUrl}/rest/v1/profiles?id=eq.${session.session.user.id}`,
         {
           headers: {
             'apikey': this.supabaseKey,
-            'Authorization': `Bearer ${session.session.access_token}`
+            'Authorization': `Bearer ${session.session.access_token}`,
+            'Content-Type': 'application/json'
           }
         }
       );
+      
+      console.log('Profile fetch response status:', response.status);
 
       if (response.ok) {
         const profiles = await response.json();
+        console.log('Profile fetch successful, profiles found:', profiles.length);
         if (profiles.length > 0) {
           return { success: true, profile: profiles[0] };
         } else {
@@ -453,20 +480,36 @@ class BackgroundService {
           }
         }
       } else {
-        if (this.isAuthError(response)) {
-          await this.handleAuthError();
-          return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
-        }
+        console.log('Profile fetch failed with status:', response.status);
         
         try {
-          const error = await response.json();
-          return { success: false, error: error.message || 'Failed to fetch profile' };
-        } catch {
+          const errorData = await response.json();
+          console.log('Error response:', errorData);
+          
+          if (this.isAuthError(response)) {
+            await this.handleAuthError();
+            return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
+          }
+          
+          return { success: false, error: errorData.message || 'Failed to fetch profile' };
+        } catch (parseError) {
+          console.log('Could not parse error response:', parseError);
+          
+          if (this.isAuthError(response)) {
+            await this.handleAuthError();
+            return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
+          }
+          
           return { success: false, error: 'Failed to fetch profile' };
         }
       }
     } catch (error) {
       console.error('Get profile error:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      });
       if (this.isAuthError(null, error)) {
         await this.handleAuthError();
         return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
