@@ -111,59 +111,71 @@ export function Pricing({ user }: PricingProps) {
       setCurrencyError(null)
 
       try {
-        // Step 1: Get user's country and currency from IP geolocation (try multiple services)
+        // Step 1: Try multiple geo-detection methods
         let detectedCurrency = 'USD'
         let detectedCountry = 'US'
+        let isIndian = false
         
-        try {
-          // Try ip-api.com first (HTTPS) - get both currency and country
-          const geoResponse = await fetch('https://ip-api.com/json?fields=currency,countryCode')
-          if (geoResponse.ok) {
-            const geoData = await geoResponse.json()
-            detectedCurrency = geoData.currency || 'USD'
-            detectedCountry = geoData.countryCode || 'US'
-          } else {
-            throw new Error('ip-api failed')
-          }
-        } catch (error) {
-          console.log('ip-api failed, trying backup service...')
+        // Method 1: Check timezone (most reliable for India)
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+        console.log('User timezone:', timezone)
+        
+        if (timezone === 'Asia/Kolkata' || timezone === 'Asia/Calcutta') {
+          isIndian = true
+          detectedCountry = 'IN'
+          detectedCurrency = 'INR'
+          console.log('Detected India via timezone')
+        }
+        
+        // Method 2: Try free geo API (if timezone detection failed)
+        if (!isIndian) {
           try {
-            // Backup: Try ipapi.co for currency
-            const backupResponse = await fetch('https://ipapi.co/currency/')
-            if (backupResponse.ok) {
-              const currencyText = await backupResponse.text()
-              detectedCurrency = currencyText.trim() || 'USD'
-            }
-            // Try to get country code as well
-            try {
-              const countryResponse = await fetch('https://ipapi.co/country/')
-              if (countryResponse.ok) {
-                const countryText = await countryResponse.text()
-                detectedCountry = countryText.trim() || 'US'
+            const geoResponse = await fetch('https://freeipapi.com/api/json/')
+            if (geoResponse.ok) {
+              const geoData = await geoResponse.json()
+              detectedCountry = geoData.countryCode || 'US'
+              detectedCurrency = geoData.currency || 'USD'
+              
+              if (detectedCountry === 'IN' || detectedCurrency === 'INR') {
+                isIndian = true
               }
-            } catch (countryError) {
-              console.log('Could not get country code')
+              console.log('Detected via freeipapi:', detectedCountry, detectedCurrency)
             }
-          } catch (backupError) {
-            console.log('Backup geolocation service also failed')
+          } catch (error) {
+            console.log('freeipapi failed, trying another method...')
           }
         }
         
-        console.log('Detected currency:', detectedCurrency, 'Country:', detectedCountry)
+        // Method 3: Check browser language as fallback
+        if (!isIndian) {
+          const language = navigator.language || navigator.languages?.[0] || 'en-US'
+          console.log('Browser language:', language)
+          
+          if (language.includes('hi') || language.includes('IN')) {
+            isIndian = true
+            detectedCountry = 'IN'
+            detectedCurrency = 'INR'
+            console.log('Detected India via browser language')
+          }
+        }
+        
+        console.log('Final detection - Country:', detectedCountry, 'Currency:', detectedCurrency, 'IsIndian:', isIndian)
         
         // Special handling for India - fixed pricing and payment gateway
-        if (detectedCountry === 'IN' || detectedCurrency === 'INR') {
+        if (isIndian || detectedCountry === 'IN' || detectedCurrency === 'INR') {
           setIsIndianUser(true)
           setLocalCurrencyCode('INR')
           setLocalCurrencySymbol('₹')
           setConvertedMonthlyPrice(300)  // Fixed ₹300 for monthly
           setConvertedYearlyPrice(1500)  // Fixed ₹1500 for yearly
           setIsLoadingCurrency(false)
+          console.log('Set Indian pricing: ₹300/₹1500')
           return
         }
         
         // For non-Indian users
         setIsIndianUser(false)
+        console.log('Set as non-Indian user')
         
         // If already USD, no conversion needed
         if (detectedCurrency === 'USD') {
@@ -172,26 +184,27 @@ export function Pricing({ user }: PricingProps) {
         }
 
         // Step 2: Get exchange rates for other countries
-        const exchangeResponse = await fetch('https://open.er-api.com/v6/latest/USD')
-        if (!exchangeResponse.ok) {
-          throw new Error('Failed to fetch exchange rates')
-        }
-        const exchangeData = await exchangeResponse.json()
-        
-        const exchangeRate = exchangeData.rates[detectedCurrency]
-        if (!exchangeRate) {
-          throw new Error(`Exchange rate not found for ${detectedCurrency}`)
-        }
+        try {
+          const exchangeResponse = await fetch('https://open.er-api.com/v6/latest/USD')
+          if (exchangeResponse.ok) {
+            const exchangeData = await exchangeResponse.json()
+            
+            const exchangeRate = exchangeData.rates[detectedCurrency]
+            if (exchangeRate) {
+              // Step 3: Convert prices for other currencies
+              const newMonthlyPrice = Math.round(3 * exchangeRate)
+              const newYearlyPrice = Math.round(15 * exchangeRate)
 
-        // Step 3: Convert prices for other currencies
-        const newMonthlyPrice = Math.round(3 * exchangeRate)
-        const newYearlyPrice = Math.round(15 * exchangeRate)
-
-        // Step 4: Update state
-        setLocalCurrencyCode(detectedCurrency)
-        setLocalCurrencySymbol(currencySymbols[detectedCurrency] || detectedCurrency)
-        setConvertedMonthlyPrice(newMonthlyPrice)
-        setConvertedYearlyPrice(newYearlyPrice)
+              // Step 4: Update state
+              setLocalCurrencyCode(detectedCurrency)
+              setLocalCurrencySymbol(currencySymbols[detectedCurrency] || detectedCurrency)
+              setConvertedMonthlyPrice(newMonthlyPrice)
+              setConvertedYearlyPrice(newYearlyPrice)
+            }
+          }
+        } catch (exchangeError) {
+          console.log('Exchange rate fetch failed, using USD')
+        }
 
       } catch (error) {
         console.error('Currency conversion error:', error)
