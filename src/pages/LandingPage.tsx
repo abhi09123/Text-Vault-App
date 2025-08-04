@@ -186,56 +186,85 @@ export function LandingPage({ user }: LandingPageProps) {
 
       {/* Hero Section */}
       <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="mb-8">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium mb-6">
-              <Star className="w-4 h-4" />
-              Lose ChatGPT responses? Save them instantly.
-            </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Stop Copying & Pasting.
-              <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
-            </h1>
-            <p className="text-lg sm:text-xl text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Research overload? Organize highlights from any page. Create your own personal dashboard with saved content from any website.
-            </p>
-          </div>
-          
-          <div className="flex flex-col gap-4 justify-center mb-12">
-            <Link 
-              to="/auth"
-              className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
-            >
-              {user ? 'Go to Dashboard' : 'Start Capturing Now'}
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            {!user && (
-              <Link 
-                to="/auth"
-                className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
-              >
-                <Gift className="w-5 h-5" />
-                Start 7-Day Free Trial
-              </Link>
-            )}
-            <a 
-              href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 shadow-md hover:shadow-lg font-semibold text-base sm:text-lg border border-gray-200"
-            >
-              Get the Extension
-            </a>
-          </div>
-
-          {/* Demo Image Placeholder */}
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 sm:p-8 max-w-4xl mx-auto">
-            <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl h-48 sm:h-64 flex items-center justify-center">
-              <div className="text-center">
-                <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500 font-medium">Extension Demo Screenshot</p>
-                <p className="text-sm text-gray-400">Beautiful floating widget in action</p>
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            {/* Left Column - Content */}
+            <div className="text-left">
+              <div className="mb-8">
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium mb-6">
+                  <Star className="w-4 h-4" />
+                  Lose ChatGPT responses? Save them instantly.
+                </div>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+                  Stop Copying & Pasting.
+                  <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
+                </h1>
+                <p className="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed">
+                  Research overload? Organize highlights from any page. Create your own personal dashboard with saved content from any website.
+                </p>
               </div>
+              
+              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+                <Link
+                  to="/auth"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
+                >
+                  {user ? 'Go to Dashboard' : 'Start Capturing Now'}
+                  <ArrowRight className="w-5 h-5" />
+                </Link>
+                {!user && (
+                  <Link
+                    to="/auth"
+                    className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
+                  >
+                    <Gift className="w-5 h-5" />
+                    Start 7-Day Free Trial
+                  </Link>
+                )}
+              </div>
+              
+              <a
+                href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 shadow-md hover:shadow-lg font-semibold text-base sm:text-lg border border-gray-200"
+              >
+                Get the Extension
+              </a>
+            </div>
+
+            {/* Right Column - Video Space */}
+            <div className="relative">
+              <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 sm:p-8">
+                <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl h-64 sm:h-80 lg:h-96 flex items-center justify-center relative overflow-hidden">
+                  {/* Video placeholder - replace with actual video */}
+                  <div className="text-center">
+                    <div className="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                      <svg className="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                      </svg>
+                    </div>
+                    <p className="text-gray-700 font-semibold text-lg mb-2">Watch Text Vault in Action</p>
+                    <p className="text-sm text-gray-500">See how easy it is to capture and organize content</p>
+                  </div>
+                  
+                  {/* Optional: Add actual video element */}
+                  {/*
+                  <video
+                    className="w-full h-full object-cover rounded-lg"
+                    poster="/path-to-video-thumbnail.jpg"
+                    controls
+                  >
+                    <source src="/path-to-your-demo-video.mp4" type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                  */}
+                </div>
+              </div>
+              
+              {/* Decorative elements */}
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full opacity-20 blur-xl"></div>
+              <div className="absolute -bottom-4 -left-4 w-32 h-32 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full opacity-20 blur-xl"></div>
             </div>
           </div>
         </div>
