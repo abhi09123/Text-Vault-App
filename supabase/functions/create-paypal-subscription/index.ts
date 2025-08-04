@@ -6,9 +6,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const PAYPAL_CLIENT_ID = 'Af7iCnKGo2Zv3Azl13TSrOjbkY46jmVw9xaHOl4PPRD8W29PD9Nh_YTUQ1nqaCr2dP2O_SbhbIpW30tW'
-const PAYPAL_CLIENT_SECRET = 'EH6TbIw0eUecKaiEexda5wU-L8KweacBgSI_WMmsGu-wenG2cIKfsko3GqmD7OWFRaSkp_Fr8fP3q_2E'
-const PAYPAL_BASE_URL = 'https://api-m.sandbox.paypal.com' // Use https://api-m.paypal.com for production
+// Use environment variables for security
+const PAYPAL_CLIENT_ID = Deno.env.get('PAYPAL_CLIENT_ID')
+const PAYPAL_CLIENT_SECRET = Deno.env.get('PAYPAL_CLIENT_SECRET')
+const PAYPAL_BASE_URL = Deno.env.get('PAYPAL_BASE_URL') || 'https://api-m.paypal.com' // Production URL
 
 const PLAN_IDS = {
   monthly: 'P-2GE31697297939407NCIIVYA',
@@ -26,10 +27,23 @@ serve(async (req) => {
   }
 
   try {
+    console.log('PayPal subscription request received')
+    
+    // Validate environment variables
+    if (!PAYPAL_CLIENT_ID || !PAYPAL_CLIENT_SECRET) {
+      console.error('Missing PayPal credentials in environment variables')
+      throw new Error('PayPal configuration error. Please contact support.')
+    }
+    
     const { billingCycle, userId }: CreateSubscriptionRequest = await req.json()
+    console.log('Request data:', { billingCycle, userId })
 
     if (!billingCycle || !userId) {
       throw new Error('Missing required fields: billingCycle, userId')
+    }
+
+    if (!['monthly', 'yearly'].includes(billingCycle)) {
+      throw new Error('Invalid billing cycle. Must be "monthly" or "yearly"')
     }
 
     // Initialize Supabase client
@@ -45,17 +59,32 @@ serve(async (req) => {
     }
 
     // Get PayPal access token
+    console.log('Getting PayPal access token...')
+    console.log('PayPal URL:', PAYPAL_BASE_URL)
+    console.log('Client ID length:', PAYPAL_CLIENT_ID.length)
+    console.log('Client Secret length:', PAYPAL_CLIENT_SECRET.length)
+    
+    const authString = `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`
+    const encodedAuth = btoa(authString)
+    console.log('Auth string length:', authString.length)
+    
     const tokenResponse = await fetch(`${PAYPAL_BASE_URL}/v1/oauth2/token`, {
       method: 'POST',
       headers: {
-        'Authorization': `Basic ${btoa(`${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`)}`,
+        'Authorization': `Basic ${encodedAuth}`,
         'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: 'grant_type=client_credentials'
     })
 
     if (!tokenResponse.ok) {
-      throw new Error('Failed to get PayPal access token')
+      const errorText = await tokenResponse.text()
+      console.error('PayPal token error:', {
+        status: tokenResponse.status,
+        statusText: tokenResponse.statusText,
+        error: errorText
+      })
+      throw new Error(`Failed to get PayPal access token: ${tokenResponse.status} - ${errorText}`)
     }
 
     const tokenData = await tokenResponse.json()
@@ -100,7 +129,28 @@ serve(async (req) => {
 
     if (!subscriptionResponse.ok) {
       const errorText = await subscriptionResponse.text()
-      throw new Error(`PayPal subscription creation failed: ${errorText}`)
+      console.error('PayPal subscription creation error:', {
+        status: subscriptionResponse.status,
+        statusText: subscriptionResponse.statusText,
+        error: errorText,
+        planId: planId,
+        userEmail: user.user.email
+      })
+      
+      // Parse PayPal error for better user feedback
+      let userFriendlyError = 'Payment processing failed. Please try again.'
+      try {
+        const errorData = JSON.parse(errorText)
+        if (errorData.details && errorData.details.length > 0) {
+          userFriendlyError = errorData.details[0].description || userFriendlyError
+        } else if (errorData.message) {
+          userFriendlyError = errorData.message
+        }
+      } catch (parseError) {
+        console.error('Could not parse PayPal error response:', parseError)
+      }
+      
+      throw new Error(userFriendlyError)
     }
 
     const subscription = await subscriptionResponse.json()
@@ -142,16 +192,32 @@ serve(async (req) => {
     )
 
   } catch (error) {
-    console.error('PayPal subscription creation error:', error)
+    console.error('PayPal subscription creation error:', {
+      message: error.message,
+      stack: error.stack,
+      timestamp: new Date().toISOString()
+    })
+
+    // Determine appropriate HTTP status code
+    let statusCode = 500
+    if (error.message.includes('Missing required fields') ||
+        error.message.includes('Invalid billing cycle')) {
+      statusCode = 400
+    } else if (error.message.includes('User not found')) {
+      statusCode = 404
+    } else if (error.message.includes('PayPal configuration error')) {
+      statusCode = 503
+    }
 
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message
+        error: error.message,
+        timestamp: new Date().toISOString()
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500
+        status: statusCode
       }
     )
   }

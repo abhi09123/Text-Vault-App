@@ -100,6 +100,9 @@ export function Pricing({ user }: PricingProps) {
   const [userProfile, setUserProfile] = useState<Profile | null>(null)
   const [isProfileLoading, setIsProfileLoading] = useState(true)
   const [isActivatingTrial, setIsActivatingTrial] = useState(false)
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+  const [isIndianUser, setIsIndianUser] = useState(false)
+  const [isProcessingRazorpay, setIsProcessingRazorpay] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -110,31 +113,57 @@ export function Pricing({ user }: PricingProps) {
       try {
         // Step 1: Get user's country and currency from IP geolocation (try multiple services)
         let detectedCurrency = 'USD'
+        let detectedCountry = 'US'
         
         try {
-          // Try ip-api.com first (HTTPS)
-          const geoResponse = await fetch('https://ip-api.com/json?fields=currency')
+          // Try ip-api.com first (HTTPS) - get both currency and country
+          const geoResponse = await fetch('https://ip-api.com/json?fields=currency,countryCode')
           if (geoResponse.ok) {
             const geoData = await geoResponse.json()
             detectedCurrency = geoData.currency || 'USD'
+            detectedCountry = geoData.countryCode || 'US'
           } else {
             throw new Error('ip-api failed')
           }
         } catch (error) {
           console.log('ip-api failed, trying backup service...')
           try {
-            // Backup: Try ipapi.co
+            // Backup: Try ipapi.co for currency
             const backupResponse = await fetch('https://ipapi.co/currency/')
             if (backupResponse.ok) {
               const currencyText = await backupResponse.text()
               detectedCurrency = currencyText.trim() || 'USD'
+            }
+            // Try to get country code as well
+            try {
+              const countryResponse = await fetch('https://ipapi.co/country/')
+              if (countryResponse.ok) {
+                const countryText = await countryResponse.text()
+                detectedCountry = countryText.trim() || 'US'
+              }
+            } catch (countryError) {
+              console.log('Could not get country code')
             }
           } catch (backupError) {
             console.log('Backup geolocation service also failed')
           }
         }
         
-        console.log('Detected currency:', detectedCurrency)
+        console.log('Detected currency:', detectedCurrency, 'Country:', detectedCountry)
+        
+        // Special handling for India - fixed pricing and payment gateway
+        if (detectedCountry === 'IN' || detectedCurrency === 'INR') {
+          setIsIndianUser(true)
+          setLocalCurrencyCode('INR')
+          setLocalCurrencySymbol('₹')
+          setConvertedMonthlyPrice(300)  // Fixed ₹300 for monthly
+          setConvertedYearlyPrice(1500)  // Fixed ₹1500 for yearly
+          setIsLoadingCurrency(false)
+          return
+        }
+        
+        // For non-Indian users
+        setIsIndianUser(false)
         
         // If already USD, no conversion needed
         if (detectedCurrency === 'USD') {
@@ -142,7 +171,7 @@ export function Pricing({ user }: PricingProps) {
           return
         }
 
-        // Step 2: Get exchange rates
+        // Step 2: Get exchange rates for other countries
         const exchangeResponse = await fetch('https://open.er-api.com/v6/latest/USD')
         if (!exchangeResponse.ok) {
           throw new Error('Failed to fetch exchange rates')
@@ -154,7 +183,7 @@ export function Pricing({ user }: PricingProps) {
           throw new Error(`Exchange rate not found for ${detectedCurrency}`)
         }
 
-        // Step 3: Convert prices
+        // Step 3: Convert prices for other currencies
         const newMonthlyPrice = Math.round(3 * exchangeRate)
         const newYearlyPrice = Math.round(15 * exchangeRate)
 
@@ -234,8 +263,6 @@ export function Pricing({ user }: PricingProps) {
     loadUserProfile()
   }, [user])
 
-  const [isProcessingPayment, setIsProcessingPayment] = useState(false)
-
   const handleUpgrade = async (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
     // Check if user is logged in
     if (!user) {
@@ -245,6 +272,8 @@ export function Pricing({ user }: PricingProps) {
 
     setIsProcessingPayment(true)
     try {
+      console.log('Initiating PayPal subscription for:', { billingCycle, userId: user.id })
+      
       // Create PayPal subscription
       const { data, error } = await supabase.functions.invoke('create-paypal-subscription', {
         body: {
@@ -253,19 +282,120 @@ export function Pricing({ user }: PricingProps) {
         }
       })
 
-      if (error) throw error
+      console.log('PayPal subscription response:', { data, error })
 
-      if (data.success && data.approvalUrl) {
+      if (error) {
+        console.error('Supabase function error:', error)
+        throw new Error(error.message || 'Failed to connect to payment service')
+      }
+
+      if (data?.success && data?.approvalUrl) {
+        console.log('Redirecting to PayPal approval URL:', data.approvalUrl)
         // Redirect to PayPal for payment
         window.location.href = data.approvalUrl
       } else {
-        throw new Error('Failed to create PayPal subscription')
+        const errorMessage = data?.error || 'Failed to create PayPal subscription'
+        console.error('PayPal subscription creation failed:', data)
+        throw new Error(errorMessage)
       }
-    } catch (error) {
-      console.error('Payment error:', error)
-      alert('Failed to process payment. Please try again.')
+    } catch (error: any) {
+      console.error('Payment error details:', {
+        message: error?.message || 'Unknown error',
+        stack: error?.stack,
+        timestamp: new Date().toISOString()
+      })
+      
+      // Provide user-friendly error messages
+      let userMessage = 'Failed to process payment. Please try again.'
+      const errorMessage = error?.message || ''
+      
+      if (errorMessage.includes('PayPal configuration error')) {
+        userMessage = 'Payment service is temporarily unavailable. Please contact support.'
+      } else if (errorMessage.includes('Invalid billing cycle')) {
+        userMessage = 'Invalid payment plan selected. Please refresh and try again.'
+      } else if (errorMessage.includes('User not found')) {
+        userMessage = 'Account verification failed. Please log out and log back in.'
+      } else if (errorMessage.includes('Failed to connect')) {
+        userMessage = 'Connection error. Please check your internet and try again.'
+      } else if (errorMessage && errorMessage !== 'Failed to process payment. Please try again.') {
+        // Use the specific error message from PayPal if available
+        userMessage = errorMessage
+      }
+      
+      alert(`Payment Error: ${userMessage}`)
     } finally {
       setIsProcessingPayment(false)
+    }
+  }
+
+  const handleRazorpayUpgrade = async (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
+    // Check if user is logged in
+    if (!user) {
+      navigate('/auth')
+      return
+    }
+
+    setIsProcessingRazorpay(true)
+    try {
+      console.log('Initiating Razorpay payment for:', { billingCycle, userId: user.id })
+      
+      const amount = billingCycle === 'yearly' ? 1500 : 300
+      
+      // Create Razorpay order
+      const { data, error } = await supabase.functions.invoke('create-razorpay-order', {
+        body: {
+          amount: amount * 100, // Razorpay expects amount in paise
+          currency: 'INR',
+          billingCycle: billingCycle,
+          userId: user.id
+        }
+      })
+
+      if (error) {
+        console.error('Razorpay order creation error:', error)
+        throw new Error(error.message || 'Failed to create payment order')
+      }
+
+      if (data?.success && data?.orderId) {
+        // Initialize Razorpay checkout
+        const options = {
+          key: 'rzp_live_0LA0HZ6sAH7hJN', // Replace with your Razorpay key
+          amount: amount * 100,
+          currency: 'INR',
+          name: 'Text Vault App',
+          description: `Pro ${billingCycle} subscription`,
+          order_id: data.orderId,
+          handler: function (response: any) {
+            console.log('Razorpay payment successful:', response)
+            // Handle successful payment
+            alert('Payment successful! Redirecting to dashboard...')
+            navigate('/dashboard')
+          },
+          prefill: {
+            email: user.email,
+            name: user.email?.split('@')[0] || 'User'
+          },
+          theme: {
+            color: '#6366f1'
+          },
+          modal: {
+            ondismiss: function() {
+              setIsProcessingRazorpay(false)
+            }
+          }
+        }
+
+        // @ts-ignore - Razorpay is loaded via script
+        const rzp = new window.Razorpay(options)
+        rzp.open()
+      } else {
+        throw new Error('Failed to create Razorpay order')
+      }
+    } catch (error: any) {
+      console.error('Razorpay payment error:', error)
+      alert(`Payment Error: ${error.message || 'Failed to process payment. Please try again.'}`)
+    } finally {
+      setIsProcessingRazorpay(false)
     }
   }
 
@@ -469,11 +599,11 @@ export function Pricing({ user }: PricingProps) {
                 </span>
               </div>
               <div className="text-sm text-indigo-200 mb-4">
-                “Just $0.04/day to never lose valuable info”
+                "Just $0.04/day to never lose valuable info"
               </div>
               <div className="mb-4 text-center">
-                <p className="font-semibold text-yellow-300">✅ “Join 280+ researchers saving hours of note-taking.”</p>
-                <p className="font-semibold text-yellow-300">🔒 “Lock in the $15/year price — early access.”</p>
+                <p className="font-semibold text-yellow-300">✅ "Join 280+ researchers saving hours of note-taking."</p>
+                <p className="font-semibold text-yellow-300">🔒 "Lock in the $15/year price — early access."</p>
               </div>
             </div>
 
@@ -537,21 +667,40 @@ export function Pricing({ user }: PricingProps) {
                   </button>
                 ) : null}
                 
-                {/* Regular upgrade button */}
-                <button
-                  onClick={() => handleUpgrade(selectedBillingCycle)}
-                  disabled={isProcessingPayment}
-                  className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isProcessingPayment ? (
-                    'Processing...'
-                  ) : (
-                    <>
-                      {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
+                {/* Payment Gateway Buttons - Show based on user location */}
+                {isIndianUser ? (
+                  /* Razorpay for Indian users */
+                  <button
+                    onClick={() => handleRazorpayUpgrade(selectedBillingCycle)}
+                    disabled={isProcessingRazorpay}
+                    className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isProcessingRazorpay ? (
+                      'Processing...'
+                    ) : (
+                      <>
+                        {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  /* PayPal for non-Indian users */
+                  <button
+                    onClick={() => handleUpgrade(selectedBillingCycle)}
+                    disabled={isProcessingPayment}
+                    className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isProcessingPayment ? (
+                      'Processing...'
+                    ) : (
+                      <>
+                        {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             ) : (
               <button
@@ -659,21 +808,41 @@ export function Pricing({ user }: PricingProps) {
             Join thousands of users who are already saving time with Text Vault App
           </p>
           {user ? (
-            <button
-              onClick={() => handleUpgrade('yearly')}
-              disabled={isProcessingPayment}
-              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isProcessingPayment ? (
-                'Processing Payment...'
-              ) : (
-                <>
-                  <Crown className="w-5 h-5" />
-                  {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            isIndianUser ? (
+              /* Razorpay CTA for Indian users */
+              <button
+                onClick={() => handleRazorpayUpgrade('yearly')}
+                disabled={isProcessingRazorpay}
+                className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isProcessingRazorpay ? (
+                  'Processing Payment...'
+                ) : (
+                  <>
+                    <Crown className="w-5 h-5" />
+                    {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            ) : (
+              /* PayPal CTA for non-Indian users */
+              <button
+                onClick={() => handleUpgrade('yearly')}
+                disabled={isProcessingPayment}
+                className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isProcessingPayment ? (
+                  'Processing Payment...'
+                ) : (
+                  <>
+                    <Crown className="w-5 h-5" />
+                    {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            )
           ) : (
             <button
               onClick={handleLoginToUpgrade}

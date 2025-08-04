@@ -6,9 +6,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const PAYPAL_CLIENT_ID = 'Af7iCnKGo2Zv3Azl13TSrOjbkY46jmVw9xaHOl4PPRD8W29PD9Nh_YTUQ1nqaCr2dP2O_SbhbIpW30tW'
-const PAYPAL_CLIENT_SECRET = 'EH6TbIw0eUecKaiEexda5wU-L8KweacBgSI_WMmsGu-wenG2cIKfsko3GqmD7OWFRaSkp_Fr8fP3q_2E'
-const PAYPAL_BASE_URL = 'https://api-m.sandbox.paypal.com' // Use https://api-m.paypal.com for production
+// Use environment variables for security
+const PAYPAL_CLIENT_ID = Deno.env.get('PAYPAL_CLIENT_ID')
+const PAYPAL_CLIENT_SECRET = Deno.env.get('PAYPAL_CLIENT_SECRET')
+const PAYPAL_BASE_URL = Deno.env.get('PAYPAL_BASE_URL') || 'https://api-m.paypal.com' // Production URL
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -17,7 +18,17 @@ serve(async (req) => {
 
   try {
     const webhookEvent = await req.json()
-    console.log('PayPal webhook received:', webhookEvent.event_type)
+    console.log('PayPal webhook received:', {
+      event_type: webhookEvent.event_type,
+      resource_id: webhookEvent.resource?.id,
+      timestamp: new Date().toISOString()
+    })
+
+    // Validate environment variables
+    if (!PAYPAL_CLIENT_ID || !PAYPAL_CLIENT_SECRET) {
+      console.error('Missing PayPal credentials in environment variables')
+      throw new Error('PayPal configuration error')
+    }
 
     // Initialize Supabase client
     const supabaseClient = createClient(
@@ -57,12 +68,17 @@ serve(async (req) => {
     )
 
   } catch (error) {
-    console.error('PayPal webhook error:', error)
+    console.error('PayPal webhook error:', {
+      message: error.message,
+      stack: error.stack,
+      timestamp: new Date().toISOString()
+    })
 
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message
+        error: error.message,
+        timestamp: new Date().toISOString()
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -76,16 +92,26 @@ async function handleSubscriptionActivated(webhookEvent: any, supabaseClient: an
   const subscriptionId = webhookEvent.resource.id
   const subscriberEmail = webhookEvent.resource.subscriber?.email_address
 
+  console.log('Processing subscription activation:', {
+    subscriptionId,
+    subscriberEmail,
+    timestamp: new Date().toISOString()
+  })
+
   if (!subscriberEmail) {
     throw new Error('No subscriber email found in webhook')
   }
 
   // Find user by email
   const { data: user, error: userError } = await supabaseClient.auth.admin.listUsers()
-  if (userError) throw userError
+  if (userError) {
+    console.error('Error fetching users:', userError)
+    throw userError
+  }
 
   const targetUser = user.users.find((u: any) => u.email === subscriberEmail)
   if (!targetUser) {
+    console.error('User not found for email:', subscriberEmail)
     throw new Error(`User not found for email: ${subscriberEmail}`)
   }
 
@@ -116,7 +142,10 @@ async function handleSubscriptionActivated(webhookEvent: any, supabaseClient: an
       updated_at: now.toISOString()
     })
 
-  if (updateError) throw updateError
+  if (updateError) {
+    console.error('Profile update error:', updateError)
+    throw updateError
+  }
 
   // Record payment
   const amount = billingCycle === 'yearly' ? 36 : 3
@@ -137,7 +166,13 @@ async function handleSubscriptionActivated(webhookEvent: any, supabaseClient: an
     console.error('Payment record error:', paymentError)
   }
 
-  console.log(`Subscription activated for user: ${subscriberEmail}`)
+  console.log(`Subscription activated successfully:`, {
+    userId: targetUser.id,
+    email: subscriberEmail,
+    subscriptionId,
+    billingCycle,
+    amount
+  })
 }
 
 async function handleSubscriptionCancelled(webhookEvent: any, supabaseClient: any) {
