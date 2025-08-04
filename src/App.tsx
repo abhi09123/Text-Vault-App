@@ -14,6 +14,7 @@ import { CookiePolicy } from './pages/CookiePolicy'
 import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
 import { PublicCapturePage } from './pages/PublicCapturePage'
 import { SupportPage } from './pages/SupportPage'
+import { PaymentSuccess } from './pages/PaymentSuccess'
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
@@ -136,6 +137,9 @@ function App() {
         
         {/* Pricing Page */}
         <Route path="/pricing" element={<Pricing user={user} />} />
+        
+        {/* Payment Success Page */}
+        <Route path="/payment/success" element={<PaymentSuccess user={user} />} />
         
         {/* Support Page */}
         <Route path="/support" element={<SupportPage />} />

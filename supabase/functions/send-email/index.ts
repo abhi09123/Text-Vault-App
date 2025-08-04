@@ -73,7 +73,7 @@ const emailTemplates = {
   },
   
   trial_expiry: {
-    subject: '⏰ Your Text Vault Pro trial expires in 2 days',
+    subject: 'Your Pro trial ends in 2 days — keep it for just $0.10/day',
     getHtml: (data: any) => `
       <!DOCTYPE html>
       <html>
@@ -88,6 +88,7 @@ const emailTemplates = {
             <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 30px; text-align: center;">
               <h1 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">⏰ Trial Expires Soon</h1>
               <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Only ${data.daysLeft || 2} days left</p>
+              <p style="color: rgba(255,255,255,0.9); margin: 15px 0 0 0; font-size: 16px; font-weight: 500;">Don't lose your best AI chats, captures, and notes</p>
             </div>
             
             <div style="padding: 30px;">
@@ -103,6 +104,11 @@ const emailTemplates = {
                   <li style="margin-bottom: 8px;">🚫 Folders and tags organization</li>
                   <li style="margin-bottom: 8px;">🚫 Advanced search and filters</li>
                 </ul>
+              </div>
+              
+              <div style="background: #f0f9ff; border: 1px solid #0ea5e9; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
+                <p style="color: #0c4a6e; margin: 0 0 10px 0; font-size: 16px; font-weight: 600;">"Just $0.10/day" feels digestible and cheap.</p>
+                <p style="color: #0c4a6e; margin: 0; font-size: 16px; font-style: italic;">"Upgrade now to save hours later — for the price of a coffee a month."</p>
               </div>
               
               <div style="text-align: center; margin: 30px 0;">

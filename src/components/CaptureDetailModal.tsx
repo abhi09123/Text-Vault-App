@@ -242,85 +242,82 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               )}
             </div>
 
-            {/* Content with Sidebar */}
-            <div className="flex gap-6 mb-6">
-              {/* Left Sidebar - Folder & Tags */}
-              <div className="w-64 flex-shrink-0 space-y-6">
-                {isProUser && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Folder</label>
-                    {isEditing ? (
-                      <select
-                        value={editedFolderId || ''}
-                        onChange={(e) => setEditedFolderId(e.target.value || null)}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                      >
-                        <option value="">No Folder</option>
-                        {folders.map(folder => (
-                          <option key={folder.id} value={folder.id}>
-                            {folder.name}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <div className="text-gray-800">
-                        {capture?.folder_id ? (
-                          <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full">
-                            <FileText className="w-4 h-4" />
-                            {folders.find(f => f.id === capture?.folder_id)?.name || 'Unknown Folder'}
-                          </span>
-                        ) : (
-                          <span className="text-gray-500">No folder assigned</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
+            {/* Folder & Tags Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              {isProUser && (
                 <div>
-                  <label className={`block text-sm font-medium mb-2 ${isProUser ? 'text-gray-700' : 'text-gray-400'}`}>
-                    Tags {!isProUser && '(Pro feature)'}
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Folder</label>
                   {isEditing ? (
-                    <input
-                      type="text"
-                      value={editedTags}
-                      onChange={(e) => setEditedTags(e.target.value)}
-                      disabled={!isProUser}
-                      className={`w-full px-4 py-2 border rounded-lg ${isProUser ? 'border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500' : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'}`}
-                      placeholder={isProUser ? "Enter tags separated by commas..." : "Tags available in Pro plan"}
-                    />
+                    <select
+                      value={editedFolderId || ''}
+                      onChange={(e) => setEditedFolderId(e.target.value || null)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                      <option value="">No Folder</option>
+                      {folders.map(folder => (
+                        <option key={folder.id} value={folder.id}>
+                          {folder.name}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {isProUser && capture?.tags && capture.tags.length > 0 ? (
-                        capture?.tags.map((tag, index) => (
-                          <span key={index} className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full">
-                            <TagIcon className="w-3 h-3" />
-                            {tag}
-                          </span>
-                        ))
-                      ) : isProUser ? (
-                        <span className="text-gray-500 text-sm">No tags</span>
+                    <div className="text-gray-800">
+                      {capture?.folder_id ? (
+                        <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full">
+                          <FileText className="w-4 h-4" />
+                          {folders.find(f => f.id === capture?.folder_id)?.name || 'Unknown Folder'}
+                        </span>
                       ) : (
-                        <span className="text-gray-400 text-sm">Tags available in Pro plan</span>
+                        <span className="text-gray-500">No folder assigned</span>
                       )}
                     </div>
                   )}
                 </div>
-              </div>
-
-              {/* Right Content Area */}
-              <div className="flex-1">
+              )}
+              <div>
+                <label className={`block text-sm font-medium mb-2 ${isProUser ? 'text-gray-700' : 'text-gray-400'}`}>
+                  Tags {!isProUser && '(Pro feature)'}
+                </label>
                 {isEditing ? (
-                  <ReactQuill
-                    value={editedContent}
-                    onChange={setEditedContent}
-                    className="w-full text-lg text-gray-800 h-full"
-                    style={{ height: 'calc(100vh - 300px)' }}
+                  <input
+                    type="text"
+                    value={editedTags}
+                    onChange={(e) => setEditedTags(e.target.value)}
+                    disabled={!isProUser}
+                    className={`w-full px-4 py-2 border rounded-lg ${isProUser ? 'border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500' : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'}`}
+                    placeholder={isProUser ? "Enter tags separated by commas..." : "Tags available in Pro plan"}
                   />
                 ) : (
-                  <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: capture?.content || 'No content' }} />
+                  <div className="flex flex-wrap gap-2">
+                    {isProUser && capture?.tags && capture.tags.length > 0 ? (
+                      capture?.tags.map((tag, index) => (
+                        <span key={index} className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full">
+                          <TagIcon className="w-3 h-3" />
+                          {tag}
+                        </span>
+                      ))
+                    ) : isProUser ? (
+                      <span className="text-gray-500 text-sm">No tags</span>
+                    ) : (
+                      <span className="text-gray-400 text-sm">Tags available in Pro plan</span>
+                    )}
+                  </div>
                 )}
               </div>
+            </div>
+
+            {/* Content Area */}
+            <div className="mb-6">
+              {isEditing ? (
+                <ReactQuill
+                  value={editedContent}
+                  onChange={setEditedContent}
+                  className="w-full text-lg text-gray-800"
+                  style={{ height: '400px' }}
+                />
+              ) : (
+                <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed min-h-[200px] p-4 border border-gray-200 rounded-lg bg-gray-50" dangerouslySetInnerHTML={{ __html: capture?.content || 'No content' }} />
+              )}
             </div>
 
             {/* Metadata */}

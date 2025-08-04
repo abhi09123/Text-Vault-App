@@ -234,19 +234,39 @@ export function Pricing({ user }: PricingProps) {
     loadUserProfile()
   }, [user])
 
-  const handleUpgrade = (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+
+  const handleUpgrade = async (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
     // Check if user is logged in
     if (!user) {
       navigate('/auth')
       return
     }
 
-    // In a real app, this would integrate with Stripe, PayPal, etc.
-    const planDetails = billingCycle === 'yearly'
-      ? `Yearly Plan (${localCurrencySymbol}${convertedYearlyPrice}/year)`
-      : `Monthly Plan (${localCurrencySymbol}${convertedMonthlyPrice}/month)`
-    
-    alert(`🚧 Payment Integration Required\n\nUser: ${user.email}\nSelected: ${planDetails}\n\nIn a production app, this would:\n• Use ${user.email} for payment processing\n• Redirect to Razorpay/Stripe checkout with pre-filled email\n• Process payment securely\n• Update user plan and billing cycle after successful payment\n• Send confirmation email to ${user.email}\n\nFor demo purposes, payment processing is not implemented.`)
+    setIsProcessingPayment(true)
+    try {
+      // Create PayPal subscription
+      const { data, error } = await supabase.functions.invoke('create-paypal-subscription', {
+        body: {
+          billingCycle: billingCycle,
+          userId: user.id
+        }
+      })
+
+      if (error) throw error
+
+      if (data.success && data.approvalUrl) {
+        // Redirect to PayPal for payment
+        window.location.href = data.approvalUrl
+      } else {
+        throw new Error('Failed to create PayPal subscription')
+      }
+    } catch (error) {
+      console.error('Payment error:', error)
+      alert('Failed to process payment. Please try again.')
+    } finally {
+      setIsProcessingPayment(false)
+    }
   }
 
   const handleStartTrialFromPricingPage = async () => {
@@ -520,10 +540,17 @@ export function Pricing({ user }: PricingProps) {
                 {/* Regular upgrade button */}
                 <button
                   onClick={() => handleUpgrade(selectedBillingCycle)}
-                  className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                  disabled={isProcessingPayment}
+                  className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
-                  <ArrowRight className="w-4 h-4" />
+                  {isProcessingPayment ? (
+                    'Processing...'
+                  ) : (
+                    <>
+                      {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </div>
             ) : (
@@ -634,11 +661,18 @@ export function Pricing({ user }: PricingProps) {
           {user ? (
             <button
               onClick={() => handleUpgrade('yearly')}
-              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+              disabled={isProcessingPayment}
+              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Crown className="w-5 h-5" />
-              {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
-              <ArrowRight className="w-4 h-4" />
+              {isProcessingPayment ? (
+                'Processing Payment...'
+              ) : (
+                <>
+                  <Crown className="w-5 h-5" />
+                  {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save {savingsPercentage}%)
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           ) : (
             <button
