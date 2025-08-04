@@ -1,0 +1,19 @@
+# Cache headers for Netlify
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+
+# Static assets can be cached longer
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Service worker should not be cached
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+# Manifest file
+/manifest.json
+  Cache-Control: public, max-age=86400

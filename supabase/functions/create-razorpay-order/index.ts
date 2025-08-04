@@ -64,7 +64,7 @@ serve(async (req) => {
     const orderData = {
       amount: amount, // Amount in paise
       currency: currency,
-      receipt: `receipt_${userId}_${Date.now()}`,
+      receipt: `rcpt_${Date.now().toString().slice(-8)}`, // Keep under 40 chars
       notes: {
         user_id: userId,
         billing_cycle: billingCycle,
