@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Camera, X, Upload, Loader } from 'lucide-react';
-import Tesseract from 'tesseract.js';
+import { supabase } from '../lib/supabase';
 
 interface CameraOCRProps {
   isOpen: boolean;
@@ -22,23 +22,50 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
     setError(null);
 
     try {
-      const result = await Tesseract.recognize(file, 'eng', {
-        logger: (m) => {
-          if (m.status === 'recognizing text') {
-            setProgress(Math.round(m.progress * 100));
-          }
-        }
+      // Convert file to base64
+      const reader = new FileReader();
+      const base64Promise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          // Remove data URL prefix to get pure base64
+          const base64 = result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
       });
 
-      const extractedText = result.data.text.trim();
+      reader.readAsDataURL(file);
+      const imageBase64 = await base64Promise;
+
+      // Simulate progress for better UX
+      setProgress(25);
+
+      // Call Azure OCR via Supabase Edge Function
+      const { data, error: ocrError } = await supabase.functions.invoke('azure-ocr', {
+        body: { imageBase64 }
+      });
+
+      setProgress(75);
+
+      if (ocrError) {
+        throw new Error(ocrError.message || 'OCR processing failed');
+      }
+
+      if (!data.success) {
+        throw new Error(data.error || 'OCR processing failed');
+      }
+
+      setProgress(100);
+
+      const extractedText = data.text?.trim();
       if (extractedText) {
         onTextExtracted(extractedText);
         onClose();
       } else {
         setError('No text found in image. Try a clearer photo.');
       }
-    } catch (err) {
-      setError('Failed to extract text. Please try again.');
+    } catch (err: any) {
+      setError(err.message || 'Failed to extract text. Please try again.');
       console.error('OCR Error:', err);
     } finally {
       // Clear file input to release memory
