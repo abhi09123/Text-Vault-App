@@ -1,4 +1,4 @@
-const CACHE_NAME = 'text-vault-v4';
+const CACHE_NAME = 'text-vault-v5';
 const urlsToCache = [
   '/',
   '/manifest.json'
@@ -44,11 +44,29 @@ self.addEventListener('fetch', (event) => {
       return;
     }
     
-    // Only handle GET requests for caching
+    // Skip API requests - let them go directly to the network
+    if (event.request.url.includes('supabase.co') ||
+        event.request.url.includes('/rest/v1/') ||
+        event.request.url.includes('/auth/v1/') ||
+        event.request.url.includes('/functions/v1/')) {
+      console.log('🔄 Bypassing cache for API request:', event.request.url);
+      return; // Let the request go through normally
+    }
+    
+    // Only handle GET requests for static resources
     if (event.request.method !== 'GET') return;
     
     // Skip chrome-extension and other non-http requests
     if (!event.request.url.startsWith('http')) return;
+    
+    // Only cache same-origin requests (your app's static files)
+    const requestUrl = new URL(event.request.url);
+    const currentUrl = new URL(self.location.href);
+    
+    if (requestUrl.origin !== currentUrl.origin) {
+      console.log('🌐 Skipping cross-origin request:', event.request.url);
+      return; // Let cross-origin requests go through normally
+    }
     
     event.respondWith(
       caches.match(event.request)
@@ -62,31 +80,18 @@ self.addEventListener('fetch', (event) => {
           return fetch(event.request).catch(err => {
             console.warn('❌ Network fetch failed:', event.request.url, err);
             
-            // Fallback for offline document requests
+            // Only provide fallback for document requests (HTML pages)
             if (event.request.destination === 'document') {
               return caches.match('/').then(fallback => {
                 if (fallback) {
                   console.log('🔄 Serving fallback page');
                   return fallback;
                 }
-                // Return a basic offline page if no cache available
-                return new Response('App is offline', {
-                  status: 503,
-                  statusText: 'Service Unavailable',
-                  headers: { 'Content-Type': 'text/plain' }
-                });
               });
             }
             
+            // For other resources, let the error propagate
             throw err;
-          });
-        })
-        .catch(err => {
-          console.error('❌ Cache/fetch error:', err);
-          // Don't fail silently, but don't break the app either
-          return new Response('Resource unavailable', {
-            status: 503,
-            statusText: 'Service Unavailable'
           });
         })
     );
