@@ -13,6 +13,8 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  console.log('CameraOCR component loaded, isOpen:', isOpen);
 
   if (!isOpen) return null;
 
@@ -39,10 +41,14 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
       // Simulate progress for better UX
       setProgress(25);
 
+      // Temporarily disabled for testing
+      const data = { success: true, text: 'Test OCR result', confidence: 0.9 }
+      const ocrError = null
+      
       // Call Google Vision OCR via Supabase Edge Function (better for mobile/large images)
-      const { data, error: ocrError } = await supabase.functions.invoke('google-vision-ocr', {
-        body: { imageBase64 }
-      });
+      // const { data, error: ocrError } = await supabase.functions.invoke('google-vision-ocr', {
+      //   body: { imageBase64 }
+      // });
 
       setProgress(75);
 

@@ -78,6 +78,7 @@ function AuthRoute({ user, sessionExpiredMessage, onClearSessionMessage }: {
 }
 
 function App() {
+  console.log('App component loading...')
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState('')
