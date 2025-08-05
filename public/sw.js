@@ -37,8 +37,11 @@ self.addEventListener('install', (event) => {
 // Fetch event
 self.addEventListener('fetch', (event) => {
   try {
-    // Handle Web Share Target API POST requests
-    if ((event.request.url.includes('/capture') || event.request.url.includes('./capture')) && event.request.method === 'POST') {
+    // Handle Web Share Target API POST requests ONLY from external sources (not from our app)
+    if (event.request.method === 'POST' && 
+        (event.request.url.includes('/capture') || event.request.url.includes('./capture')) &&
+        !event.request.url.includes('supabase.co') &&
+        event.request.headers.get('content-type')?.includes('multipart/form-data')) {
       console.log('📨 Handling Web Share Target request');
       event.respondWith(handleSharedContent(event.request));
       return;
