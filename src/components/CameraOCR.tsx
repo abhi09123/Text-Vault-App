@@ -16,34 +16,25 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
 
   if (!isOpen) return null;
 
-  const compressImage = async (file: File): Promise<string> => {
-    try {
-      // Simple file reader approach for mobile compatibility
-      const reader = new FileReader();
-      return new Promise((resolve, reject) => {
-        reader.onload = () => {
-          const result = reader.result as string;
-          const base64 = result.split(',')[1];
-          resolve(base64);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    } catch (error) {
-      console.error('Compression error:', error);
-      throw error;
-    }
-  };
-
   const processImage = async (file: File) => {
     setIsProcessing(true);
     setProgress(0);
     setError(null);
 
     try {
-      // Compress image before sending
-      setProgress(10);
-      const imageBase64 = await compressImage(file);
+      // Convert file to base64
+      const reader = new FileReader();
+      const base64Promise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          const base64 = result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+      });
+
+      reader.readAsDataURL(file);
+      const imageBase64 = await base64Promise;
 
       // Simulate progress for better UX
       setProgress(25);
