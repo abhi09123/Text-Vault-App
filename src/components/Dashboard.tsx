@@ -9,7 +9,8 @@ import { UpgradePrompt } from './UpgradePrompt'
 import { PlanDetailsModal } from './PlanDetailsModal'
 import { CameraOCR } from './CameraOCR'
 import { DesktopOCR } from './DesktopOCR'
-import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload } from 'lucide-react'
+import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
+import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff } from 'lucide-react'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 
 interface DashboardProps {
@@ -35,13 +36,55 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [showPlanDetailsModal, setShowPlanDetailsModal] = useState(false)
   const [showCameraOCR, setShowCameraOCR] = useState(false)
   const [showDesktopOCR, setShowDesktopOCR] = useState(false)
+  const [pendingCapturesCount, setPendingCapturesCount] = useState(0)
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncMessage, setSyncMessage] = useState<string | null>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
     loadUserProfile()
     fetchFolders()
     fetchCaptures()
+    checkAndSyncPendingCaptures()
   }, [])
+
+  const checkAndSyncPendingCaptures = async () => {
+    try {
+      const pendingCaptures = getPendingCaptures()
+      setPendingCapturesCount(pendingCaptures.length)
+      
+      if (pendingCaptures.length > 0) {
+        console.log(`📱 Found ${pendingCaptures.length} pending captures, syncing...`)
+        setIsSyncing(true)
+        setSyncMessage(`Syncing ${pendingCaptures.length} pending captures...`)
+        
+        const result = await syncPendingCaptures()
+        
+        if (result.synced > 0) {
+          setSyncMessage(`✅ Synced ${result.synced} captures successfully!`)
+          // Refresh captures to show the newly synced ones
+          fetchCaptures()
+          setPendingCapturesCount(getPendingCaptures().length)
+        }
+        
+        if (result.failed > 0) {
+          setSyncMessage(`⚠️ ${result.synced} synced, ${result.failed} failed to sync`)
+        }
+        
+        setTimeout(() => {
+          setSyncMessage(null)
+          setIsSyncing(false)
+        }, 5000)
+      }
+    } catch (error) {
+      console.error('Error syncing pending captures:', error)
+      setSyncMessage('❌ Failed to sync pending captures')
+      setTimeout(() => {
+        setSyncMessage(null)
+        setIsSyncing(false)
+      }, 5000)
+    }
+  }
 
   const loadUserProfile = async () => {
     try {
@@ -692,10 +735,47 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
           {/* Main Content */}
           <div className="flex-1 min-w-0">
+            {/* Sync Status Indicator */}
+            {(isSyncing || syncMessage || pendingCapturesCount > 0) && (
+              <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center gap-3">
+                  {isSyncing ? (
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                  ) : pendingCapturesCount > 0 ? (
+                    <WifiOff className="w-5 h-5 text-orange-600" />
+                  ) : (
+                    <Wifi className="w-5 h-5 text-green-600" />
+                  )}
+                  <div className="flex-1">
+                    {syncMessage ? (
+                      <p className="text-blue-800 font-medium">{syncMessage}</p>
+                    ) : pendingCapturesCount > 0 ? (
+                      <div>
+                        <p className="text-orange-800 font-medium">
+                          {pendingCapturesCount} capture{pendingCapturesCount !== 1 ? 's' : ''} pending sync
+                        </p>
+                        <p className="text-orange-600 text-sm">
+                          These will sync automatically when connection improves
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                  {pendingCapturesCount > 0 && !isSyncing && (
+                    <button
+                      onClick={checkAndSyncPendingCaptures}
+                      className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors"
+                    >
+                      Retry Sync
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Upgrade Prompt for Free Users */}
             {profile?.plan === 'free' && (
-              <UpgradePrompt 
-                messagesCount={profile.messages_count} 
+              <UpgradePrompt
+                messagesCount={profile.messages_count}
                 profile={profile}
                 onStartTrial={handleStartTrial}
               />

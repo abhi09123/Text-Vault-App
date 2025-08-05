@@ -146,45 +146,106 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
       console.log(`🔄 Starting save process... (attempt ${retryCount + 1})`);
       console.log('User:', user?.id);
       console.log('User Profile:', userProfile);
+      console.log('Environment:', {
+        supabaseUrl: import.meta.env.VITE_SUPABASE_URL ? 'Set' : 'Missing',
+        supabaseKey: import.meta.env.VITE_SUPABASE_ANON_KEY ? 'Set' : 'Missing',
+        isDev: import.meta.env.DEV
+      });
 
-      // Test network connectivity first
+      // Enhanced network connectivity test with multiple endpoints
       console.log('🌐 Testing network connectivity...');
-      try {
-        const connectivityTest = await fetch('https://www.google.com/favicon.ico', {
-          method: 'HEAD',
-          mode: 'no-cors',
-          cache: 'no-cache'
-        });
-        console.log('✅ Network connectivity confirmed');
-      } catch (netError) {
-        console.warn('⚠️ Network connectivity test failed:', netError);
-        throw new Error('No internet connection. Please check your network and try again.');
+      let networkOk = false;
+      const testEndpoints = [
+        'https://www.google.com/favicon.ico',
+        'https://httpbin.org/status/200',
+        'https://jsonplaceholder.typicode.com/posts/1'
+      ];
+
+      for (const endpoint of testEndpoints) {
+        try {
+          const connectivityTest = await Promise.race([
+            fetch(endpoint, {
+              method: 'HEAD',
+              mode: 'no-cors',
+              cache: 'no-cache'
+            }),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Timeout')), 5000)
+            )
+          ]);
+          console.log(`✅ Network connectivity confirmed via ${endpoint}`);
+          networkOk = true;
+          break;
+        } catch (netError) {
+          console.warn(`⚠️ Network test failed for ${endpoint}:`, netError);
+        }
       }
 
-      // Check if user is still authenticated with retry logic
+      if (!networkOk) {
+        console.error('❌ All network connectivity tests failed');
+        throw new Error('No internet connection detected. Please check your network and try again.');
+      }
+
+      // Test Supabase connectivity specifically
+      console.log('🔍 Testing Supabase connectivity...');
+      try {
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+        const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+        
+        if (!supabaseUrl || !supabaseKey) {
+          throw new Error('Supabase configuration missing');
+        }
+
+        const supabaseTest = await Promise.race([
+          fetch(`${supabaseUrl}/rest/v1/`, {
+            method: 'HEAD',
+            headers: {
+              'apikey': supabaseKey,
+              'Authorization': `Bearer ${supabaseKey}`
+            }
+          }),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Supabase timeout')), 10000)
+          )
+        ]) as Response;
+        
+        console.log('✅ Supabase connectivity confirmed:', supabaseTest.status);
+      } catch (supabaseError) {
+        console.error('❌ Supabase connectivity test failed:', supabaseError);
+        throw new Error('Unable to connect to database. Please try again later.');
+      }
+
+      // Check if user is still authenticated with enhanced retry logic
       let session;
       let sessionError;
       
-      for (let i = 0; i < 3; i++) {
+      console.log('🔐 Checking authentication...');
+      for (let i = 0; i < 5; i++) {
         try {
-          const result = await supabase.auth.getSession();
+          const result = await Promise.race([
+            supabase.auth.getSession(),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Auth timeout')), 8000)
+            )
+          ]) as any;
           session = result.data.session;
           sessionError = result.error;
+          console.log(`✅ Auth check ${i + 1} successful`);
           break;
         } catch (authError) {
-          console.warn(`Auth check attempt ${i + 1} failed:`, authError);
-          if (i === 2) throw authError;
-          await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+          console.warn(`⚠️ Auth check attempt ${i + 1} failed:`, authError);
+          if (i === 4) throw authError;
+          await new Promise(resolve => setTimeout(resolve, 2000 * (i + 1))); // Exponential backoff
         }
       }
 
       if (sessionError) {
-        console.error('Session error:', sessionError);
+        console.error('❌ Session error:', sessionError);
         throw new Error('Authentication session expired. Please log in again.');
       }
 
       if (!session) {
-        console.error('No active session found');
+        console.error('❌ No active session found');
         throw new Error('No active session. Please log in again.');
       }
 
@@ -225,23 +286,115 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
 
       console.log('📝 Saving capture data:', captureData);
 
-      const { data, error: saveError } = await supabase
-        .from('captures')
-        .insert(captureData)
-        .select();
+      // Enhanced save operation with multiple approaches
+      let saveResult;
+      let saveError;
 
-      if (saveError) {
-        console.error('❌ Supabase save error:', saveError);
-        throw saveError;
+      // Approach 1: Direct insert with timeout
+      try {
+        console.log('🔄 Attempting direct save...');
+        const saveOperation = supabase
+          .from('captures')
+          .insert(captureData)
+          .select();
+
+        saveResult = await Promise.race([
+          saveOperation,
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Save operation timeout')), 15000)
+          )
+        ]) as any;
+
+        if (saveResult.error) {
+          throw saveResult.error;
+        }
+
+        console.log('✅ Direct save successful:', saveResult.data);
+      } catch (directSaveError) {
+        console.warn('⚠️ Direct save failed:', directSaveError);
+        saveError = directSaveError;
+
+        // Approach 2: Retry with different configuration
+        try {
+          console.log('🔄 Attempting save with retry configuration...');
+          
+          // Create a new supabase client instance for this operation
+          const { createClient } = await import('@supabase/supabase-js');
+          const retryClient = createClient(
+            import.meta.env.VITE_SUPABASE_URL,
+            import.meta.env.VITE_SUPABASE_ANON_KEY,
+            {
+              auth: {
+                persistSession: false, // Don't persist for this retry
+                autoRefreshToken: false
+              },
+              global: {
+                headers: {
+                  'x-retry-attempt': 'true'
+                }
+              }
+            }
+          );
+
+          // Set the session manually
+          await retryClient.auth.setSession({
+            access_token: session.access_token,
+            refresh_token: session.refresh_token
+          });
+
+          const retryResult = await Promise.race([
+            retryClient.from('captures').insert(captureData).select(),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Retry save timeout')), 20000)
+            )
+          ]) as any;
+
+          if (retryResult.error) {
+            throw retryResult.error;
+          }
+
+          saveResult = retryResult;
+          console.log('✅ Retry save successful:', saveResult.data);
+        } catch (retrySaveError) {
+          console.error('❌ Retry save also failed:', retrySaveError);
+          
+          // Approach 3: Store locally and sync later
+          try {
+            console.log('🔄 Storing locally for later sync...');
+            const localData = {
+              ...captureData,
+              id: `local_${Date.now()}`,
+              created_at: new Date().toISOString(),
+              sync_status: 'pending'
+            };
+
+            localStorage.setItem(`pending_capture_${localData.id}`, JSON.stringify(localData));
+            
+            setSuccess(true);
+            setError('Saved locally. Will sync when connection improves.');
+            
+            setTimeout(() => {
+              navigate('/dashboard');
+            }, 3000);
+            return;
+          } catch (localSaveError) {
+            console.error('❌ Local save also failed:', localSaveError);
+            throw saveError; // Throw the original error
+          }
+        }
       }
 
-      console.log('✅ Capture saved successfully:', data);
-      setSuccess(true);
-      
-      // Redirect to dashboard after a short delay
-      setTimeout(() => {
-        navigate('/dashboard');
-      }, 2000);
+      if (saveResult?.data) {
+        console.log('✅ Capture saved successfully:', saveResult.data);
+        setSuccess(true);
+        
+        // Redirect to dashboard after a short delay
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 2000);
+      } else {
+        throw new Error('Save operation completed but no data returned');
+      }
 
     } catch (error: any) {
       console.error('❌ Save error details:', {
