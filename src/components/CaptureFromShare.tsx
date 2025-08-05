@@ -133,7 +133,7 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     }
   };
 
-  const handleSave = async () => {
+  const handleSaveInternal = async (retryCount = 0) => {
     if (!content.trim()) {
       setError('Please enter some content to save');
       return;
@@ -143,12 +143,41 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     setError(null);
 
     try {
-      console.log('🔄 Starting save process...');
+      console.log(`🔄 Starting save process... (attempt ${retryCount + 1})`);
       console.log('User:', user?.id);
       console.log('User Profile:', userProfile);
 
-      // Check if user is still authenticated
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      // Test network connectivity first
+      console.log('🌐 Testing network connectivity...');
+      try {
+        const connectivityTest = await fetch('https://www.google.com/favicon.ico', {
+          method: 'HEAD',
+          mode: 'no-cors',
+          cache: 'no-cache'
+        });
+        console.log('✅ Network connectivity confirmed');
+      } catch (netError) {
+        console.warn('⚠️ Network connectivity test failed:', netError);
+        throw new Error('No internet connection. Please check your network and try again.');
+      }
+
+      // Check if user is still authenticated with retry logic
+      let session;
+      let sessionError;
+      
+      for (let i = 0; i < 3; i++) {
+        try {
+          const result = await supabase.auth.getSession();
+          session = result.data.session;
+          sessionError = result.error;
+          break;
+        } catch (authError) {
+          console.warn(`Auth check attempt ${i + 1} failed:`, authError);
+          if (i === 2) throw authError;
+          await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+        }
+      }
+
       if (sessionError) {
         console.error('Session error:', sessionError);
         throw new Error('Authentication session expired. Please log in again.');
@@ -225,6 +254,24 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
         cause: error.cause
       });
 
+      // Check if this is a network error and we should retry
+      const isNetworkError = error.message?.includes('Failed to fetch') ||
+                            error.message?.includes('NetworkError') ||
+                            error.message?.includes('ERR_NETWORK') ||
+                            error.message?.includes('timeout') ||
+                            error.name === 'TypeError' && error.message?.includes('fetch');
+
+      if (isNetworkError && retryCount < 2) {
+        console.log(`🔄 Network error detected, retrying... (attempt ${retryCount + 2})`);
+        setError(`Network error. Retrying... (${retryCount + 2}/3)`);
+        
+        // Wait before retry
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Retry the save operation
+        return handleSaveInternal(retryCount + 1);
+      }
+
       // Test Supabase connectivity
       console.log('🔍 Testing Supabase connectivity...');
       try {
@@ -264,7 +311,11 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
       } else if (error.message?.includes('JWT') || error.message?.includes('session') || error.message?.includes('token')) {
         errorMessage = 'Authentication error. Please refresh the page and log in again.';
       } else if (error.message?.includes('Failed to fetch') || (error.name === 'TypeError' && error.message?.includes('fetch'))) {
-        errorMessage = 'Network connection failed. Please check your internet connection and try again.';
+        if (retryCount >= 2) {
+          errorMessage = 'Network connection failed after 3 attempts. Please check your internet connection and try again.';
+        } else {
+          errorMessage = 'Network connection failed. Please check your internet connection and try again.';
+        }
       } else if (error.message?.includes('NetworkError') || error.message?.includes('ERR_NETWORK')) {
         errorMessage = 'Network error occurred. Please check your connection and try again.';
       } else if (error.message?.includes('CORS')) {
@@ -287,6 +338,11 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // Wrapper function for button click handler
+  const handleSave = () => {
+    handleSaveInternal(0);
   };
 
   if (!user) {

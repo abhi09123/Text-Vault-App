@@ -1,4 +1,4 @@
-const CACHE_NAME = 'text-vault-v5';
+const CACHE_NAME = 'text-vault-v6';
 const urlsToCache = [
   '/',
   '/manifest.json'
@@ -44,13 +44,17 @@ self.addEventListener('fetch', (event) => {
       return;
     }
     
-    // Skip API requests - let them go directly to the network
+    // Skip ALL API requests - let them go directly to the network
     if (event.request.url.includes('supabase.co') ||
         event.request.url.includes('/rest/v1/') ||
         event.request.url.includes('/auth/v1/') ||
-        event.request.url.includes('/functions/v1/')) {
-      console.log('🔄 Bypassing cache for API request:', event.request.url);
-      return; // Let the request go through normally
+        event.request.url.includes('/functions/v1/') ||
+        event.request.url.includes('/api/') ||
+        event.request.url.includes('api.') ||
+        event.request.url.includes('.supabase.') ||
+        event.request.url.includes('gophivshczfltpnnuzto.supabase.co')) {
+      console.log('🔄 Completely bypassing service worker for API request:', event.request.url);
+      return; // Let the request go through normally without any service worker intervention
     }
     
     // Only handle GET requests for static resources
