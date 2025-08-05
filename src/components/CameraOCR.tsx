@@ -87,15 +87,25 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
       setProgress(100);
 
       const extractedText = data.text?.trim();
+      console.log('OCR Success - Text length:', extractedText?.length || 0);
+      console.log('OCR Success - Text preview:', extractedText?.substring(0, 100) || 'No text');
+      
       if (extractedText) {
+        console.log('Calling onTextExtracted with text');
         onTextExtracted(extractedText);
         onClose();
       } else {
+        console.log('No text extracted from image');
         setError('No text found in image. Try a clearer photo.');
       }
     } catch (err: any) {
+      console.error('OCR Error Details:', {
+        message: err.message,
+        error: err,
+        data: err.data || 'No data',
+        status: err.status || 'No status'
+      });
       setError(err.message || 'Failed to extract text. Please try again.');
-      console.error('OCR Error:', err);
     } finally {
       // Clear file input to release memory
       if (fileInputRef.current) {
