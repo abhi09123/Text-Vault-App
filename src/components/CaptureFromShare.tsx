@@ -44,31 +44,77 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
 
   const loadUserProfile = async () => {
     try {
+      console.log('🔄 Loading user profile for:', user?.id);
+      
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', user?.id)
         .single();
 
-      if (error) throw error;
-      setUserProfile(data);
+      if (error) {
+        console.error('Profile load error:', error);
+        
+        // If profile doesn't exist, create a default one
+        if (error.code === 'PGRST116' || error.message?.includes('No rows')) {
+          console.log('📝 Creating default profile...');
+          const { data: newProfile, error: createError } = await supabase
+            .from('profiles')
+            .insert({
+              id: user?.id,
+              plan: 'free',
+              messages_count: 0,
+              daily_messages_count: 0,
+              last_message_date: new Date().toISOString().split('T')[0],
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+          if (createError) {
+            console.error('Failed to create profile:', createError);
+            // Set a default profile to prevent blocking
+            setUserProfile({ plan: 'free', daily_messages_count: 0 });
+          } else {
+            console.log('✅ Profile created:', newProfile);
+            setUserProfile(newProfile);
+          }
+        } else {
+          // Set a default profile to prevent blocking
+          setUserProfile({ plan: 'free', daily_messages_count: 0 });
+        }
+      } else {
+        console.log('✅ Profile loaded:', data);
+        setUserProfile(data);
+      }
     } catch (error) {
       console.error('Error loading user profile:', error);
+      // Set a default profile to prevent blocking the save process
+      setUserProfile({ plan: 'free', daily_messages_count: 0 });
     }
   };
 
   const loadFolders = async () => {
     try {
+      console.log('🔄 Loading folders for user:', user?.id);
+      
       const { data, error } = await supabase
         .from('folders')
         .select('*')
         .eq('user_id', user?.id)
         .order('name');
 
-      if (error) throw error;
-      setFolders(data || []);
+      if (error) {
+        console.error('Folders load error:', error);
+        setFolders([]);
+      } else {
+        console.log('✅ Folders loaded:', data?.length || 0);
+        setFolders(data || []);
+      }
     } catch (error) {
       console.error('Error loading folders:', error);
+      setFolders([]);
     }
   };
 
@@ -97,6 +143,24 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     setError(null);
 
     try {
+      console.log('🔄 Starting save process...');
+      console.log('User:', user?.id);
+      console.log('User Profile:', userProfile);
+
+      // Check if user is still authenticated
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) {
+        console.error('Session error:', sessionError);
+        throw new Error('Authentication session expired. Please log in again.');
+      }
+
+      if (!session) {
+        console.error('No active session found');
+        throw new Error('No active session. Please log in again.');
+      }
+
+      console.log('✅ Session valid, user authenticated');
+
       // Check plan limits for free users
       if (userProfile?.plan === 'free') {
         const today = new Date().toISOString().split('T')[0];
@@ -108,8 +172,8 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
         }
 
         // Check source URL restriction for free users
-        if (sharedData?.url && 
-            !sharedData.url.includes('chatgpt.com') && 
+        if (sharedData?.url &&
+            !sharedData.url.includes('chatgpt.com') &&
             !sharedData.url.includes('chat.openai.com')) {
           setError('Free plan can only save from ChatGPT. Upgrade to Pro to save from any website.');
           return;
@@ -121,19 +185,28 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
       // Remove tags for free users (backend will enforce this too)
       const finalTags = userProfile?.plan === 'pro' ? tagsArray : [];
 
-      const { error: saveError } = await supabase
+      const captureData = {
+        title: title.trim() || 'Untitled Capture',
+        content: content.trim(),
+        source_url: sharedData?.url || null,
+        folder_id: folderId,
+        tags: finalTags,
+        user_id: user?.id
+      };
+
+      console.log('📝 Saving capture data:', captureData);
+
+      const { data, error: saveError } = await supabase
         .from('captures')
-        .insert({
-          title: title.trim() || 'Untitled Capture',
-          content: content.trim(),
-          source_url: sharedData?.url || null,
-          folder_id: folderId,
-          tags: finalTags,
-          user_id: user?.id
-        });
+        .insert(captureData)
+        .select();
 
-      if (saveError) throw saveError;
+      if (saveError) {
+        console.error('❌ Supabase save error:', saveError);
+        throw saveError;
+      }
 
+      console.log('✅ Capture saved successfully:', data);
       setSuccess(true);
       
       // Redirect to dashboard after a short delay
@@ -142,7 +215,30 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
       }, 2000);
 
     } catch (error: any) {
-      setError(error.message || 'Failed to save capture');
+      console.error('❌ Save error details:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+        stack: error.stack
+      });
+
+      // Provide more specific error messages
+      let errorMessage = 'Failed to save capture';
+      
+      if (error.message?.includes('fetch')) {
+        errorMessage = 'Network error: Unable to connect to server. Please check your internet connection and try again.';
+      } else if (error.message?.includes('JWT') || error.message?.includes('session')) {
+        errorMessage = 'Authentication expired. Please refresh the page and log in again.';
+      } else if (error.code === 'PGRST301') {
+        errorMessage = 'Database error: Row level security policy violation. Please contact support.';
+      } else if (error.code === 'PGRST116') {
+        errorMessage = 'Database error: The captures table was not found. Please contact support.';
+      } else if (error.message) {
+        errorMessage = `Error: ${error.message}`;
+      }
+
+      setError(errorMessage);
     } finally {
       setIsSaving(false);
     }
