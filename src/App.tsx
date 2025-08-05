@@ -17,6 +17,7 @@ import { PublicCapturePage } from './pages/PublicCapturePage'
 import { SupportPage } from './pages/SupportPage'
 import { PaymentSuccess } from './pages/PaymentSuccess'
 import { TestWebShare } from './pages/TestWebShare'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
@@ -163,10 +164,11 @@ function App() {
   }
 
   return (
-    <Router>
-      <InstallPrompt />
-      <PWADebug />
-      <Routes>
+    <ErrorBoundary>
+      <Router>
+        <InstallPrompt />
+        <PWADebug />
+        <Routes>
         {/* Landing Page - redirect to dashboard if authenticated */}
         <Route
           path="/"
@@ -227,7 +229,8 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
-  )
+  </ErrorBoundary>
+)
 }
 
 export default App

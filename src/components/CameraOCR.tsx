@@ -17,43 +17,22 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
   if (!isOpen) return null;
 
   const compressImage = async (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      
-      img.onload = () => {
-        // Calculate new dimensions (max 1200px width/height)
-        const maxSize = 1200;
-        let { width, height } = img;
-        
-        if (width > height) {
-          if (width > maxSize) {
-            height = (height * maxSize) / width;
-            width = maxSize;
-          }
-        } else {
-          if (height > maxSize) {
-            width = (width * maxSize) / height;
-            height = maxSize;
-          }
-        }
-        
-        canvas.width = width;
-        canvas.height = height;
-        
-        // Draw and compress
-        ctx?.drawImage(img, 0, 0, width, height);
-        
-        // Convert to base64 with compression
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        const base64 = compressedDataUrl.split(',')[1];
-        resolve(base64);
-      };
-      
-      img.onerror = reject;
-      img.src = URL.createObjectURL(file);
-    });
+    try {
+      // Simple file reader approach for mobile compatibility
+      const reader = new FileReader();
+      return new Promise((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          const base64 = result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    } catch (error) {
+      console.error('Compression error:', error);
+      throw error;
+    }
   };
 
   const processImage = async (file: File) => {
