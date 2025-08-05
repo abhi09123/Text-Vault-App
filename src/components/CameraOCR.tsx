@@ -41,7 +41,7 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">Extract Text from Image</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Upload Image for OCR</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 rounded">
             <X className="w-5 h-5" />
           </button>
@@ -54,13 +54,16 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
           </div>
         ) : (
           <div className="text-center py-8">
-            <Camera className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-600 mb-6">
+              Upload an image from your gallery to extract text
+            </p>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white rounded-lg"
             >
               <Upload className="w-4 h-4" />
-              Choose Image
+              Upload from Gallery
             </button>
             {error && (
               <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -74,7 +77,6 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
           ref={fileInputRef}
           type="file"
           accept="image/*"
-          capture="environment"
           onChange={handleFileSelect}
           className="hidden"
         />
