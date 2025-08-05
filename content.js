@@ -305,15 +305,20 @@
 
     async loadFabPosition() {
       try {
+        // Check if chrome.storage is available
+        if (!chrome?.storage?.local) {
+          console.warn('Chrome storage not available, using default FAB position');
+          this.setDefaultFabPosition();
+          return;
+        }
+
         const result = await chrome.storage.local.get(['fabTop', 'fabLeft']);
         
         if (result.fabTop !== undefined && result.fabLeft !== undefined) {
           this.fabTop = result.fabTop;
           this.fabLeft = result.fabLeft;
         } else {
-          // Default position (bottom-right)
-          this.fabTop = window.innerHeight - 76; // 56px button + 20px margin
-          this.fabLeft = window.innerWidth - 76;
+          this.setDefaultFabPosition();
         }
         
         // Apply position to existing FAB if it exists
@@ -322,11 +327,15 @@
           this.applyFabPosition(fab);
         }
       } catch (error) {
-        console.error('Error loading FAB position:', error);
-        // Fallback to default position
-        this.fabTop = window.innerHeight - 76;
-        this.fabLeft = window.innerWidth - 76;
+        console.warn('Chrome storage access failed, using default FAB position:', error.message);
+        this.setDefaultFabPosition();
       }
+    }
+
+    setDefaultFabPosition() {
+      // Default position (bottom-right)
+      this.fabTop = window.innerHeight - 76; // 56px button + 20px margin
+      this.fabLeft = window.innerWidth - 76;
     }
 
     applyFabPosition(fab) {
@@ -343,12 +352,30 @@
 
     async saveFabPosition() {
       try {
+        // Check if chrome.storage is available
+        if (!chrome?.storage?.local) {
+          console.warn('Chrome storage not available, FAB position will not be saved');
+          return;
+        }
+
+        // Validate position values
+        if (typeof this.fabTop !== 'number' || typeof this.fabLeft !== 'number') {
+          console.warn('Invalid FAB position values, skipping save');
+          return;
+        }
+
         await chrome.storage.local.set({
           fabTop: this.fabTop,
           fabLeft: this.fabLeft
         });
+        
+        console.debug('FAB position saved successfully:', { top: this.fabTop, left: this.fabLeft });
       } catch (error) {
-        console.error('Error saving FAB position:', error);
+        // Use warn instead of error to reduce console noise
+        console.warn('Unable to save FAB position (extension storage unavailable):', error.message);
+        
+        // Don't throw the error - just log it and continue
+        // The extension should still work without position saving
       }
     }
 
