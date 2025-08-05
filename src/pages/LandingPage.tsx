@@ -1,7 +1,7 @@
 import React from 'react'
 import { useState, useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift } from 'lucide-react'
+import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift, Share2, Upload, Folder, Search, ExternalLink, Download, Smartphone } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 import { User } from '@supabase/supabase-js'
 
@@ -281,30 +281,90 @@ export function LandingPage({ user }: LandingPageProps) {
               Stop losing valuable information. Text Vault helps you keep everything in one place.
             </p>
             
-            {/* Key Features List */}
-            <div className="max-w-3xl mx-auto">
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-                <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-gray-700"><strong>Universal Text Capture</strong>: Works on any website including ChatGPT, Twitter, GitHub</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-gray-700"><strong>Smart Organization</strong>: Folders, tags, and powerful search capabilities</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-gray-700"><strong>OCR Technology</strong>: Extract text from images (mobile camera + desktop upload)</span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-gray-700"><strong>Secure Storage</strong>: Personal cloud database with encryption</span>
-                </li>
-                <li className="flex items-start gap-3 md:col-span-2 justify-center">
-                  <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-gray-700"><strong>Cross-Platform</strong>: Chrome extension + PWA web app</span>
-                </li>
-              </ul>
+            {/* Comprehensive Features Grid */}
+            <div className="max-w-6xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                    <Globe className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Universal Text Capture</h4>
+                  <p className="text-sm text-gray-600 mb-3">Works on any website including ChatGPT, Twitter, GitHub, research papers, and documentation.</p>
+                  <p className="text-xs text-blue-600 font-medium">✓ Solves: Losing valuable ChatGPT responses and web content</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                    <Share2 className="w-6 h-6 text-green-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Mobile Share Target</h4>
+                  <p className="text-sm text-gray-600 mb-3">Select any text on mobile → Share → Text Vault. Instantly save to your dashboard.</p>
+                  <p className="text-xs text-green-600 font-medium">✓ Solves: Tedious copy-paste workflow on mobile devices</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                    <Upload className="w-6 h-6 text-purple-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">OCR Text Extraction</h4>
+                  <p className="text-sm text-gray-600 mb-3">Upload images from gallery (mobile) or drag & drop (desktop) to extract text from screenshots and documents.</p>
+                  <p className="text-xs text-purple-600 font-medium">✓ Solves: Manual retyping of text from images and PDFs</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                    <Folder className="w-6 h-6 text-orange-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Smart Organization</h4>
+                  <p className="text-sm text-gray-600 mb-3">2-level folders, custom tags, and powerful search to organize thousands of captures effortlessly.</p>
+                  <p className="text-xs text-orange-600 font-medium">✓ Solves: Information chaos and inability to find saved content</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
+                    <Search className="w-6 h-6 text-indigo-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Advanced Search & Filters</h4>
+                  <p className="text-sm text-gray-600 mb-3">Full-text search, tag filtering, date ranges, and folder-specific searches to find anything instantly.</p>
+                  <p className="text-xs text-indigo-600 font-medium">✓ Solves: Spending hours searching through scattered notes</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4">
+                    <ExternalLink className="w-6 h-6 text-red-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Public Sharing</h4>
+                  <p className="text-sm text-gray-600 mb-3">Generate secure public links to share your captures with colleagues, students, or team members.</p>
+                  <p className="text-xs text-red-600 font-medium">✓ Solves: Difficulty sharing research findings and insights</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center mb-4">
+                    <Download className="w-6 h-6 text-teal-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Export & Backup</h4>
+                  <p className="text-sm text-gray-600 mb-3">Export your captures as PDF, plain text, or JSON. Never lose your valuable research and notes.</p>
+                  <p className="text-xs text-teal-600 font-medium">✓ Solves: Vendor lock-in and data portability concerns</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mb-4">
+                    <Smartphone className="w-6 h-6 text-yellow-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">PWA Mobile App</h4>
+                  <p className="text-sm text-gray-600 mb-3">Install as a native app on your phone. Works offline, fast loading, and appears in your app drawer.</p>
+                  <p className="text-xs text-yellow-600 font-medium">✓ Solves: Need for separate mobile app development</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                  <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
+                    <Shield className="w-6 h-6 text-gray-600" />
+                  </div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Secure & Private</h4>
+                  <p className="text-sm text-gray-600 mb-3">End-to-end encryption, row-level security, and personal cloud database. Your data stays yours.</p>
+                  <p className="text-xs text-gray-600 font-medium">✓ Solves: Privacy concerns with note-taking apps</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -466,6 +526,10 @@ export function LandingPage({ user }: LandingPageProps) {
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
                   <span>Share via public links</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-400" />
+                  <span>Mobile share target (select text → share to app)</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <Check className="w-5 h-5 text-green-400" />
