@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Camera, X, Upload, Loader } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 interface CameraOCRProps {
   isOpen: boolean;
@@ -19,10 +20,40 @@ export function CameraOCR({ isOpen, onClose, onTextExtracted }: CameraOCRProps) 
     setError(null);
 
     try {
-      // Just return test text for now
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      onTextExtracted('Test OCR result from mobile');
-      onClose();
+      // Convert file to base64
+      const reader = new FileReader();
+      const base64Promise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          const base64 = result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+      });
+
+      reader.readAsDataURL(file);
+      const imageBase64 = await base64Promise;
+
+      // Call Google Vision OCR via Supabase Edge Function
+      const { data, error: ocrError } = await supabase.functions.invoke('google-vision-ocr', {
+        body: { imageBase64 }
+      });
+
+      if (ocrError) {
+        throw new Error(ocrError.message || 'OCR processing failed');
+      }
+
+      if (!data.success) {
+        throw new Error(data.error || 'OCR processing failed');
+      }
+
+      const extractedText = data.text?.trim();
+      if (extractedText) {
+        onTextExtracted(extractedText);
+        onClose();
+      } else {
+        setError('No text found in image. Try a clearer photo.');
+      }
     } catch (err: any) {
       setError('Failed to extract text. Please try again.');
     } finally {
