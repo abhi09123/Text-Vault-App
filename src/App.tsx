@@ -34,7 +34,7 @@ function ProtectedRoute({ user, children, sessionExpiredMessage, onClearSessionM
 }
 
 // Auth Route Component (for login/signup)
-function AuthRoute({ user, sessionExpiredMessage, onClearSessionMessage }: { 
+function AuthRoute({ user, sessionExpiredMessage, onClearSessionMessage }: {
   user: User | null
   sessionExpiredMessage: string
   onClearSessionMessage: () => void
@@ -43,12 +43,34 @@ function AuthRoute({ user, sessionExpiredMessage, onClearSessionMessage }: {
   
   const handleAuthSuccess = () => {
     onClearSessionMessage()
-    navigate('/dashboard')
+    
+    // Check for returnTo parameter
+    const urlParams = new URLSearchParams(window.location.search)
+    const returnTo = urlParams.get('returnTo')
+    const isShared = urlParams.get('shared') === 'true'
+    
+    if (returnTo === 'capture' && isShared) {
+      navigate('/capture?shared=true')
+    } else if (returnTo) {
+      navigate(`/${returnTo}`)
+    } else {
+      navigate('/dashboard')
+    }
   }
   
   if (user) {
-    // If already logged in, redirect to dashboard
-    return <Navigate to="/dashboard" replace />
+    // If already logged in, check for returnTo parameter
+    const urlParams = new URLSearchParams(window.location.search)
+    const returnTo = urlParams.get('returnTo')
+    const isShared = urlParams.get('shared') === 'true'
+    
+    if (returnTo === 'capture' && isShared) {
+      return <Navigate to="/capture?shared=true" replace />
+    } else if (returnTo) {
+      return <Navigate to={`/${returnTo}`} replace />
+    } else {
+      return <Navigate to="/dashboard" replace />
+    }
   }
   
   return <AuthForm onAuthSuccess={handleAuthSuccess} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={onClearSessionMessage} />
@@ -60,16 +82,38 @@ function App() {
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState('')
 
   useEffect(() => {
+    // Check for shared content redirect
+    const urlParams = new URLSearchParams(window.location.search)
+    const isShared = urlParams.get('shared') === 'true'
+    const redirectTo = urlParams.get('redirect')
+    
+    if (isShared && redirectTo === 'capture') {
+      // Clear the URL parameters and redirect to capture page
+      window.history.replaceState({}, document.title, window.location.pathname)
+      // We'll handle the redirect after auth check
+    }
+
     // Check if user is already logged in
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
         setUser(session?.user ?? null)
         setLoading(false)
+        
+        // Handle shared content redirect after auth check
+        if (isShared && redirectTo === 'capture') {
+          if (session?.user) {
+            // User is logged in, redirect to capture page
+            window.location.href = '/capture?shared=true'
+          } else {
+            // User not logged in, redirect to auth with return URL
+            window.location.href = '/auth?returnTo=capture&shared=true'
+          }
+        }
       })
       .catch((error) => {
         // Handle invalid refresh token errors
-        if (error.message && (error.message.includes('Invalid Refresh Token') || 
-                              error.message.includes('JWT') || 
+        if (error.message && (error.message.includes('Invalid Refresh Token') ||
+                              error.message.includes('JWT') ||
                               error.message.includes('expired') ||
                               error.message.includes('invalid'))) {
           // Clear the invalid session from local storage
@@ -81,6 +125,11 @@ function App() {
         }
         setUser(null)
         setLoading(false)
+        
+        // Handle shared content redirect for unauthenticated users
+        if (isShared && redirectTo === 'capture') {
+          window.location.href = '/auth?returnTo=capture&shared=true'
+        }
       })
 
     // Listen for auth changes

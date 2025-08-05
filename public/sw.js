@@ -1,4 +1,4 @@
-const CACHE_NAME = 'text-vault-v2';
+const CACHE_NAME = 'text-vault-v3';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -73,19 +73,23 @@ async function handleSharedContent(request) {
     
     console.log('💾 Data stored in cache with key:', dataKey);
     
-    // Get the base URL from the request
+    // For React SPA, we need to redirect to the root and let React handle routing
+    // The React app will detect the shared=true parameter and route accordingly
     const baseUrl = new URL(request.url).origin;
-    const captureUrl = new URL('/capture', baseUrl);
+    const captureUrl = new URL('/', baseUrl);
     captureUrl.searchParams.set('shared', 'true');
+    captureUrl.searchParams.set('redirect', 'capture');
     
     console.log('🔀 Redirecting to:', captureUrl.toString());
     
     return Response.redirect(captureUrl.toString(), 302);
   } catch (error) {
     console.error('❌ Error handling shared content:', error);
-    // Fallback to regular capture page
+    // Fallback to root page
     const baseUrl = new URL(request.url).origin;
-    const fallbackUrl = new URL('/capture', baseUrl);
+    const fallbackUrl = new URL('/', baseUrl);
+    fallbackUrl.searchParams.set('shared', 'true');
+    fallbackUrl.searchParams.set('redirect', 'capture');
     return Response.redirect(fallbackUrl.toString(), 302);
   }
 }
