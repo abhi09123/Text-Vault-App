@@ -11,23 +11,64 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64 } = await req.json()
+    console.log('Azure OCR function called')
+    console.log('Request method:', req.method)
+    console.log('Request headers:', Object.fromEntries(req.headers.entries()))
+    
+    const requestBody = await req.json()
+    console.log('Request body keys:', Object.keys(requestBody))
+    
+    const { imageBase64 } = requestBody
     
     const apiKey = Deno.env.get('AZURE_VISION_API_KEY')
     const endpoint = Deno.env.get('AZURE_VISION_ENDPOINT')
     
+    console.log('API Key exists:', !!apiKey)
+    console.log('Endpoint exists:', !!endpoint)
+    console.log('Image data exists:', !!imageBase64)
+    console.log('Image data length:', imageBase64?.length || 0)
+    console.log('Image data starts with:', imageBase64?.substring(0, 50) || 'N/A')
+    
     if (!apiKey || !endpoint) {
+      console.error('Missing credentials - API Key:', !!apiKey, 'Endpoint:', !!endpoint)
       throw new Error('Azure Vision API credentials not configured')
     }
 
     if (!imageBase64) {
+      console.error('No image data provided in request')
       throw new Error('No image data provided')
+    }
+    
+    // Handle data URL format (mobile might send data:image/jpeg;base64,xxx)
+    let cleanBase64 = imageBase64
+    if (imageBase64.includes(',')) {
+      cleanBase64 = imageBase64.split(',')[1]
+      console.log('Cleaned data URL, new length:', cleanBase64.length)
+    }
+    
+    // Validate base64
+    try {
+      atob(cleanBase64)
+    } catch (e) {
+      console.error('Invalid base64 data:', e.message)
+      throw new Error('Invalid image data format')
     }
 
     // Convert base64 to binary
-    const imageBuffer = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0))
+    let imageBuffer = Uint8Array.from(atob(cleanBase64), c => c.charCodeAt(0))
+    
+    console.log('Original image size:', imageBuffer.length, 'bytes')
+    
+    // Check if image is too large (Azure limit is 4MB)
+    const maxSize = 4 * 1024 * 1024 // 4MB
+    if (imageBuffer.length > maxSize) {
+      console.error('Image too large:', imageBuffer.length, 'bytes. Max allowed:', maxSize)
+      throw new Error(`Image too large (${Math.round(imageBuffer.length / 1024 / 1024)}MB). Please use an image smaller than 4MB or compress it before uploading.`)
+    }
 
     console.log('Starting Azure OCR request...')
+    console.log('Endpoint URL:', `${endpoint}/vision/v3.2/read/analyze`)
+    console.log('Final image buffer size:', imageBuffer.length)
 
     // Step 1: Submit image for OCR processing
     const response = await fetch(`${endpoint}/vision/v3.2/read/analyze`, {
