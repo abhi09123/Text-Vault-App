@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Share2, TestTube, ExternalLink } from 'lucide-react';
 import { isWebShareTargetSupported, isWebShareSupported } from '../lib/webShareUtils';
+import { WebShareDebug } from '../components/WebShareDebug';
 
 export function TestWebShare() {
   const [testData, setTestData] = useState({
@@ -65,31 +66,9 @@ export function TestWebShare() {
             </h1>
           </div>
 
-          {/* Feature Support Status */}
-          <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-            <h3 className="font-medium text-gray-900 mb-2">Browser Support</h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span>Web Share Target API:</span>
-                <span className={`px-2 py-1 rounded text-xs ${
-                  isWebShareTargetSupported() 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-red-100 text-red-800'
-                }`}>
-                  {isWebShareTargetSupported() ? 'Supported' : 'Not Supported'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Web Share API:</span>
-                <span className={`px-2 py-1 rounded text-xs ${
-                  isWebShareSupported() 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-red-100 text-red-800'
-                }`}>
-                  {isWebShareSupported() ? 'Supported' : 'Not Supported'}
-                </span>
-              </div>
-            </div>
+          {/* Debug Information */}
+          <div className="mb-6">
+            <WebShareDebug />
           </div>
 
           {/* Test Data Form */}

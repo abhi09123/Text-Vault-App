@@ -2,7 +2,8 @@
   "name": "Text Vault - Universal Text Capture",
   "short_name": "Text Vault",
   "description": "Capture and organize text from any website",
-  "start_url": "/dashboard",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#667eea",
@@ -39,7 +40,7 @@
     }
   ],
   "share_target": {
-    "action": "/capture",
+    "action": "./capture",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {

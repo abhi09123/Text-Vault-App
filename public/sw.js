@@ -1,4 +1,4 @@
-const CACHE_NAME = 'text-vault-v1';
+const CACHE_NAME = 'text-vault-v2';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -24,7 +24,7 @@ self.addEventListener('install', (event) => {
 // Fetch event
 self.addEventListener('fetch', (event) => {
   // Handle Web Share Target API POST requests
-  if (event.request.url.includes('/capture') && event.request.method === 'POST') {
+  if ((event.request.url.includes('/capture') || event.request.url.includes('./capture')) && event.request.method === 'POST') {
     event.respondWith(handleSharedContent(event.request));
     return;
   }
@@ -48,6 +48,8 @@ self.addEventListener('fetch', (event) => {
 
 // Handle shared content from Web Share Target API
 async function handleSharedContent(request) {
+  console.log('🔄 Web Share Target triggered:', request.url, request.method);
+  
   try {
     const formData = await request.formData();
     const sharedData = {
@@ -56,6 +58,8 @@ async function handleSharedContent(request) {
       url: formData.get('url') || '',
       timestamp: new Date().toISOString()
     };
+    
+    console.log('📝 Shared data received:', sharedData);
     
     // Store shared data in cache for retrieval by the app
     const cache = await caches.open('shared-data-v1');
@@ -67,15 +71,22 @@ async function handleSharedContent(request) {
     // Store the key for the app to find the latest shared data
     await cache.put('/shared-data-key', new Response(dataKey));
     
-    // Redirect to capture page with a query parameter to indicate shared content
-    const captureUrl = new URL('/capture', request.url);
+    console.log('💾 Data stored in cache with key:', dataKey);
+    
+    // Get the base URL from the request
+    const baseUrl = new URL(request.url).origin;
+    const captureUrl = new URL('/capture', baseUrl);
     captureUrl.searchParams.set('shared', 'true');
+    
+    console.log('🔀 Redirecting to:', captureUrl.toString());
     
     return Response.redirect(captureUrl.toString(), 302);
   } catch (error) {
-    console.error('Error handling shared content:', error);
+    console.error('❌ Error handling shared content:', error);
     // Fallback to regular capture page
-    return Response.redirect('/capture', 302);
+    const baseUrl = new URL(request.url).origin;
+    const fallbackUrl = new URL('/capture', baseUrl);
+    return Response.redirect(fallbackUrl.toString(), 302);
   }
 }
 
