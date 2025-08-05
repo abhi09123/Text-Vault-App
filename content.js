@@ -546,10 +546,19 @@
     setupEventListeners() {
       // Listen for text selection
       document.addEventListener('mouseup', () => {
-        const selection = window.getSelection();
-        if (selection.toString().trim().length > 0) {
-          // Capture both plain text and HTML formatting
-          this.selectedText = this.getFormattedSelection(selection);
+        try {
+          const selection = window.getSelection();
+          if (selection && selection.toString().trim().length > 0) {
+            // Capture both plain text and HTML formatting
+            this.selectedText = this.getFormattedSelection(selection);
+          }
+        } catch (error) {
+          console.warn('Error processing text selection:', error);
+          // Fallback to simple text selection
+          const selection = window.getSelection();
+          if (selection) {
+            this.selectedText = selection.toString().trim();
+          }
         }
       });
 
@@ -738,104 +747,187 @@
     }
 
     getFormattedSelection(selection) {
-      if (selection.rangeCount === 0) {
-        return selection.toString().trim();
-      }
+      try {
+        if (!selection || selection.rangeCount === 0) {
+          return selection ? selection.toString().trim() : '';
+        }
 
-      const range = selection.getRangeAt(0);
-      const container = document.createElement('div');
-      container.appendChild(range.cloneContents());
-      
-      // Get plain text first
-      const plainText = (container.textContent || container.innerText || '').trim();
-      
-      // Get HTML content
-      let htmlContent = container.innerHTML;
-      
-      // If no HTML tags or just whitespace, return plain text
-      if (!htmlContent || htmlContent.trim() === plainText) {
-        return plainText;
+        const range = selection.getRangeAt(0);
+        if (!range) {
+          return selection.toString().trim();
+        }
+
+        const container = document.createElement('div');
+        const clonedContents = range.cloneContents();
+        
+        if (!clonedContents) {
+          return selection.toString().trim();
+        }
+        
+        container.appendChild(clonedContents);
+        
+        // Get plain text first
+        const plainText = (container.textContent || container.innerText || '').trim();
+        
+        // If no plain text, return empty string
+        if (!plainText) {
+          return '';
+        }
+        
+        // Get HTML content
+        let htmlContent = container.innerHTML;
+        
+        // If no HTML tags or just whitespace, return plain text
+        if (!htmlContent || htmlContent.trim() === plainText) {
+          return plainText;
+        }
+        
+        // Clean up the HTML - remove unnecessary attributes but keep formatting
+        try {
+          htmlContent = this.cleanHtml(htmlContent);
+        } catch (cleanError) {
+          console.warn('Error cleaning HTML, using plain text:', cleanError);
+          return plainText;
+        }
+        
+        // Check if cleaned HTML is meaningful (has actual formatting)
+        const hasFormatting = /<(strong|b|em|i|u|h[1-6]|p|br|ul|ol|li|blockquote|code|pre)\b[^>]*>/i.test(htmlContent);
+        
+        // Return HTML only if it has meaningful formatting
+        return hasFormatting ? htmlContent : plainText;
+      } catch (error) {
+        console.warn('Error in getFormattedSelection, falling back to plain text:', error);
+        // Fallback to simple text selection
+        try {
+          return selection ? selection.toString().trim() : '';
+        } catch (fallbackError) {
+          console.error('Complete failure in text selection:', fallbackError);
+          return '';
+        }
       }
-      
-      // Clean up the HTML - remove unnecessary attributes but keep formatting
-      htmlContent = this.cleanHtml(htmlContent);
-      
-      // Check if cleaned HTML is meaningful (has actual formatting)
-      const hasFormatting = /<(strong|b|em|i|u|h[1-6]|p|br|ul|ol|li|blockquote|code|pre)\b[^>]*>/i.test(htmlContent);
-      
-      // Return HTML only if it has meaningful formatting
-      return hasFormatting ? htmlContent : plainText;
     }
 
     cleanHtml(html) {
-      // Create a temporary div to clean the HTML
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = html;
-      
-      // Remove script and style tags
-      const scripts = tempDiv.querySelectorAll('script, style');
-      scripts.forEach(el => el.remove());
-      
-      // Remove empty or meaningless tags
-      const emptyTags = tempDiv.querySelectorAll('span:empty, div:empty, p:empty');
-      emptyTags.forEach(el => el.remove());
-      
-      // Convert meaningless spans and divs to their content
-      const meaninglessSpans = tempDiv.querySelectorAll('span:not([style]):not([class])');
-      meaninglessSpans.forEach(span => {
-        if (span.children.length === 0) {
-          span.outerHTML = span.innerHTML;
+      try {
+        if (!html || typeof html !== 'string') {
+          return '';
         }
-      });
-      
-      // Remove dangerous attributes but keep formatting ones
-      const allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre'];
-      const allowedAttributes = ['style'];
-      
-      const walker = document.createTreeWalker(
-        tempDiv,
-        NodeFilter.SHOW_ELEMENT,
-        null,
-        false
-      );
-      
-      const elementsToClean = [];
-      let node;
-      
-      while (node = walker.nextNode()) {
-        elementsToClean.push(node);
+
+        // Create a temporary div to clean the HTML
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        
+        // Remove script and style tags
+        try {
+          const scripts = tempDiv.querySelectorAll('script, style');
+          scripts.forEach(el => {
+            try {
+              el.remove();
+            } catch (removeError) {
+              // Ignore individual removal errors
+            }
+          });
+        } catch (scriptError) {
+          console.warn('Error removing scripts/styles:', scriptError);
+        }
+        
+        // Remove empty or meaningless tags
+        try {
+          const emptyTags = tempDiv.querySelectorAll('span:empty, div:empty, p:empty');
+          emptyTags.forEach(el => {
+            try {
+              el.remove();
+            } catch (removeError) {
+              // Ignore individual removal errors
+            }
+          });
+        } catch (emptyError) {
+          console.warn('Error removing empty tags:', emptyError);
+        }
+        
+        // Convert meaningless spans and divs to their content
+        try {
+          const meaninglessSpans = tempDiv.querySelectorAll('span:not([style]):not([class])');
+          meaninglessSpans.forEach(span => {
+            try {
+              if (span.children.length === 0) {
+                span.outerHTML = span.innerHTML;
+              }
+            } catch (spanError) {
+              // Ignore individual span errors
+            }
+          });
+        } catch (spanError) {
+          console.warn('Error processing spans:', spanError);
+        }
+        
+        // Remove dangerous attributes but keep formatting ones
+        const allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre'];
+        const allowedAttributes = ['style'];
+        
+        try {
+          const walker = document.createTreeWalker(
+            tempDiv,
+            NodeFilter.SHOW_ELEMENT,
+            null,
+            false
+          );
+          
+          const elementsToClean = [];
+          let node;
+          
+          while (node = walker.nextNode()) {
+            elementsToClean.push(node);
+          }
+          
+          elementsToClean.forEach(element => {
+            try {
+              const tagName = element.tagName.toLowerCase();
+              
+              // Remove non-allowed tags (unwrap content)
+              if (!allowedTags.includes(tagName)) {
+                // Replace element with its content
+                const parent = element.parentNode;
+                if (parent) {
+                  while (element.firstChild) {
+                    parent.insertBefore(element.firstChild, element);
+                  }
+                  parent.removeChild(element);
+                }
+                return;
+              }
+              
+              // Clean attributes
+              const attributes = Array.from(element.attributes);
+              attributes.forEach(attr => {
+                try {
+                  if (!allowedAttributes.includes(attr.name.toLowerCase())) {
+                    element.removeAttribute(attr.name);
+                  }
+                } catch (attrError) {
+                  // Ignore individual attribute errors
+                }
+              });
+            } catch (elementError) {
+              console.warn('Error processing element:', elementError);
+            }
+          });
+        } catch (walkerError) {
+          console.warn('Error with tree walker:', walkerError);
+        }
+        
+        // Clean up extra whitespace and normalize
+        let cleaned = tempDiv.innerHTML;
+        cleaned = cleaned.replace(/\s+/g, ' '); // Normalize whitespace
+        cleaned = cleaned.replace(/<p>\s*<\/p>/g, ''); // Remove empty paragraphs
+        cleaned = cleaned.replace(/<br>\s*<br>/g, '<br>'); // Remove double line breaks
+        
+        return cleaned.trim();
+      } catch (error) {
+        console.warn('Error in cleanHtml, returning original text:', error);
+        // Return the original HTML if cleaning fails
+        return html || '';
       }
-      
-      elementsToClean.forEach(element => {
-        const tagName = element.tagName.toLowerCase();
-        
-        // Remove non-allowed tags (unwrap content)
-        if (!allowedTags.includes(tagName)) {
-          // Replace element with its content
-          const parent = element.parentNode;
-          while (element.firstChild) {
-            parent.insertBefore(element.firstChild, element);
-          }
-          parent.removeChild(element);
-          return;
-        }
-        
-        // Clean attributes
-        const attributes = Array.from(element.attributes);
-        attributes.forEach(attr => {
-          if (!allowedAttributes.includes(attr.name.toLowerCase())) {
-            element.removeAttribute(attr.name);
-          }
-        });
-      });
-      
-      // Clean up extra whitespace and normalize
-      let cleaned = tempDiv.innerHTML;
-      cleaned = cleaned.replace(/\s+/g, ' '); // Normalize whitespace
-      cleaned = cleaned.replace(/<p>\s*<\/p>/g, ''); // Remove empty paragraphs
-      cleaned = cleaned.replace(/<br>\s*<br>/g, '<br>'); // Remove double line breaks
-      
-      return cleaned.trim();
     }
   }
 
