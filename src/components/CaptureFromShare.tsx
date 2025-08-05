@@ -220,22 +220,67 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
         code: error.code,
         details: error.details,
         hint: error.hint,
-        stack: error.stack
+        stack: error.stack,
+        name: error.name,
+        cause: error.cause
       });
+
+      // Test Supabase connectivity
+      console.log('🔍 Testing Supabase connectivity...');
+      try {
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+        const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+        
+        console.log('🔧 Supabase URL:', supabaseUrl ? 'Set' : 'Missing');
+        console.log('🔧 Supabase Key:', supabaseKey ? 'Set' : 'Missing');
+        
+        if (supabaseUrl) {
+          const connectivityTest = await fetch(`${supabaseUrl}/rest/v1/`, {
+            method: 'HEAD',
+            headers: {
+              'apikey': supabaseKey || ''
+            }
+          });
+          console.log('🌐 Supabase connectivity test:', connectivityTest.status, connectivityTest.statusText);
+        }
+      } catch (connectError) {
+        console.error('❌ Supabase connectivity test failed:', connectError);
+      }
 
       // Provide more specific error messages
       let errorMessage = 'Failed to save capture';
       
-      if (error.message?.includes('fetch')) {
-        errorMessage = 'Network error: Unable to connect to server. Please check your internet connection and try again.';
-      } else if (error.message?.includes('JWT') || error.message?.includes('session')) {
-        errorMessage = 'Authentication expired. Please refresh the page and log in again.';
-      } else if (error.code === 'PGRST301') {
-        errorMessage = 'Database error: Row level security policy violation. Please contact support.';
+      // Check for specific Supabase errors first
+      if (error.code === 'PGRST301') {
+        errorMessage = 'Permission denied: You do not have permission to save captures. Please contact support.';
       } else if (error.code === 'PGRST116') {
         errorMessage = 'Database error: The captures table was not found. Please contact support.';
+      } else if (error.code === 'PGRST103') {
+        errorMessage = 'Database error: Invalid request format. Please try again.';
+      } else if (error.code === 'PGRST204') {
+        errorMessage = 'Database error: No matching records found.';
+      } else if (error.message?.includes('JWT expired') || error.message?.includes('invalid JWT')) {
+        errorMessage = 'Your session has expired. Please refresh the page and log in again.';
+      } else if (error.message?.includes('JWT') || error.message?.includes('session') || error.message?.includes('token')) {
+        errorMessage = 'Authentication error. Please refresh the page and log in again.';
+      } else if (error.message?.includes('Failed to fetch') || (error.name === 'TypeError' && error.message?.includes('fetch'))) {
+        errorMessage = 'Network connection failed. Please check your internet connection and try again.';
+      } else if (error.message?.includes('NetworkError') || error.message?.includes('ERR_NETWORK')) {
+        errorMessage = 'Network error occurred. Please check your connection and try again.';
+      } else if (error.message?.includes('CORS')) {
+        errorMessage = 'Cross-origin request blocked. This might be a browser security issue.';
+      } else if (error.message?.includes('timeout')) {
+        errorMessage = 'Request timed out. Please check your connection and try again.';
+      } else if (error.code && error.code.startsWith('PGRST')) {
+        errorMessage = `Database error (${error.code}): ${error.message || 'Unknown database error'}`;
       } else if (error.message) {
-        errorMessage = `Error: ${error.message}`;
+        // Don't automatically assume it's a network error
+        errorMessage = `Save failed: ${error.message}`;
+      }
+
+      // Add debug information in development
+      if (import.meta.env.DEV) {
+        errorMessage += `\n\nDebug Info:\nCode: ${error.code || 'N/A'}\nName: ${error.name || 'N/A'}\nMessage: ${error.message || 'N/A'}`;
       }
 
       setError(errorMessage);
