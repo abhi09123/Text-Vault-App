@@ -386,6 +386,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
   const handleCreateCapture = async (newCaptureData: Partial<Capture>) => {
     try {
+      console.log('Creating capture with data:', newCaptureData)
+      
       const { data, error } = await supabase
         .from('captures')
         .insert({
@@ -398,6 +400,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         .select()
         .single()
 
+      console.log('Supabase response:', { data, error })
       if (error) throw error
 
       // Add the new capture to the local state
@@ -423,8 +426,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       }
 
     } catch (error) {
-      console.error('Error creating capture:', error)
-      alert('Failed to create capture. Please try again.')
+      console.error('Error creating capture:', {
+        error,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      })
+      alert(`Failed to create capture: ${error.message || 'Unknown error'}. Please try again.`)
       throw error
     }
   }
