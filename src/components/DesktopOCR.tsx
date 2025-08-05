@@ -64,7 +64,7 @@ export function DesktopOCR({ isOpen, onClose, onTextExtracted }: DesktopOCRProps
       // Simulate progress for better UX
       setProgress(25);
 
-      // Call Azure OCR via Supabase Edge Function
+      // Call Azure OCR via Supabase Edge Function (better accuracy for desktop)
       const { data, error: ocrError } = await supabase.functions.invoke('azure-ocr', {
         body: { imageBase64 }
       });
