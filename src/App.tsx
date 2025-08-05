@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'r
 import { supabase } from './lib/supabase'
 import { AuthForm } from './components/AuthForm'
 import { Dashboard } from './components/Dashboard'
+import { CaptureFromShare } from './components/CaptureFromShare'
 import { InstallPrompt } from './components/InstallPrompt'
 import { PWADebug } from './components/PWADebug'
 import { LandingPage } from './pages/LandingPage'
@@ -15,6 +16,7 @@ import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
 import { PublicCapturePage } from './pages/PublicCapturePage'
 import { SupportPage } from './pages/SupportPage'
 import { PaymentSuccess } from './pages/PaymentSuccess'
+import { TestWebShare } from './pages/TestWebShare'
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
@@ -126,13 +128,23 @@ function App() {
         <Route path="/logout-and-redirect" element={<LogoutAndRedirect />} />
         
         {/* Protected Dashboard Route */}
-        <Route 
-          path="/dashboard" 
+        <Route
+          path="/dashboard"
           element={
             <ProtectedRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage}>
               <Dashboard user={user!} onSignOut={handleSignOut} />
             </ProtectedRoute>
-          } 
+          }
+        />
+        
+        {/* Protected Capture Route - for Web Share Target API */}
+        <Route
+          path="/capture"
+          element={
+            <ProtectedRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage}>
+              <CaptureFromShare user={user!} />
+            </ProtectedRoute>
+          }
         />
         
         {/* Pricing Page */}
@@ -143,6 +155,9 @@ function App() {
         
         {/* Support Page */}
         <Route path="/support" element={<SupportPage />} />
+        
+        {/* Test Web Share (Development only) */}
+        <Route path="/test-web-share" element={<TestWebShare />} />
         
         {/* Policy Pages */}
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />

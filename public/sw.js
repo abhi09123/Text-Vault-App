@@ -23,7 +23,13 @@ self.addEventListener('install', (event) => {
 
 // Fetch event
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
+  // Handle Web Share Target API POST requests
+  if (event.request.url.includes('/capture') && event.request.method === 'POST') {
+    event.respondWith(handleSharedContent(event.request));
+    return;
+  }
+  
+  // Only handle GET requests for caching
   if (event.request.method !== 'GET') return;
   
   event.respondWith(
@@ -39,6 +45,39 @@ self.addEventListener('fetch', (event) => {
       })
   );
 });
+
+// Handle shared content from Web Share Target API
+async function handleSharedContent(request) {
+  try {
+    const formData = await request.formData();
+    const sharedData = {
+      title: formData.get('title') || '',
+      text: formData.get('text') || '',
+      url: formData.get('url') || '',
+      timestamp: new Date().toISOString()
+    };
+    
+    // Store shared data in cache for retrieval by the app
+    const cache = await caches.open('shared-data-v1');
+    const dataKey = '/shared-data-' + Date.now();
+    await cache.put(dataKey, new Response(JSON.stringify(sharedData), {
+      headers: { 'Content-Type': 'application/json' }
+    }));
+    
+    // Store the key for the app to find the latest shared data
+    await cache.put('/shared-data-key', new Response(dataKey));
+    
+    // Redirect to capture page with a query parameter to indicate shared content
+    const captureUrl = new URL('/capture', request.url);
+    captureUrl.searchParams.set('shared', 'true');
+    
+    return Response.redirect(captureUrl.toString(), 302);
+  } catch (error) {
+    console.error('Error handling shared content:', error);
+    // Fallback to regular capture page
+    return Response.redirect('/capture', 302);
+  }
+}
 
 // Activate event
 self.addEventListener('activate', (event) => {
