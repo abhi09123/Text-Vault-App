@@ -167,8 +167,16 @@ function App() {
       <InstallPrompt />
       <PWADebug />
       <Routes>
-        {/* Landing Page */}
-        <Route path="/" element={<LandingPage user={user} />} />
+        {/* Landing Page - redirect to dashboard if authenticated */}
+        <Route
+          path="/"
+          element={
+            user ? <Navigate to="/dashboard" replace /> : <LandingPage user={user} />
+          }
+        />
+        
+        {/* Landing Page (explicit route for when users want to see it) */}
+        <Route path="/home" element={<LandingPage user={user} />} />
         
         {/* Authentication Route */}
         <Route path="/auth" element={<AuthRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage} />} />

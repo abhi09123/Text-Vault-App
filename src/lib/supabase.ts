@@ -8,4 +8,17 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables. Please check your .env file.')
 }
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    // Enable persistent sessions
+    persistSession: true,
+    // Store session in localStorage (default)
+    storage: window.localStorage,
+    // Auto refresh tokens
+    autoRefreshToken: true,
+    // Detect session in URL (for OAuth flows)
+    detectSessionInUrl: true,
+    // Flow type for better PWA support
+    flowType: 'pkce'
+  }
+})
