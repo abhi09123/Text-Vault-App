@@ -5,6 +5,7 @@ import { Capture, Folder } from '../types/database'
 import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalLink, Share2 } from 'lucide-react'
 import { ShareModal } from './ShareModal'
 import { supabase } from '../lib/supabase'
+import { renderMarkdown } from '../lib/markdown'
 
 interface CaptureDetailModalProps {
   isOpen: boolean
@@ -316,7 +317,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   style={{ height: '400px' }}
                 />
               ) : (
-                <div ref={captureContentRef} className="text-lg text-gray-800 whitespace-pre-wrap leading-relaxed min-h-[200px] p-4 border border-gray-200 rounded-lg bg-gray-50" dangerouslySetInnerHTML={{ __html: capture?.content || 'No content' }} />
+                <div ref={captureContentRef} className="text-lg text-gray-800 leading-relaxed min-h-[200px] p-4 border border-gray-200 rounded-lg bg-gray-50 prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(capture?.content || 'No content') }} />
               )}
             </div>
 
