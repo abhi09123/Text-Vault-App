@@ -350,7 +350,7 @@ class PopupController {
       const response = await chrome.runtime.sendMessage({ action: 'getCaptures' });
       
       if (response.success) {
-        const captures = response.captures;
+        const captures = response.captures.slice(0, 5); // Show only last 5 captures
         
         if (captures.length === 0) {
           empty.classList.remove('hidden');
