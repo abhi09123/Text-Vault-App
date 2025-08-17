@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { Capture } from '../types/database'
 import { FileText } from 'lucide-react'
+import { renderMarkdown } from '../lib/markdown'
 
 export function PublicCapturePage() {
   const { publicId } = useParams<{ publicId: string }>()
@@ -76,7 +77,7 @@ export function PublicCapturePage() {
         {capture && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">{capture.title}</h2>
-            <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">{capture.content}</p>
+            <div className="text-gray-800 leading-relaxed prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(capture.content) }} />
             <div className="mt-4 text-sm text-gray-600">
               <p><strong>Tags:</strong> {capture.tags?.join(', ') || 'None'}</p>
               <p><strong>Source:</strong> {capture.source_url || 'Unknown'}</p>
