@@ -1,15 +1,19 @@
-import React from 'react'
-import { X, User, Crown, Calendar, Clock } from 'lucide-react'
+import React, { useState } from 'react'
+import { X, User, Crown, Calendar, Clock, ArrowDown } from 'lucide-react'
 import { Profile } from '../types/database'
+import { supabase } from '../lib/supabase'
 
 interface PlanDetailsModalProps {
   isOpen: boolean
   onClose: () => void
   userEmail: string
   profile: Profile | null
+  onPlanChange?: () => void
 }
 
-export function PlanDetailsModal({ isOpen, onClose, userEmail, profile }: PlanDetailsModalProps) {
+export function PlanDetailsModal({ isOpen, onClose, userEmail, profile, onPlanChange }: PlanDetailsModalProps) {
+  const [isDowngrading, setIsDowngrading] = useState(false)
+  
   if (!isOpen || !profile) return null
 
   const formatDate = (dateString: string | null) => {
@@ -76,6 +80,39 @@ export function PlanDetailsModal({ isOpen, onClose, userEmail, profile }: PlanDe
       return 'Free trial (No billing)'
     }
     return profile.billing_cycle === 'yearly' ? 'Billed annually' : 'Billed monthly'
+  }
+
+  const handleDowngrade = async () => {
+    if (!confirm('Are you sure you want to downgrade to Free plan? You will lose access to Pro features immediately.')) {
+      return
+    }
+    
+    setIsDowngrading(true)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          plan: 'free',
+          payment_status: null,
+          sub_started_at: null,
+          sub_expires_at: null,
+          is_active: false,
+          billing_cycle: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', profile.id)
+      
+      if (error) throw error
+      
+      alert('Successfully downgraded to Free plan')
+      onPlanChange?.()
+      onClose()
+    } catch (error) {
+      console.error('Downgrade error:', error)
+      alert('Failed to downgrade plan. Please try again.')
+    } finally {
+      setIsDowngrading(false)
+    }
   }
 
   return (
@@ -216,7 +253,17 @@ export function PlanDetailsModal({ isOpen, onClose, userEmail, profile }: PlanDe
         </div>
 
         {/* Footer */}
-        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50">
+        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 space-y-3">
+          {profile.plan === 'pro' && (
+            <button
+              onClick={handleDowngrade}
+              disabled={isDowngrading}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium disabled:opacity-50"
+            >
+              <ArrowDown className="w-4 h-4" />
+              {isDowngrading ? 'Downgrading...' : 'Downgrade to Free'}
+            </button>
+          )}
           <button
             onClick={onClose}
             className="w-full px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium"

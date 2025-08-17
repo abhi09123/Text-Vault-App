@@ -1173,6 +1173,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           onClose={() => setShowPlanDetailsModal(false)}
           userEmail={user.email || ''}
           profile={profile}
+          onPlanChange={loadUserProfile}
         />
         
         {/* Camera OCR Modal */}
