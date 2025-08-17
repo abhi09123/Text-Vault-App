@@ -63,6 +63,28 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     fetchFolders()
     fetchCaptures()
     checkAndSyncPendingCaptures()
+    
+    // Set up real-time subscription for captures
+    const capturesSubscription = supabase
+      .channel('captures_changes')
+      .on('postgres_changes', 
+        { event: '*', schema: 'public', table: 'captures', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          console.log('Real-time capture change:', payload)
+          if (payload.eventType === 'INSERT') {
+            setCaptures(prev => [payload.new as Capture, ...prev])
+          } else if (payload.eventType === 'UPDATE') {
+            setCaptures(prev => prev.map(c => c.id === payload.new.id ? payload.new as Capture : c))
+          } else if (payload.eventType === 'DELETE') {
+            setCaptures(prev => prev.filter(c => c.id !== payload.old.id))
+          }
+        }
+      )
+      .subscribe()
+    
+    return () => {
+      supabase.removeChannel(capturesSubscription)
+    }
   }, [])
 
   const checkAndSyncPendingCaptures = async () => {
@@ -346,7 +368,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
       if (error) throw error
 
-      setCaptures(captures.filter(capture => capture.id !== id))
+      // Real-time subscription will handle removing the capture
       calculateFolderCounts()
     } catch (error) {
       console.error('Error deleting capture:', error)
@@ -369,13 +391,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
       if (error) throw error
 
-      // Update local state
-      setCaptures(captures.map(capture => 
-        capture.id === updatedCapture.id 
-          ? { ...capture, ...updatedCapture, updated_at: new Date().toISOString() }
-          : capture
-      ))
-
+      // Real-time subscription will handle updating the capture
       // Update selected capture if it's the one being edited
       if (selectedCapture?.id === updatedCapture.id) {
         setSelectedCapture({ ...selectedCapture, ...updatedCapture, updated_at: new Date().toISOString() })
@@ -443,8 +459,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       console.log('Supabase response:', { data, error })
       if (error) throw error
 
-      // Add the new capture to the local state
-      setCaptures([data, ...captures])
+      // Real-time subscription will handle adding the capture
+      // setCaptures([data, ...captures]) - removed to prevent duplicates
 
       // Update tags
       const tags = new Set<string>()
