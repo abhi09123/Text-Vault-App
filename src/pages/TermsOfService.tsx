@@ -119,7 +119,7 @@ export function TermsOfService() {
               <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
                 <p className="text-red-800 font-semibold mb-2">You may NOT use the Service to:</p>
                 <ul className="list-disc list-inside text-red-700 space-y-2">
-                  <li>Capture or store copyrighted content without permission</li>
+                  <li>Storing copyrighted content for commercial use without permission</li>
                   <li>Violate any applicable laws or regulations</li>
                   <li>Infringe on intellectual property rights</li>
                   <li>Store malicious code, viruses, or harmful content</li>
