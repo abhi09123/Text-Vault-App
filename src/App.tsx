@@ -15,6 +15,7 @@ import { CookiePolicy } from './pages/CookiePolicy'
 import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
 import { PublicCapturePage } from './pages/PublicCapturePage'
 import { SupportPage } from './pages/SupportPage'
+import { ContactUs } from './pages/ContactUs'
 import { PaymentSuccess } from './pages/PaymentSuccess'
 import { TestWebShare } from './pages/TestWebShare'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -215,6 +216,9 @@ function App() {
         
         {/* Support Page */}
         <Route path="/support" element={<SupportPage />} />
+        
+        {/* Contact Us Page */}
+        <Route path="/contact" element={<ContactUs />} />
         
         {/* Test Web Share (Development only) */}
         <Route path="/test-web-share" element={<TestWebShare />} />
