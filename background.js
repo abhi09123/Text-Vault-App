@@ -12,6 +12,22 @@ class BackgroundService {
     this.setupEventListeners();
   }
 
+  // Helper function to check if user has active Pro access
+  hasActiveProAccess(profile) {
+    if (!profile || profile.plan !== 'pro') return false
+    
+    // If payment_status is 'trial', check if trial has expired
+    if (profile.payment_status === 'trial') {
+      if (!profile.sub_expires_at) return false
+      const now = new Date()
+      const expiresAt = new Date(profile.sub_expires_at)
+      return now < expiresAt
+    }
+    
+    // For paid Pro users, check if subscription is active
+    return profile.is_active === true
+  }
+
   setupEventListeners() {
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       this.handleMessage(request, sender, sendResponse);
@@ -142,14 +158,29 @@ class BackgroundService {
 
   async login(credentials) {
     try {
+      // Input validation
+      if (!credentials || !credentials.email || !credentials.password) {
+        return { success: false, error: 'Email and password are required' };
+      }
+      
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(credentials.email) || credentials.email.length > 254) {
+        return { success: false, error: 'Invalid email format' };
+      }
+      
+      if (credentials.password.length < 6 || credentials.password.length > 128) {
+        return { success: false, error: 'Password must be 6-128 characters' };
+      }
+      
       const response = await fetch(`${this.supabaseUrl}/auth/v1/token?grant_type=password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'apikey': this.supabaseKey
+          'apikey': this.supabaseKey,
+          'X-CSRF-Token': crypto.randomUUID()
         },
         body: JSON.stringify({
-          email: credentials.email,
+          email: credentials.email.trim(),
           password: credentials.password
         })
       });
@@ -181,7 +212,8 @@ class BackgroundService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'apikey': this.supabaseKey
+          'apikey': this.supabaseKey,
+          'X-CSRF-Token': crypto.randomUUID()
         },
         body: JSON.stringify({
           email: credentials.email,
@@ -255,21 +287,24 @@ class BackgroundService {
       // Enforce Pro-only features on the backend
       let processedData = { ...data };
       
-      // Remove tags for free users (backend enforcement)
-      if (profile.plan !== 'pro') {
+      // Remove tags for non-active Pro users (backend enforcement)
+      if (!this.hasActiveProAccess(profile)) {
         processedData.tags = [];
       }
 
       // Check plan restrictions
-      if (profile.plan === 'free') {
+      if (!this.hasActiveProAccess(profile)) {
         // Check daily message limit (2 per day)
         const today = new Date().toISOString().split('T')[0];
         const dailyCount = profile.last_message_date === today ? profile.daily_messages_count : 0;
         
         if (dailyCount >= 2) {
+          const errorMsg = profile.plan === 'pro' && profile.payment_status === 'trial' 
+            ? 'Your Pro trial has expired. Daily limit reached (2 messages per day). Upgrade to Pro for unlimited messages or try again tomorrow.'
+            : 'Daily limit reached (2 messages per day). Upgrade to Pro for unlimited messages or try again tomorrow.';
           return { 
             success: false, 
-            error: 'Daily limit reached (2 messages per day). Upgrade to Pro for unlimited messages or try again tomorrow.',
+            error: errorMsg,
             planLimit: true
           };
         }
@@ -278,30 +313,37 @@ class BackgroundService {
         if (!processedData.sourceUrl || 
             (!processedData.sourceUrl.startsWith('https://chatgpt.com') && 
              !processedData.sourceUrl.startsWith('https://chat.openai.com'))) {
+          const errorMsg = profile.plan === 'pro' && profile.payment_status === 'trial' 
+            ? 'Your Pro trial has expired. Free plan can only save from ChatGPT. Upgrade to Pro to save from any website.'
+            : 'Free plan can only save from ChatGPT. Upgrade to Pro to save from any website.';
           return { 
             success: false, 
-            error: 'Free plan can only save from ChatGPT. Upgrade to Pro to save from any website.',
+            error: errorMsg,
             planLimit: true
           };
         }
       }
 
+      // Input validation and sanitization
+      const sanitizedData = {
+        title: (processedData.title || 'Untitled').slice(0, 200),
+        content: (processedData.content || '').slice(0, 50000),
+        source_url: processedData.sourceUrl,
+        folder_id: processedData.folderId || null,
+        tags: (processedData.tags || []).slice(0, 20).map(tag => tag.slice(0, 50)),
+        created_at: processedData.timestamp,
+        user_id: session.session.user.id
+      };
+      
       const response = await fetch(`${this.supabaseUrl}/rest/v1/captures`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'apikey': this.supabaseKey,
-          'Authorization': `Bearer ${session.session.access_token}`
+          'Authorization': `Bearer ${session.session.access_token}`,
+          'X-CSRF-Token': crypto.randomUUID()
         },
-        body: JSON.stringify({
-          title: processedData.title,
-          content: processedData.content,
-          source_url: processedData.sourceUrl,
-          folder_id: processedData.folderId || null,
-          tags: processedData.tags,
-          created_at: processedData.timestamp,
-          user_id: session.session.user.id
-        })
+        body: JSON.stringify(sanitizedData)
       });
 
       if (response.ok) {
@@ -385,7 +427,8 @@ class BackgroundService {
         method: 'DELETE',
         headers: {
           'apikey': this.supabaseKey,
-          'Authorization': `Bearer ${session.session.access_token}`
+          'Authorization': `Bearer ${session.session.access_token}`,
+          'X-CSRF-Token': crypto.randomUUID()
         }
       });
 
@@ -565,7 +608,8 @@ class BackgroundService {
         headers: {
           'Content-Type': 'application/json',
           'apikey': this.supabaseKey,
-          'Authorization': `Bearer ${session.session.access_token}`
+          'Authorization': `Bearer ${session.session.access_token}`,
+          'X-CSRF-Token': crypto.randomUUID()
         },
         body: JSON.stringify({
           plan: 'pro',

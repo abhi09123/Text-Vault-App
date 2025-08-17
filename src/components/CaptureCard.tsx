@@ -1,6 +1,7 @@
 import React from 'react'
 import { Capture } from '../types/database'
 import { ExternalLink, Tag, Calendar, Trash2 } from 'lucide-react'
+import { sanitizeHtml } from '../lib/validation'
 
 interface CaptureCardProps {
   capture: Capture
@@ -20,53 +21,7 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
     })
   }
 
-  const sanitizeHtml = (html: string) => {
-    // Check if content is actually HTML or just plain text
-    if (!html.includes('<') || !html.includes('>')) {
-      return html; // Return as plain text
-    }
-    
-    // Simple HTML sanitization - remove script tags and dangerous attributes
-    const tempDiv = document.createElement('div')
-    tempDiv.innerHTML = html
-    
-    // Remove script and style tags
-    const scripts = tempDiv.querySelectorAll('script, style')
-    scripts.forEach(el => el.remove())
-    
-    // Remove dangerous attributes
-    const walker = document.createTreeWalker(
-      tempDiv,
-      NodeFilter.SHOW_ELEMENT,
-      null,
-      false
-    )
-    
-    const elements = []
-    let node
-    while (node = walker.nextNode()) {
-      elements.push(node)
-    }
-    
-    elements.forEach(element => {
-      const attributes = Array.from(element.attributes)
-      attributes.forEach(attr => {
-        if (!['style', 'class'].includes(attr.name.toLowerCase())) {
-          element.removeAttribute(attr.name)
-        }
-      })
-    })
-    
-    const cleaned = tempDiv.innerHTML
-    
-    // If cleaned HTML is the same as plain text, return plain text
-    const plainText = tempDiv.textContent || tempDiv.innerText || ''
-    if (cleaned === plainText || !cleaned.match(/<(strong|b|em|i|u|h[1-6]|p|br|ul|ol|li|blockquote|code|pre)\b[^>]*>/i)) {
-      return plainText
-    }
-    
-    return cleaned
-  }
+  // Use imported sanitization function
 
   const handleDelete = () => {
     if (window.confirm('Are you sure you want to delete this capture?')) {
@@ -100,16 +55,9 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
         </div>
 
         <div className="mb-4">
-          {capture.content.includes('<') && capture.content.includes('>') ? (
-            <div 
-              className="text-gray-700 leading-relaxed line-clamp-4 prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(capture.content) }}
-            />
-          ) : (
-            <p className="text-gray-700 leading-relaxed line-clamp-4">
-              {capture.content}
-            </p>
-          )}
+          <p className="text-gray-700 leading-relaxed line-clamp-4">
+            {sanitizeHtml(capture.content)}
+          </p>
         </div>
 
         {capture.tags && capture.tags.length > 0 && (

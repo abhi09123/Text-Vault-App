@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { Mail, Lock, User, AlertCircle } from 'lucide-react'
 import { AppHeader } from './AppHeader'
+import { validateEmail, validatePassword, sanitizeString } from '../lib/validation'
 
 interface AuthFormProps {
   onAuthSuccess: () => void
@@ -25,13 +26,6 @@ export function AuthForm({ onAuthSuccess, sessionExpiredMessage, onClearSessionM
       onClearSessionMessage()
     }
   }, [isLogin, onClearSessionMessage])
-
-  // Clear session expired message when component mounts or form mode changes
-  useEffect(() => {
-    if (onClearSessionMessage) {
-      onClearSessionMessage()
-    }
-  }, [isLogin, onClearSessionMessage])
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -42,35 +36,33 @@ export function AuthForm({ onAuthSuccess, sessionExpiredMessage, onClearSessionM
     }
 
     try {
+      // Validate inputs
+      const cleanEmail = sanitizeString(email, 254)
+      const cleanPassword = sanitizeString(password, 128)
+      
+      if (!validateEmail(cleanEmail)) {
+        throw new Error('Please enter a valid email address')
+      }
+      
+      if (!validatePassword(cleanPassword)) {
+        throw new Error('Password must be 6-128 characters long')
+      }
+      
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
+          email: cleanEmail,
+          password: cleanPassword,
         })
         if (error) throw error
         setSuccess('Login successful! You are now logged into the web dashboard. Note: You\'ll need to log in separately for the Chrome extension.')
       } else {
         const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
+          email: cleanEmail,
+          password: cleanPassword,
         })
         if (error) throw error
         
-        // Send welcome email
-        try {
-          await supabase.functions.invoke('send-email', {
-            body: {
-              type: 'welcome',
-              email: email,
-              data: {
-                name: email.split('@')[0],
-                dashboardUrl: 'https://textvault.app/dashboard'
-              }
-            }
-          })
-        } catch (emailError) {
-          console.log('Welcome email failed:', emailError)
-        }
+        // Auth confirmation email handled by Supabase
         
         // Check if email confirmation is required
         if (!data.session) {
@@ -113,11 +105,19 @@ Once you click the confirmation link in the email, you'll be able to log in to b
     }
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+      const cleanResetEmail = sanitizeString(resetEmail, 254)
+      
+      if (!validateEmail(cleanResetEmail)) {
+        throw new Error('Please enter a valid email address')
+      }
+      
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanResetEmail, {
         redirectTo: `${window.location.origin}/auth?mode=reset-password`,
       })
       
       if (error) throw error
+      
+      // Password reset email handled by Supabase
       
       setSuccess(`Password reset email sent to ${resetEmail}! Please check your inbox and follow the instructions to reset your password.`)
       setResetEmail('')

@@ -41,29 +41,55 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Function to send welcome email when profile is created
-CREATE OR REPLACE FUNCTION send_welcome_email_profile()
+-- Function to schedule welcome email with 5-minute delay
+CREATE OR REPLACE FUNCTION schedule_welcome_email()
 RETURNS TRIGGER AS $$
 BEGIN
-  -- Call the email service (don't fail if email fails)
-  BEGIN
-    PERFORM net.http_post(
-      url := 'https://gophivshczfltpnnuzto.supabase.co/functions/v1/send-email',
-      headers := '{"Content-Type": "application/json", "Authorization": "Bearer ' || current_setting('app.service_role_key') || '"}',
-      body := json_build_object(
-        'type', 'welcome',
-        'email', NEW.email,
-        'data', json_build_object(
-          'name', COALESCE(NEW.name, split_part(NEW.email, '@', 1)),
-          'dashboardUrl', 'https://textvault.app/dashboard'
-        )
-      )::text
-    );
-  EXCEPTION WHEN OTHERS THEN
-    -- Log error but don't fail profile creation
-    RAISE WARNING 'Failed to send welcome email: %', SQLERRM;
-  END;
+  -- Schedule welcome email to be sent in 5 minutes
+  INSERT INTO cron.job (jobname, schedule, command)
+  VALUES (
+    'welcome_email_' || NEW.id,
+    'at ' || (NOW() + INTERVAL '5 minutes')::timestamp,
+    'SELECT send_delayed_welcome_email(''' || NEW.id || ''');'
+  );
+  
   RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Function to send delayed welcome email
+CREATE OR REPLACE FUNCTION send_delayed_welcome_email(user_id UUID)
+RETURNS void AS $$
+DECLARE
+  user_email text;
+  user_name text;
+BEGIN
+  -- Get user details
+  SELECT 
+    (SELECT email FROM auth.users WHERE id = user_id),
+    COALESCE(name, split_part((SELECT email FROM auth.users WHERE id = user_id), '@', 1))
+  INTO user_email, user_name
+  FROM profiles WHERE id = user_id;
+  
+  -- Send welcome email if user still exists
+  IF user_email IS NOT NULL THEN
+    BEGIN
+      PERFORM net.http_post(
+        url := 'https://gophivshczfltpnnuzto.supabase.co/functions/v1/send-email',
+        headers := '{"Content-Type": "application/json", "Authorization": "Bearer ' || current_setting('app.service_role_key') || '"}',
+        body := json_build_object(
+          'type', 'welcome',
+          'email', user_email,
+          'data', json_build_object(
+            'name', user_name,
+            'dashboardUrl', 'https://textvault.app/dashboard'
+          )
+        )::text
+      );
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'Failed to send delayed welcome email: %', SQLERRM;
+    END;
+  END IF;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -130,11 +156,11 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Add trial_warning_sent column to profiles table
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS trial_warning_sent boolean DEFAULT false;
 
--- Create trigger on profiles table instead (created after auth.users)
+-- Create trigger on profiles table to schedule welcome email
 DROP TRIGGER IF EXISTS on_profile_created ON profiles;
 CREATE TRIGGER on_profile_created
   AFTER INSERT ON profiles
-  FOR EACH ROW EXECUTE FUNCTION send_welcome_email_profile();
+  FOR EACH ROW EXECUTE FUNCTION schedule_welcome_email();
 
 DROP TRIGGER IF EXISTS on_profile_updated ON profiles;
 CREATE TRIGGER on_profile_updated

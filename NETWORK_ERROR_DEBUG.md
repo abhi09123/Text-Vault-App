@@ -57,10 +57,10 @@ console.log('VITE_SUPABASE_ANON_KEY:', import.meta.env.VITE_SUPABASE_ANON_KEY ? 
 ### **3. Manual Supabase Test**
 ```javascript
 // Test Supabase connection manually
-fetch('https://gophivshczfltpnnuzto.supabase.co/rest/v1/', {
+fetch('YOUR_SUPABASE_URL/rest/v1/', {
   method: 'HEAD',
   headers: {
-    'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvcGhpdnNoY3pmbHRwbm51enRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI1NjI1NjQsImV4cCI6MjA2ODEzODU2NH0.EsZO29gDSzmRw_kyqfHLGCnFXJd5p6R3cQP9rN0D_EQ'
+    'apikey': 'YOUR_SUPABASE_ANON_KEY'
   }
 }).then(r => console.log('Manual test:', r.status, r.statusText));
 ```
@@ -81,8 +81,8 @@ fetch('https://gophivshczfltpnnuzto.supabase.co/rest/v1/', {
 **Solution:**
 ```bash
 # Check .env file exists and contains:
-VITE_SUPABASE_URL=https://gophivshczfltpnnuzto.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key-here
 ```
 
 ### **2. CORS Issues**
@@ -159,7 +159,7 @@ supabase.auth.getSession().then(({ data }) => {
 }).then(result => console.log('Auth test:', result));
 
 // 4. Test service worker bypass
-fetch('https://gophivshczfltpnnuzto.supabase.co/rest/v1/captures', {
+fetch('YOUR_SUPABASE_URL/rest/v1/captures', {
   method: 'HEAD',
   headers: {
     'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY

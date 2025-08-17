@@ -12,6 +12,7 @@ import { DesktopOCR } from './DesktopOCR'
 import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
 import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff } from 'lucide-react'
 import { User as SupabaseUser } from '@supabase/supabase-js'
+import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
 
 interface DashboardProps {
   user: SupabaseUser
@@ -40,6 +41,22 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
   const navigate = useNavigate()
+
+  // Helper function to check if user has active Pro access
+  const hasActiveProAccess = (profile: Profile | null): boolean => {
+    if (!profile || profile.plan !== 'pro') return false
+    
+    // If payment_status is 'trial', check if trial has expired
+    if (profile.payment_status === 'trial') {
+      if (!profile.sub_expires_at) return false
+      const now = new Date()
+      const expiresAt = new Date(profile.sub_expires_at)
+      return now < expiresAt
+    }
+    
+    // For paid Pro users, check if subscription is active
+    return profile.is_active === true
+  }
 
   useEffect(() => {
     loadUserProfile()
@@ -230,9 +247,16 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
   const handleCreateFolder = async (name: string, parentId?: string | null) => {
     try {
+      const cleanName = sanitizeString(name, 100)
+      const cleanParentId = parentId ? sanitizeUUID(parentId) : null
+      
+      if (!validateFolderName(cleanName)) {
+        throw new Error('Folder name must be 1-100 characters and contain no special characters')
+      }
+      
       const { data, error } = await supabase
         .from('folders')
-        .insert({ name, user_id: user.id, parent_id: parentId })
+        .insert({ name: cleanName, user_id: user.id, parent_id: cleanParentId })
         .select()
         .single()
 
@@ -247,10 +271,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
   const handleUpdateFolder = async (id: string, name: string) => {
     try {
+      const cleanId = sanitizeUUID(id)
+      const cleanName = sanitizeString(name, 100)
+      
+      if (!cleanId || !validateFolderName(cleanName)) {
+        throw new Error('Invalid folder data')
+      }
+      
       const { error } = await supabase
         .from('folders')
-        .update({ name, updated_at: new Date().toISOString() })
-        .eq('id', id)
+        .update({ name: cleanName, updated_at: new Date().toISOString() })
+        .eq('id', cleanId)
 
       if (error) throw error
 
@@ -386,15 +417,24 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
   const handleCreateCapture = async (newCaptureData: Partial<Capture>) => {
     try {
-      console.log('Creating capture with data:', newCaptureData)
+      const cleanTitle = sanitizeString(newCaptureData.title || 'Untitled Capture', 200)
+      const cleanContent = sanitizeString(newCaptureData.content || '', 50000)
+      const cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
+      const cleanTags = (newCaptureData.tags || []).map(tag => sanitizeString(tag, 50)).slice(0, 20)
+      
+      if (!validateCaptureTitle(cleanTitle) || !validateCaptureContent(cleanContent)) {
+        throw new Error('Invalid capture data')
+      }
+      
+      console.log('Creating capture with data:', { title: cleanTitle, content: cleanContent.slice(0, 100) + '...' })
       
       const { data, error } = await supabase
         .from('captures')
         .insert({
-          title: newCaptureData.title || 'Untitled Capture',
-          content: newCaptureData.content || '',
-          folder_id: newCaptureData.folder_id || null,
-          tags: newCaptureData.tags || [],
+          title: cleanTitle,
+          content: cleanContent,
+          folder_id: cleanFolderId,
+          tags: cleanTags,
           user_id: user.id
         })
         .select()
@@ -441,8 +481,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const checkOCRLimit = (type: 'mobile' | 'desktop') => {
     if (!profile) return false
     
-    // Pro users have monthly limit of 300
-    if (profile.plan === 'pro' && profile.payment_status !== 'trial') {
+    // Active Pro users have monthly limit of 300
+    if (hasActiveProAccess(profile)) {
       const currentMonth = new Date().toISOString().slice(0, 7) // YYYY-MM format
       const monthlyOCRCount = profile.last_ocr_month === currentMonth ? (profile.monthly_ocr_count || 0) : 0
       return monthlyOCRCount < 300
@@ -450,16 +490,16 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     
     // Desktop OCR is Pro-only
     if (type === 'desktop') {
-      return false // Free/trial users cannot use desktop OCR
+      return false // Free/expired trial users cannot use desktop OCR
     }
     
-    // Free and trial users have total limit of 2 (mobile only)
+    // Free and expired trial users have total limit of 2 (mobile only)
     return (profile.ocr_count || 0) < 2
   }
 
   const handleOCRClick = (type: 'mobile' | 'desktop') => {
-    // Desktop OCR requires Pro plan
-    if (type === 'desktop' && profile?.plan !== 'pro') {
+    // Desktop OCR requires active Pro plan
+    if (type === 'desktop' && !hasActiveProAccess(profile)) {
       const result = confirm(
         'Desktop OCR is a Pro feature.\n\n' +
         'Upgrade to Pro for desktop OCR + 300 monthly extractions.\n\n' +
@@ -472,7 +512,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
     
     if (!checkOCRLimit(type)) {
-      if (profile?.plan === 'pro' && profile.payment_status !== 'trial') {
+      if (hasActiveProAccess(profile)) {
         const result = confirm(
           'Monthly OCR limit reached (300 per month).\n\n' +
           'Need more OCR extractions? Contact our support team.\n\n' +
@@ -496,7 +536,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     
     // Show warning when approaching limits
     if (profile) {
-      if (profile.plan === 'pro' && profile.payment_status !== 'trial') {
+      if (hasActiveProAccess(profile)) {
         const currentMonth = new Date().toISOString().slice(0, 7)
         const monthlyCount = profile.last_ocr_month === currentMonth ? (profile.monthly_ocr_count || 0) : 0
         if (monthlyCount >= 280) { // Warning at 280/300
@@ -554,12 +594,12 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   }
 
   const filteredCaptures = captures.filter(capture => {
-    // For free users, ignore search and tag filters
-    if (profile?.plan !== 'pro') {
+    // For free users and expired trials, ignore search and tag filters
+    if (!hasActiveProAccess(profile)) {
       return true
     }
     
-    // For pro users, apply all filters
+    // For active pro users, apply all filters
     const matchesSearch = !searchTerm || 
       capture.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
       capture.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -567,10 +607,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     return matchesSearch && matchesTag
   })
 
-  // Apply date filtering only for Pro users
+  // Apply date filtering only for active Pro users
   const dateFilteredCaptures = filteredCaptures.filter(capture => {
-    // For free users, ignore date filters
-    if (profile?.plan !== 'pro') {
+    // For free users and expired trials, ignore date filters
+    if (!hasActiveProAccess(profile)) {
       return true
     }
     
@@ -781,8 +821,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               </div>
             )}
 
-            {/* Upgrade Prompt for Free Users */}
-            {profile?.plan === 'free' && (
+            {/* Upgrade Prompt for Free Users and Expired Trials */}
+            {!hasActiveProAccess(profile) && (
               <UpgradePrompt
                 messagesCount={profile.messages_count}
                 profile={profile}
@@ -791,7 +831,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             )}
             
             {/* Action Buttons */}
-            {profile?.plan === 'pro' ? (
+            {hasActiveProAccess(profile) ? (
               <div className="mb-6 flex gap-2">
                 <button
                   onClick={() => setIsNewCaptureModalOpen(true)}
@@ -903,17 +943,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                     <input
                       type="text"
-                      placeholder={profile?.plan === 'pro' ? "Search captures..." : "Search available in Pro plan"}
+                      placeholder={hasActiveProAccess(profile) ? "Search captures..." : "Search available in Pro plan"}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      disabled={profile?.plan !== 'pro'}
+                      disabled={!hasActiveProAccess(profile)}
                       className={`w-full pl-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                        profile?.plan !== 'pro' 
+                        !hasActiveProAccess(profile) 
                           ? 'pr-16 bg-gray-50 text-gray-400 cursor-not-allowed' 
                           : 'pr-4'
                       }`}
                     />
-                    {profile?.plan !== 'pro' && (
+                    {!hasActiveProAccess(profile) && (
                       <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
                         Pro
                       </span>
@@ -927,19 +967,19 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     <select
                       value={selectedTag}
                       onChange={(e) => setSelectedTag(e.target.value)}
-                      disabled={profile?.plan !== 'pro'}
+                      disabled={!hasActiveProAccess(profile)}
                       className={`w-full pl-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 appearance-none ${
-                        profile?.plan !== 'pro' 
+                        !hasActiveProAccess(profile) 
                           ? 'pr-16 bg-gray-50 text-gray-400 cursor-not-allowed' 
                           : 'pr-4 bg-white'
                       }`}
                     >
-                      <option value="">{profile?.plan === 'pro' ? 'All Tags' : 'Tags (Pro only)'}</option>
-                      {profile?.plan === 'pro' && allTags.map(tag => (
+                      <option value="">{hasActiveProAccess(profile) ? 'All Tags' : 'Tags (Pro only)'}</option>
+                      {hasActiveProAccess(profile) && allTags.map(tag => (
                         <option key={tag} value={tag}>{tag}</option>
                       ))}
                     </select>
-                    {profile?.plan !== 'pro' && (
+                    {!hasActiveProAccess(profile) && (
                       <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
                         Pro
                       </span>
@@ -949,7 +989,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Start Date {profile?.plan !== 'pro' && '(Pro)'}
+                    Start Date {!hasActiveProAccess(profile) && '(Pro)'}
                   </label>
                   <div className="relative">
                     <input
@@ -960,14 +1000,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         // Refetch captures when date filter changes
                         setTimeout(fetchCaptures, 100)
                       }}
-                      disabled={profile?.plan !== 'pro'}
+                      disabled={!hasActiveProAccess(profile)}
                       className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                        profile?.plan !== 'pro' 
+                        !hasActiveProAccess(profile) 
                           ? 'bg-gray-50 text-gray-400 cursor-not-allowed pr-16' 
                           : ''
                       }`}
                     />
-                    {profile?.plan !== 'pro' && (
+                    {!hasActiveProAccess(profile) && (
                       <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
                         Pro
                       </span>
@@ -977,7 +1017,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    End Date {profile?.plan !== 'pro' && '(Pro)'}
+                    End Date {!hasActiveProAccess(profile) && '(Pro)'}
                   </label>
                   <div className="relative">
                     <input
@@ -988,14 +1028,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         // Refetch captures when date filter changes
                         setTimeout(fetchCaptures, 100)
                       }}
-                      disabled={profile?.plan !== 'pro'}
+                      disabled={!hasActiveProAccess(profile)}
                       className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                        profile?.plan !== 'pro' 
+                        !hasActiveProAccess(profile) 
                           ? 'bg-gray-50 text-gray-400 cursor-not-allowed pr-16' 
                           : ''
                       }`}
                     />
-                    {profile?.plan !== 'pro' && (
+                    {!hasActiveProAccess(profile) && (
                       <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
                         Pro
                       </span>
@@ -1004,7 +1044,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 </div>
               </div>
               
-              {profile?.plan === 'pro' && (startDate || endDate) && (
+              {hasActiveProAccess(profile) && (startDate || endDate) && (
                 <div className="mt-4 flex items-center justify-between">
                   <p className="text-sm text-gray-600">
                     Showing captures {startDate && `from ${new Date(startDate).toLocaleDateString()}`} 
@@ -1024,8 +1064,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 </div>
               )}
               
-              {/* Pro Feature Notice for Free Users */}
-              {profile?.plan !== 'pro' && (
+              {/* Pro Feature Notice for Free Users and Expired Trials */}
+              {!hasActiveProAccess(profile) && (
                 <div className="mt-6 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg">
                   <div className="flex items-center gap-3 mb-3">
                     <div className="w-8 h-8 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-full flex items-center justify-center">
@@ -1097,8 +1137,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           capture={selectedCapture}
           folders={folders}
           onSave={handleUpdateCapture}
-          userPlan={profile?.plan || 'free'}
-          canEdit={profile?.plan === 'pro' && profile?.payment_status !== 'trial'}
+          userPlan={hasActiveProAccess(profile) ? 'pro' : 'free'}
+          canEdit={hasActiveProAccess(profile)}
         />
         
         {/* New Capture Modal */}

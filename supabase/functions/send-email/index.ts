@@ -11,7 +11,7 @@ const FROM_EMAIL = 'meera@textvault.app'
 const FROM_NAME = 'Meera from Text Vault App'
 
 interface EmailRequest {
-  type: 'welcome' | 'trial_expiry' | 'upgrade_success' | 'password_reset' | 'usage_alert'
+  type: 'welcome' | 'trial_expiry' | 'upgrade_success' | 'password_reset' | 'auth_confirmation' | 'usage_alert'
   email: string
   data: Record<string, any>
 }
@@ -123,7 +123,193 @@ const emailTemplates = {
       </body>
       </html>
     `
+  },
+  
+  upgrade_success: {
+    subject: 'Welcome to Text Vault Pro! 🎉',
+    getHtml: (data: any) => `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Welcome to Pro</title>
+      </head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc;">
+        <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 0;">
+          <div style="max-width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 28px; font-weight: bold;">Welcome to Pro! 🎉</h1>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Your upgrade is complete</p>
+            </div>
+            
+            <div style="padding: 40px;">
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">Congratulations! You now have access to all Pro features:</p>
+              
+              <div style="background: #f0fdf4; border: 1px solid #10b981; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h3 style="color: #065f46; margin: 0 0 15px 0; font-size: 18px;">✨ Your Pro Features:</h3>
+                <ul style="color: #065f46; margin: 0; padding-left: 20px;">
+                  <li style="margin-bottom: 8px;">✅ Unlimited captures from any website</li>
+                  <li style="margin-bottom: 8px;">✅ 300 monthly OCR extractions</li>
+                  <li style="margin-bottom: 8px;">✅ Folders and tags organization</li>
+                  <li style="margin-bottom: 8px;">✅ Advanced search and filters</li>
+                  <li style="margin-bottom: 8px;">✅ Export capabilities</li>
+                  <li style="margin-bottom: 8px;">✅ Public sharing</li>
+                </ul>
+              </div>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${data.dashboardUrl || 'https://textvault.app/dashboard'}" 
+                   style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; display: inline-block; font-weight: 600; font-size: 16px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+                  Start Using Pro Features
+                </a>
+              </div>
+              
+              <p style="color: #6b7280; font-size: 14px; text-align: center; margin: 20px 0 0 0;">Plan: ${data.plan || 'Pro'} (${data.billingCycle || 'monthly'})</p>
+            </div>
+            
+            <div style="background: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="color: #6b7280; font-size: 12px; margin: 0;">
+                © 2025 Text Vault. All rights reserved.
+              </p>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  },
+  
+  password_reset: {
+    subject: 'Reset your Text Vault password',
+    getHtml: (data: any) => `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Reset Password</title>
+      </head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <div style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); padding: 30px; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">🔐 Reset Your Password</h1>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">We received a request to reset your password</p>
+            </div>
+            
+            <div style="padding: 30px;">
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                Hi ${data.name || 'there'},
+              </p>
+              
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                Click the button below to reset your Text Vault password. This link will expire in 1 hour for security.
+              </p>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${data.resetUrl}" 
+                   style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; display: inline-block; font-weight: 600; font-size: 16px;">
+                  Reset Password
+                </a>
+              </div>
+              
+              <div style="background: #fef3c7; border: 1px solid #fbbf24; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <p style="color: #92400e; margin: 0; font-size: 14px;">
+                  <strong>Security tip:</strong> If you didn't request this password reset, you can safely ignore this email. Your password will remain unchanged.
+                </p>
+              </div>
+              
+              <p style="color: #6b7280; font-size: 14px; margin: 20px 0 0 0;">
+                If the button doesn't work, copy and paste this link into your browser:<br>
+                <span style="word-break: break-all;">${data.resetUrl}</span>
+              </p>
+            </div>
+            
+            <div style="background: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="color: #6b7280; font-size: 12px; margin: 0;">
+                © 2025 Text Vault. All rights reserved.
+              </p>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  },
+  
+  auth_confirmation: {
+    subject: 'Confirm your Text Vault account',
+    getHtml: (data: any) => `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Confirm Your Account</title>
+      </head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">📧 Confirm Your Account</h1>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">One more step to get started</p>
+            </div>
+            
+            <div style="padding: 30px;">
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                Hi ${data.name || 'there'},
+              </p>
+              
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                Thanks for signing up for Text Vault! Click the button below to confirm your email address and activate your account.
+              </p>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${data.confirmUrl}" 
+                   style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; display: inline-block; font-weight: 600; font-size: 16px;">
+                  Confirm Email Address
+                </a>
+              </div>
+              
+              <div style="background: #f0f9ff; border: 1px solid #0ea5e9; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <p style="color: #0c4a6e; margin: 0; font-size: 14px;">
+                  <strong>What's next?</strong> After confirming, you'll get access to capture text from any website and organize it with our powerful tools.
+                </p>
+              </div>
+              
+              <p style="color: #6b7280; font-size: 14px; margin: 20px 0 0 0;">
+                If the button doesn't work, copy and paste this link into your browser:<br>
+                <span style="word-break: break-all;">${data.confirmUrl}</span>
+              </p>
+            </div>
+            
+            <div style="background: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="color: #6b7280; font-size: 12px; margin: 0;">
+                © 2025 Text Vault. All rights reserved.
+              </p>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
   }
+}
+
+const sanitizeInput = (input: string): string => {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .slice(0, 1000)
+}
+
+const validateEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email) && email.length <= 254
 }
 
 serve(async (req) => {
@@ -133,6 +319,19 @@ serve(async (req) => {
 
   try {
     const { type, email, data }: EmailRequest = await req.json()
+    
+    // Input validation
+    if (!validateEmail(email)) {
+      throw new Error('Invalid email address')
+    }
+    
+    // Sanitize data fields
+    const sanitizedData = {
+      ...data,
+      name: data.name ? sanitizeInput(data.name) : '',
+      plan: data.plan ? sanitizeInput(data.plan) : '',
+      billingCycle: data.billingCycle ? sanitizeInput(data.billingCycle) : ''
+    }
 
     if (!ZEPTOMAIL_TOKEN) {
       throw new Error('ZeptoMail API token not configured')
@@ -155,7 +354,7 @@ serve(async (req) => {
         }
       }],
       subject: template.subject,
-      htmlbody: template.getHtml(data)
+      htmlbody: template.getHtml(sanitizedData)
     }
 
     const response = await fetch(ZEPTOMAIL_API_URL, {

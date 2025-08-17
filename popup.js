@@ -11,6 +11,22 @@ class PopupController {
     this.checkAuthStatus();
   }
 
+  // Helper function to check if user has active Pro access
+  hasActiveProAccess(profile) {
+    if (!profile || profile.plan !== 'pro') return false
+    
+    // If payment_status is 'trial', check if trial has expired
+    if (profile.payment_status === 'trial') {
+      if (!profile.sub_expires_at) return false
+      const now = new Date()
+      const expiresAt = new Date(profile.sub_expires_at)
+      return now < expiresAt
+    }
+    
+    // For paid Pro users, check if subscription is active
+    return profile.is_active === true
+  }
+
   setupEventListeners() {
     // Authentication
     document.getElementById('login-btn').addEventListener('click', () => {
@@ -254,21 +270,30 @@ class PopupController {
 
     if (planBadge) {
       let planText = 'Free';
-      if (this.userProfile.plan === 'pro') {
+      let planClass = 'free';
+      
+      if (this.hasActiveProAccess(this.userProfile)) {
         if (this.userProfile.payment_status === 'trial') {
           const expiresAt = new Date(this.userProfile.sub_expires_at);
           const now = new Date();
           const daysLeft = Math.ceil((expiresAt - now) / (1000 * 60 * 60 * 24));
           planText = `Pro Trial (${daysLeft} days left)`;
+          planClass = 'pro';
         } else {
           planText = `Pro (${this.userProfile.billing_cycle || 'monthly'})`;
+          planClass = 'pro';
         }
+      } else if (this.userProfile.plan === 'pro' && this.userProfile.payment_status === 'trial') {
+        // Expired trial
+        planText = 'Free (Trial Expired)';
+        planClass = 'free';
       }
+      
       planBadge.textContent = planText;
-      planBadge.className = `plan-badge ${this.userProfile.plan}`;
+      planBadge.className = `plan-badge ${planClass}`;
     }
 
-    if (messageCount && this.userProfile.plan === 'free') {
+    if (messageCount && !this.hasActiveProAccess(this.userProfile)) {
       const today = new Date().toISOString().split('T')[0];
       const dailyCount = this.userProfile.last_message_date === today ? this.userProfile.daily_messages_count : 0;
       messageCount.textContent = `${dailyCount}/2 messages today`;
@@ -279,7 +304,7 @@ class PopupController {
 
     // Show/hide trial and upgrade buttons based on user status
     if (startTrialBtn && upgradeBtn && upgradeSection) {
-      if (this.userProfile.plan === 'free') {
+      if (!this.hasActiveProAccess(this.userProfile)) {
         upgradeSection.style.display = 'block';
         if (!this.userProfile.trial_used) {
           // Show trial button for eligible users
@@ -288,10 +313,11 @@ class PopupController {
         } else {
           // Hide trial button if already used
           startTrialBtn.style.display = 'none';
-          upgradeBtn.textContent = 'View Pro Plans & Pricing';
+          const isExpiredTrial = this.userProfile.plan === 'pro' && this.userProfile.payment_status === 'trial';
+          upgradeBtn.textContent = isExpiredTrial ? 'Upgrade to Continue Pro Features' : 'View Pro Plans & Pricing';
         }
       } else {
-        // Hide upgrade section for Pro users
+        // Hide upgrade section for active Pro users
         upgradeSection.style.display = 'none';
       }
     }
