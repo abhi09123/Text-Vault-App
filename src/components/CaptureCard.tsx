@@ -1,7 +1,7 @@
 import React from 'react'
 import { Capture } from '../types/database'
 import { ExternalLink, Tag, Calendar, Trash2 } from 'lucide-react'
-import { sanitizeHtml } from '../lib/validation'
+import { renderMarkdown } from '../lib/markdown'
 
 interface CaptureCardProps {
   capture: Capture
@@ -55,9 +55,10 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
         </div>
 
         <div className="mb-4">
-          <p className="text-gray-700 leading-relaxed line-clamp-4">
-            {sanitizeHtml(capture.content)}
-          </p>
+          <div 
+            className="text-gray-700 leading-relaxed line-clamp-4 prose prose-sm max-w-none"
+            dangerouslySetInnerHTML={{ __html: renderMarkdown(capture.content) }}
+          />
         </div>
 
         {capture.tags && capture.tags.length > 0 && (
