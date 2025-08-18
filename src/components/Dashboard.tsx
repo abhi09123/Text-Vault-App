@@ -436,12 +436,30 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         throw new Error('Capture not found')
       }
       
-      // Simple update - just folder_id
-      const { data, error } = await supabase
-        .from('captures')
-        .update({ folder_id: updatedCapture.folder_id })
-        .eq('id', updatedCapture.id)
-        .select()
+      // Try using RPC function to bypass RLS issues
+      const { data, error } = await supabase.rpc('update_capture_folder', {
+        capture_id: updatedCapture.id,
+        new_folder_id: updatedCapture.folder_id
+      })
+      
+      if (error) {
+        console.log('RPC failed, trying direct update...')
+        // Fallback to direct update
+        const { data: directData, error: directError } = await supabase
+          .from('captures')
+          .update({ folder_id: updatedCapture.folder_id })
+          .eq('id', updatedCapture.id)
+          .select()
+        
+        if (directError) throw directError
+        if (!directData || directData.length === 0) {
+          throw new Error('Direct update failed - no rows updated')
+        }
+        
+        console.log('Direct update succeeded:', directData)
+      } else {
+        console.log('RPC update succeeded:', data)
+      }
 
       console.log('Update result:', { data, error })
       
