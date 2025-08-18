@@ -423,15 +423,19 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     try {
       console.log('Updating capture:', updatedCapture.id, 'with folder_id:', updatedCapture.folder_id)
       
+      // Only update fields that are actually provided
+      const updateData: any = {}
+      if (updatedCapture.title !== undefined) updateData.title = updatedCapture.title
+      if (updatedCapture.content !== undefined) updateData.content = updatedCapture.content
+      if (updatedCapture.folder_id !== undefined) updateData.folder_id = updatedCapture.folder_id
+      if (updatedCapture.tags !== undefined) updateData.tags = updatedCapture.tags
+      updateData.updated_at = new Date().toISOString()
+      
+      console.log('Update data:', updateData)
+      
       const { data, error } = await supabase
         .from('captures')
-        .update({
-          title: updatedCapture.title,
-          content: updatedCapture.content,
-          folder_id: updatedCapture.folder_id,
-          tags: updatedCapture.tags,
-          updated_at: new Date().toISOString(),
-        })
+        .update(updateData)
         .eq('id', updatedCapture.id)
         .select()
 
