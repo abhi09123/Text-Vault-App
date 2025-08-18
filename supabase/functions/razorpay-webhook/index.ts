@@ -46,42 +46,30 @@ serve(async (req) => {
     const event = JSON.parse(body)
     console.log('Webhook received:', event.event, JSON.stringify(event, null, 2))
 
-    // Handle payment captured events (one-time payments)
-    if (event.event === 'payment.captured') {
+    // Handle subscription events
+    if (event.event === 'subscription.activated' || 
+        event.event === 'subscription.charged' ||
+        event.event === 'subscription.completed') {
       
-      const payment = event.payload.payment.entity
-      const orderId = payment.order_id
-      const paymentId = payment.id
-      const amount = payment.amount
+      const subscription = event.payload.subscription.entity
+      const subscriptionId = subscription.id
+      const planId = subscription.plan_id
+      const status = subscription.status
+      const userId = subscription.notes?.user_id
+      const billingCycle = subscription.notes?.billing_cycle || 'monthly'
       
-      console.log('Payment captured:', { orderId, paymentId, amount })
-      
-      // Find user by order ID in razorpay_orders table
-      let userId = null
-      const { data: order, error: orderError } = await supabaseClient
-        .from('razorpay_orders')
-        .select('user_id, billing_cycle')
-        .eq('order_id', orderId)
-        .single()
-      
-      if (order?.user_id) {
-        userId = order.user_id
-        console.log('Found user from order:', userId)
-      } else {
-        console.log('Order lookup failed:', orderError)
-      }
+      console.log('Subscription event:', { subscriptionId, planId, status, userId, billingCycle })
       
 
 
       if (!userId) {
-        console.log('User not found for payment:', { orderId, paymentId })
-        return new Response(JSON.stringify({ error: 'User not found', debug: { orderId, paymentId } }), { status: 400 })
+        console.log('User not found for subscription:', { subscriptionId, planId })
+        return new Response(JSON.stringify({ error: 'User not found', debug: { subscriptionId, planId } }), { status: 400 })
       }
 
-      // Calculate expiry date based on order billing cycle
+      // Calculate expiry date based on subscription billing cycle
       const now = new Date()
       const expiresAt = new Date(now)
-      const billingCycle = order.billing_cycle || 'monthly'
       
       if (billingCycle === 'yearly') {
         expiresAt.setFullYear(expiresAt.getFullYear() + 1)
@@ -100,7 +88,7 @@ serve(async (req) => {
           sub_started_at: now.toISOString(),
           sub_expires_at: expiresAt.toISOString(),
           billing_cycle: billingCycle,
-          payu_sub_id: paymentId,
+          payu_sub_id: subscriptionId,
           updated_at: now.toISOString()
         })
 
@@ -111,14 +99,14 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 200,
+      status: 200
     })
 
   } catch (error) {
     console.error('Webhook error:', error)
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400,
+      status: 400
     })
   }
 })

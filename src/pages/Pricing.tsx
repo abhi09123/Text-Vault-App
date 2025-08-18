@@ -350,95 +350,30 @@ export function Pricing({ user }: PricingProps) {
 
     setIsProcessingRazorpay(true)
     try {
-      console.log('Initiating Razorpay payment for:', { billingCycle, userId: user.id })
+      console.log('Creating Razorpay subscription for:', { billingCycle, userId: user.id })
       
-      const amount = billingCycle === 'yearly' ? 1500 : 300
-      
-      // Create Razorpay order
-      const { data, error } = await supabase.functions.invoke('create-razorpay-order', {
+      // Create Razorpay subscription
+      const { data, error } = await supabase.functions.invoke('create-razorpay-subscription', {
         body: {
-          amount: amount * 100, // Razorpay expects amount in paise
-          currency: 'INR',
           billingCycle: billingCycle,
           userId: user.id
         }
       })
 
       if (error) {
-        console.error('Razorpay order creation error:', error)
-        throw new Error(error.message || 'Failed to create payment order')
+        console.error('Razorpay subscription creation error:', error)
+        throw new Error(error.message || 'Failed to create subscription')
       }
 
-      if (data?.success && data?.orderId) {
-        // Initialize Razorpay checkout
-        const options = {
-          key: 'rzp_live_0LA0HZ6sAH7hJN', // Replace with your Razorpay key
-          amount: amount * 100,
-          currency: 'INR',
-          name: 'Text Vault App',
-          description: `Pro ${billingCycle} subscription`,
-          order_id: data.orderId,
-          handler: async function (response: any) {
-            console.log('Razorpay payment successful:', response)
-            
-            // Activate Pro plan immediately
-            try {
-              const now = new Date()
-              const expiresAt = new Date(now)
-              if (billingCycle === 'yearly') {
-                expiresAt.setFullYear(expiresAt.getFullYear() + 1)
-              } else {
-                expiresAt.setMonth(expiresAt.getMonth() + 1)
-              }
-              
-              const { error } = await supabase
-                .from('profiles')
-                .upsert({
-                  id: user.id,
-                  plan: 'pro',
-                  payment_status: 'active',
-                  is_active: true,
-                  sub_started_at: now.toISOString(),
-                  sub_expires_at: expiresAt.toISOString(),
-                  billing_cycle: billingCycle,
-                  payu_sub_id: response.razorpay_payment_id,
-                  updated_at: now.toISOString()
-                })
-              
-              if (error) throw error
-              
-              alert('🎉 Payment successful! Pro plan activated!')
-              navigate('/dashboard')
-            } catch (error) {
-              console.error('Pro activation error:', error)
-              alert('Payment successful but failed to activate Pro. Please contact support.')
-              navigate('/dashboard')
-            }
-          },
-          prefill: {
-            email: user.email,
-            name: user.email?.split('@')[0] || 'User'
-          },
-          theme: {
-            color: '#6366f1'
-          },
-          modal: {
-            ondismiss: function() {
-              console.log('Payment cancelled')
-              setIsProcessingRazorpay(false)
-            }
-          }
-        }
-
-        // @ts-ignore - Razorpay is loaded via script
-        const rzp = new window.Razorpay(options)
-        rzp.open()
+      if (data?.success && data?.shortUrl) {
+        // Redirect to Razorpay subscription page
+        window.location.href = data.shortUrl
       } else {
-        throw new Error('Failed to create Razorpay order')
+        throw new Error('Failed to create Razorpay subscription')
       }
     } catch (error: any) {
-      console.error('Razorpay payment error:', error)
-      alert(`Payment Error: ${error.message || 'Failed to process payment. Please try again.'}`)
+      console.error('Razorpay subscription error:', error)
+      alert(`Subscription Error: ${error.message || 'Failed to create subscription. Please try again.'}`)
     } finally {
       setIsProcessingRazorpay(false)
     }
