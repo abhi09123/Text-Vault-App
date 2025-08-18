@@ -1210,7 +1210,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                           .from('captures')
                           .update(finalUpdates)
                           .eq('id', id)
-                          .eq('user_id', user.id)
                           .select('id, folder_id, title')
                         
                         console.log('Update result:', { data, error })
