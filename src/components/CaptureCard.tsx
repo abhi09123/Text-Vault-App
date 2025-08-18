@@ -1,15 +1,20 @@
-import React from 'react'
-import { Capture } from '../types/database'
-import { ExternalLink, Tag, Calendar, Trash2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { Capture, Folder } from '../types/database'
+import { ExternalLink, Tag, Calendar, Trash2, FolderOpen } from 'lucide-react'
 import { renderMarkdown } from '../lib/markdown'
 
 interface CaptureCardProps {
   capture: Capture
+  folders: Folder[]
   onDelete: (id: string) => void
+  onUpdateFolder: (captureId: string, folderId: string | null) => void
   onClick?: (capture: Capture) => void
 }
 
-export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
+export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClick }: CaptureCardProps) {
+  const [showContextMenu, setShowContextMenu] = useState(false)
+  const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 })
+
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Unknown date'
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -27,11 +32,29 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
     }
   }
 
+  const handleRightClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setContextMenuPosition({ x: e.clientX, y: e.clientY })
+    setShowContextMenu(true)
+  }
+
+  const handleFolderSelect = (folderId: string | null) => {
+    onUpdateFolder(capture.id, folderId)
+    setShowContextMenu(false)
+  }
+
+  const handleClickOutside = () => {
+    setShowContextMenu(false)
+  }
+
   return (
-    <div 
-      className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow duration-200 cursor-pointer"
-      onClick={() => onClick && onClick(capture)}
-    >
+    <>
+      <div 
+        className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow duration-200 cursor-pointer relative"
+        onClick={() => onClick && onClick(capture)}
+        onContextMenu={handleRightClick}
+      >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">
@@ -93,5 +116,41 @@ export function CaptureCard({ capture, onDelete, onClick }: CaptureCardProps) {
         </div>
       </div>
     </div>
+
+    {/* Context Menu */}
+    {showContextMenu && (
+      <>
+        <div 
+          className="fixed inset-0 z-40"
+          onClick={handleClickOutside}
+        />
+        <div 
+          className="fixed z-50 bg-white rounded-lg shadow-lg border border-gray-200 py-2 min-w-48"
+          style={{ left: contextMenuPosition.x, top: contextMenuPosition.y }}
+        >
+          <div className="px-3 py-2 text-sm font-medium text-gray-700 border-b border-gray-100">
+            Move to Folder
+          </div>
+          <button
+            onClick={() => handleFolderSelect(null)}
+            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+          >
+            <FolderOpen className="w-4 h-4" />
+            No Folder
+          </button>
+          {folders.map(folder => (
+            <button
+              key={folder.id}
+              onClick={() => handleFolderSelect(folder.id)}
+              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+            >
+              <FolderOpen className="w-4 h-4" />
+              {folder.name}
+            </button>
+          ))}
+        </div>
+      </>
+    )}
+  </>
   )
 }
