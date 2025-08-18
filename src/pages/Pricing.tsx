@@ -111,38 +111,38 @@ export function Pricing({ user }: PricingProps) {
       setCurrencyError(null)
 
       try {
-        // Step 1: Try multiple geo-detection methods
+        // Step 1: Try multiple geo-detection methods (IP first, then timezone)
         let detectedCurrency = 'USD'
         let detectedCountry = 'US'
         let isIndian = false
         
-        // Method 1: Check timezone (most reliable for India)
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-        console.log('User timezone:', timezone)
-        
-        if (timezone === 'Asia/Kolkata' || timezone === 'Asia/Calcutta') {
-          isIndian = true
-          detectedCountry = 'IN'
-          detectedCurrency = 'INR'
-          console.log('Detected India via timezone')
+        // Method 1: Try IP geolocation first (works with VPN)
+        try {
+          const geoResponse = await fetch('https://freeipapi.com/api/json/')
+          if (geoResponse.ok) {
+            const geoData = await geoResponse.json()
+            detectedCountry = geoData.countryCode || 'US'
+            detectedCurrency = geoData.currency || 'USD'
+            
+            if (detectedCountry === 'IN' || detectedCurrency === 'INR') {
+              isIndian = true
+            }
+            console.log('Detected via IP geolocation:', detectedCountry, detectedCurrency)
+          }
+        } catch (error) {
+          console.log('IP geolocation failed, trying timezone...')
         }
         
-        // Method 2: Try free geo API (if timezone detection failed)
+        // Method 2: Check timezone (only if IP detection failed)
         if (!isIndian) {
-          try {
-            const geoResponse = await fetch('https://freeipapi.com/api/json/')
-            if (geoResponse.ok) {
-              const geoData = await geoResponse.json()
-              detectedCountry = geoData.countryCode || 'US'
-              detectedCurrency = geoData.currency || 'USD'
-              
-              if (detectedCountry === 'IN' || detectedCurrency === 'INR') {
-                isIndian = true
-              }
-              console.log('Detected via freeipapi:', detectedCountry, detectedCurrency)
-            }
-          } catch (error) {
-            console.log('freeipapi failed, trying another method...')
+          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+          console.log('User timezone:', timezone)
+          
+          if (timezone === 'Asia/Kolkata' || timezone === 'Asia/Calcutta') {
+            isIndian = true
+            detectedCountry = 'IN'
+            detectedCurrency = 'INR'
+            console.log('Detected India via timezone')
           }
         }
         
