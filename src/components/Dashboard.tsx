@@ -1184,9 +1184,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <CaptureCard
                     key={capture.id}
                     capture={capture}
-                    folders={folders}
                     onDelete={handleDelete}
-                    onUpdate={handleUpdateCapture}
                     onClick={handleCaptureClick}
                   />
                 ))}
