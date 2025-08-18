@@ -16,6 +16,8 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
   const [isAddingTag, setIsAddingTag] = useState(false)
   const [isCreatingFolder, setIsCreatingFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
+  const [selectedFolderId, setSelectedFolderId] = useState(capture.folder_id || '')
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Unknown date'
@@ -40,9 +42,16 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
     if (value === 'CREATE_NEW') {
       setIsCreatingFolder(true)
     } else {
-      const folderId = value || null
-      onUpdate(capture.id, { folder_id: folderId })
+      setSelectedFolderId(value)
+      setHasUnsavedChanges(value !== (capture.folder_id || ''))
     }
+  }
+
+  const handleSaveFolder = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const folderId = selectedFolderId || null
+    onUpdate(capture.id, { folder_id: folderId })
+    setHasUnsavedChanges(false)
   }
 
   const handleCreateFolder = async (e: React.FormEvent) => {
@@ -127,18 +136,28 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
                 />
               </form>
             ) : (
-              <select
-                value={capture.folder_id || ''}
-                onChange={handleFolderChange}
-                onClick={(e) => e.stopPropagation()}
-                className="text-sm border border-gray-200 rounded px-2 py-1 bg-white hover:border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-              >
-                <option value="">No Folder</option>
-                {folders.map(folder => (
-                  <option key={folder.id} value={folder.id}>{folder.name}</option>
-                ))}
-                <option value="CREATE_NEW">+ Create New Folder</option>
-              </select>
+              <div className="flex items-center gap-1">
+                <select
+                  value={selectedFolderId}
+                  onChange={handleFolderChange}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-sm border border-gray-200 rounded px-2 py-1 bg-white hover:border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                >
+                  <option value="">No Folder</option>
+                  {folders.map(folder => (
+                    <option key={folder.id} value={folder.id}>{folder.name}</option>
+                  ))}
+                  <option value="CREATE_NEW">+ Create New Folder</option>
+                </select>
+                {hasUnsavedChanges && (
+                  <button
+                    onClick={handleSaveFolder}
+                    className="px-2 py-1 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-700 transition-colors"
+                  >
+                    Save
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
