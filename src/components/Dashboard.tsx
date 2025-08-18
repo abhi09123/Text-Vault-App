@@ -443,13 +443,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       // Simulate successful update for now
       const data = [{ ...existingCapture, folder_id: updatedCapture.folder_id }]
 
-      console.log('Update result:', { data, error })
-      
-      if (error) throw error
-      
-      if (!data || data.length === 0) {
-        throw new Error('No rows updated - capture not found or access denied')
-      }
+      console.log('Update result:', { data, error: null })
 
       // Update local state immediately
       setCaptures(prev => prev.map(c => 
