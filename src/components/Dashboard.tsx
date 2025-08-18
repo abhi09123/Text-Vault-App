@@ -64,7 +64,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     fetchCaptures()
     checkAndSyncPendingCaptures()
     
-    // Set up real-time subscription for captures
+    // Set up real-time subscriptions
     const capturesSubscription = supabase
       .channel('captures_changes')
       .on('postgres_changes', 
@@ -82,8 +82,23 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       )
       .subscribe()
     
+    // Set up real-time subscription for profile changes
+    const profileSubscription = supabase
+      .channel('profile_changes')
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
+        (payload) => {
+          console.log('Real-time profile change:', payload)
+          if (payload.eventType === 'UPDATE' || payload.eventType === 'INSERT') {
+            setProfile(payload.new as Profile)
+          }
+        }
+      )
+      .subscribe()
+    
     return () => {
       supabase.removeChannel(capturesSubscription)
+      supabase.removeChannel(profileSubscription)
     }
   }, [])
 
@@ -1180,13 +1195,22 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         <CameraOCR
           isOpen={showCameraOCR}
           onClose={() => setShowCameraOCR(false)}
-          onTextExtracted={(text) => {
-            // Create a new capture with the extracted text
-            handleCreateCapture({
-              title: 'OCR Extracted Text',
-              content: text,
-              tags: ['ocr']
-            })
+          onTextExtracted={async (text) => {
+            try {
+              // Create a new capture with the extracted text
+              await handleCreateCapture({
+                title: 'OCR Extracted Text',
+                content: text,
+                tags: ['ocr']
+              })
+              // Force refresh captures to ensure it shows up
+              setTimeout(() => {
+                fetchCaptures()
+                calculateFolderCounts()
+              }, 1000)
+            } catch (error) {
+              console.error('OCR capture creation failed:', error)
+            }
             setShowCameraOCR(false)
           }}
         />
@@ -1195,13 +1219,22 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         <DesktopOCR
           isOpen={showDesktopOCR}
           onClose={() => setShowDesktopOCR(false)}
-          onTextExtracted={(text) => {
-            // Create a new capture with the extracted text
-            handleCreateCapture({
-              title: 'OCR Extracted Text',
-              content: text,
-              tags: ['ocr']
-            })
+          onTextExtracted={async (text) => {
+            try {
+              // Create a new capture with the extracted text
+              await handleCreateCapture({
+                title: 'OCR Extracted Text',
+                content: text,
+                tags: ['ocr']
+              })
+              // Force refresh captures to ensure it shows up
+              setTimeout(() => {
+                fetchCaptures()
+                calculateFolderCounts()
+              }, 1000)
+            } catch (error) {
+              console.error('OCR capture creation failed:', error)
+            }
             setShowDesktopOCR(false)
           }}
         />
