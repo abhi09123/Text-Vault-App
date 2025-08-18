@@ -116,24 +116,42 @@ export function Pricing({ user }: PricingProps) {
         let detectedCountry = 'US'
         let isIndian = false
         
-        // Method 1: Try IP geolocation first (works with VPN)
-        try {
-          const geoResponse = await fetch('https://freeipapi.com/api/json/')
-          if (geoResponse.ok) {
-            const geoData = await geoResponse.json()
-            detectedCountry = geoData.countryCode || 'US'
-            detectedCurrency = geoData.currency || 'USD'
-            
-            if (detectedCountry === 'IN' || detectedCurrency === 'INR') {
-              isIndian = true
-            }
-            console.log('Detected via IP geolocation:', detectedCountry, detectedCurrency)
+        // Method 1: Check URL parameter for manual override (for testing)
+        const urlParams = new URLSearchParams(window.location.search)
+        const forceCountry = urlParams.get('country')
+        if (forceCountry) {
+          detectedCountry = forceCountry.toUpperCase()
+          if (detectedCountry === 'IN') {
+            isIndian = true
+            detectedCurrency = 'INR'
+          } else {
+            isIndian = false
+            detectedCurrency = 'USD'
           }
-        } catch (error) {
-          console.log('IP geolocation failed, trying timezone...')
+          console.log('Manual country override:', detectedCountry)
+        } else {
+          // Method 2: Try IP geolocation API that works with CORS
+          try {
+            const geoResponse = await fetch('https://api.country.is/')
+            if (geoResponse.ok) {
+              const geoData = await geoResponse.json()
+              detectedCountry = geoData.country || 'US'
+              console.log('Detected via country.is:', detectedCountry, geoData)
+              
+              if (detectedCountry === 'IN') {
+                isIndian = true
+                detectedCurrency = 'INR'
+              } else {
+                isIndian = false
+                detectedCurrency = 'USD'
+              }
+            }
+          } catch (error) {
+            console.log('IP geolocation failed:', error)
+          }
         }
         
-        // Method 2: Check timezone (only if IP detection failed)
+        // Method 3: Check timezone (only if IP detection failed)
         if (!isIndian) {
           const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
           console.log('User timezone:', timezone)
@@ -146,7 +164,7 @@ export function Pricing({ user }: PricingProps) {
           }
         }
         
-        // Method 3: Check browser language as fallback
+        // Method 4: Check browser language as fallback
         if (!isIndian) {
           const language = navigator.language || navigator.languages?.[0] || 'en-US'
           console.log('Browser language:', language)
