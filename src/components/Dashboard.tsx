@@ -399,14 +399,19 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         .from('captures')
         .delete()
         .eq('id', id)
+        .eq('user_id', user.id) // Ensure user can only delete their own captures
 
-      if (error) throw error
+      if (error) {
+        console.error('Delete error details:', error)
+        throw error
+      }
 
-      // Real-time subscription will handle removing the capture
+      // Update local state immediately for better UX
+      setCaptures(prev => prev.filter(c => c.id !== id))
       calculateFolderCounts()
     } catch (error) {
       console.error('Error deleting capture:', error)
-      alert('Failed to delete capture. Please try again.')
+      alert(`Failed to delete capture: ${error.message || 'Unknown error'}. Please try again.`)
     }
   }
 
