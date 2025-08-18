@@ -433,7 +433,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           updated_at: new Date().toISOString(),
         })
         .eq('id', updatedCapture.id)
-        .eq('user_id', user.id)
         .select()
 
       console.log('Update result:', { data, error })
