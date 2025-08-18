@@ -62,6 +62,24 @@ export function AdminDashboard() {
     loadAdminData()
   }
 
+  const deleteUser = async (userId: string, email: string) => {
+    if (!confirm(`Delete user ${email}? This will permanently delete all their data.`)) {
+      return
+    }
+    
+    try {
+      // Delete from auth (cascades to profiles, captures, folders, etc.)
+      const { error } = await supabase.auth.admin.deleteUser(userId)
+      if (error) throw error
+      
+      alert('User deleted successfully')
+      loadAdminData()
+    } catch (error) {
+      console.error('Delete user error:', error)
+      alert('Failed to delete user: ' + error.message)
+    }
+  }
+
   if (loading) return <div>Loading admin data...</div>
 
   return (
@@ -154,7 +172,7 @@ export function AdminDashboard() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(user.created_at).toLocaleDateString()}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
                     {user.profile?.plan !== 'pro' && (
                       <button
                         onClick={() => activateProPlan(user.id)}
@@ -163,6 +181,12 @@ export function AdminDashboard() {
                         Activate Pro
                       </button>
                     )}
+                    <button
+                      onClick={() => deleteUser(user.id, user.email)}
+                      className="px-3 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700"
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}
