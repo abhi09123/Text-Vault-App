@@ -1176,7 +1176,32 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <CaptureCard
                     key={capture.id}
                     capture={capture}
+                    folders={folders}
                     onDelete={handleDelete}
+                    onUpdate={async (id, updates) => {
+                      try {
+                        const { error } = await supabase
+                          .from('captures')
+                          .update(updates)
+                          .eq('id', id)
+                          .eq('user_id', user.id)
+                        
+                        if (error) throw error
+                        
+                        // Update local state immediately
+                        setCaptures(prev => prev.map(c => 
+                          c.id === id ? { ...c, ...updates } : c
+                        ))
+                        
+                        // Recalculate folder counts if folder changed
+                        if (updates.folder_id !== undefined) {
+                          calculateFolderCounts()
+                        }
+                      } catch (error) {
+                        console.error('Error updating capture:', error)
+                        alert('Failed to update capture. Please try again.')
+                      }
+                    }}
                     onClick={handleCaptureClick}
                   />
                 ))}
