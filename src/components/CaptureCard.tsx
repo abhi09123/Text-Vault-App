@@ -7,13 +7,15 @@ interface CaptureCardProps {
   capture: Capture
   folders: Folder[]
   onDelete: (id: string) => void
-  onUpdate: (id: string, updates: { folder_id?: string | null, tags?: string[] }) => void
+  onUpdate: (id: string, updates: { folder_id?: string | null, tags?: string[], createFolder?: string }) => void
   onClick?: (capture: Capture) => void
 }
 
 export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: CaptureCardProps) {
   const [newTag, setNewTag] = useState('')
   const [isAddingTag, setIsAddingTag] = useState(false)
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false)
+  const [newFolderName, setNewFolderName] = useState('')
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Unknown date'
@@ -34,8 +36,28 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
 
   const handleFolderChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     e.stopPropagation()
-    const folderId = e.target.value || null
-    onUpdate(capture.id, { folder_id: folderId })
+    const value = e.target.value
+    if (value === 'CREATE_NEW') {
+      setIsCreatingFolder(true)
+    } else {
+      const folderId = value || null
+      onUpdate(capture.id, { folder_id: folderId })
+    }
+  }
+
+  const handleCreateFolder = async (e: React.FormEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (newFolderName.trim()) {
+      try {
+        // This will be handled by the parent component
+        onUpdate(capture.id, { createFolder: newFolderName.trim() })
+        setNewFolderName('')
+        setIsCreatingFolder(false)
+      } catch (error) {
+        console.error('Error creating folder:', error)
+      }
+    }
   }
 
   const handleAddTag = (e: React.FormEvent) => {
@@ -91,17 +113,33 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
           {/* Folder Selector */}
           <div className="flex items-center gap-2">
             <FolderOpen className="w-4 h-4 text-gray-400" />
-            <select
-              value={capture.folder_id || ''}
-              onChange={handleFolderChange}
-              onClick={(e) => e.stopPropagation()}
-              className="text-sm border border-gray-200 rounded px-2 py-1 bg-white hover:border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-            >
-              <option value="">No Folder</option>
-              {folders.map(folder => (
-                <option key={folder.id} value={folder.id}>{folder.name}</option>
-              ))}
-            </select>
+            {isCreatingFolder ? (
+              <form onSubmit={handleCreateFolder} className="inline-flex gap-1">
+                <input
+                  type="text"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  onBlur={() => setIsCreatingFolder(false)}
+                  placeholder="Folder name"
+                  className="text-sm border border-gray-200 rounded px-2 py-1 w-24 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  autoFocus
+                />
+              </form>
+            ) : (
+              <select
+                value={capture.folder_id || ''}
+                onChange={handleFolderChange}
+                onClick={(e) => e.stopPropagation()}
+                className="text-sm border border-gray-200 rounded px-2 py-1 bg-white hover:border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              >
+                <option value="">No Folder</option>
+                {folders.map(folder => (
+                  <option key={folder.id} value={folder.id}>{folder.name}</option>
+                ))}
+                <option value="CREATE_NEW">+ Create New Folder</option>
+              </select>
+            )}
           </div>
 
           {/* Tags */}

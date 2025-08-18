@@ -1180,6 +1180,23 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     onDelete={handleDelete}
                     onUpdate={async (id, updates) => {
                       try {
+                        // Handle folder creation
+                        if (updates.createFolder) {
+                          const { data: newFolder, error: folderError } = await supabase
+                            .from('folders')
+                            .insert({ name: updates.createFolder, user_id: user.id })
+                            .select()
+                            .single()
+                          
+                          if (folderError) throw folderError
+                          
+                          // Add to folders list
+                          setFolders(prev => [...prev, newFolder])
+                          
+                          // Update capture with new folder
+                          updates = { folder_id: newFolder.id }
+                        }
+                        
                         const { error } = await supabase
                           .from('captures')
                           .update(updates)
