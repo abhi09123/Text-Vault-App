@@ -421,7 +421,9 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
   const handleUpdateCapture = async (updatedCapture: Partial<Capture>) => {
     try {
-      const { error } = await supabase
+      console.log('Updating capture:', updatedCapture.id, 'with folder_id:', updatedCapture.folder_id)
+      
+      const { data, error } = await supabase
         .from('captures')
         .update({
           title: updatedCapture.title,
@@ -431,8 +433,16 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           updated_at: new Date().toISOString(),
         })
         .eq('id', updatedCapture.id)
+        .eq('user_id', user.id)
+        .select()
 
+      console.log('Update result:', { data, error })
+      
       if (error) throw error
+      
+      if (!data || data.length === 0) {
+        throw new Error('No rows updated - capture not found or access denied')
+      }
 
       // Update local state immediately
       setCaptures(prev => prev.map(c => 
