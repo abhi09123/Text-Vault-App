@@ -1200,11 +1200,16 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                           delete finalUpdates.createFolder
                         }
                         
-                        const { error } = await supabase
+                        console.log('Updating capture:', id, 'with:', finalUpdates)
+                        
+                        const { data, error } = await supabase
                           .from('captures')
                           .update(finalUpdates)
                           .eq('id', id)
                           .eq('user_id', user.id)
+                          .select()
+                        
+                        console.log('Update result:', { data, error })
                         
                         if (error) throw error
                         
@@ -1216,10 +1221,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         // Recalculate folder counts if folder changed
                         if (finalUpdates.folder_id !== undefined) {
                           calculateFolderCounts()
-                          // Switch to the assigned folder to show the capture there
-                          if (finalUpdates.folder_id) {
-                            setSelectedFolderId(finalUpdates.folder_id)
-                          }
+                          // Don't switch folders - stay on current view
                         }
                       } catch (error) {
                         console.error('Error updating capture:', error)
