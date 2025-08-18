@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { X, User, Crown, Calendar, Clock, ArrowDown } from 'lucide-react'
 import { Profile } from '../types/database'
 import { supabase } from '../lib/supabase'
+import { handlePaymentSuccess } from '../lib/paymentService'
 
 interface PlanDetailsModalProps {
   isOpen: boolean
