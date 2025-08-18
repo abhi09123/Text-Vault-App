@@ -804,10 +804,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
-          {/* Left Sidebar - Folders - Hidden on mobile, show as dropdown */}
-          <div className="lg:flex-shrink-0 lg:block">
+      <main className="px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
+          {/* Left Sidebar - Folders */}
+          <div className="lg:w-64 lg:flex-shrink-0">
             <div className="lg:hidden mb-4">
               <select 
                 value={selectedFolderId || ''} 
@@ -837,8 +837,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             </div>
           </div>
 
-          {/* Main Content */}
-          <div className="flex-1 min-w-0">
+          {/* Main Content - Expanded Width */}
+          <div className="flex-1 min-w-0 max-w-none">
             {/* Sync Status Indicator */}
             {(isSyncing || syncMessage || pendingCapturesCount > 0) && (
               <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
