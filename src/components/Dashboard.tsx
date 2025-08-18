@@ -436,22 +436,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         throw new Error('Capture not found')
       }
       
-      // Only update fields that are actually provided
-      const updateData: any = {}
-      if (updatedCapture.title !== undefined) updateData.title = updatedCapture.title
-      if (updatedCapture.content !== undefined) updateData.content = updatedCapture.content
-      if (updatedCapture.folder_id !== undefined) updateData.folder_id = updatedCapture.folder_id
-      if (updatedCapture.tags !== undefined) updateData.tags = updatedCapture.tags
-      updateData.updated_at = new Date().toISOString()
-      
-      console.log('Update data:', updateData)
-      
-      // Try update with explicit user_id match to satisfy RLS
+      // Simple update - just folder_id
       const { data, error } = await supabase
         .from('captures')
-        .update(updateData)
+        .update({ folder_id: updatedCapture.folder_id })
         .eq('id', updatedCapture.id)
-        .eq('user_id', existingCapture.user_id)
         .select()
 
       console.log('Update result:', { data, error })
