@@ -378,11 +378,42 @@ export function Pricing({ user }: PricingProps) {
           name: 'Text Vault App',
           description: `Pro ${billingCycle} subscription`,
           order_id: data.orderId,
-          handler: function (response: any) {
+          handler: async function (response: any) {
             console.log('Razorpay payment successful:', response)
-            // Handle successful payment
-            alert('Payment successful! Redirecting to dashboard...')
-            navigate('/dashboard')
+            
+            // Activate Pro plan immediately
+            try {
+              const now = new Date()
+              const expiresAt = new Date(now)
+              if (billingCycle === 'yearly') {
+                expiresAt.setFullYear(expiresAt.getFullYear() + 1)
+              } else {
+                expiresAt.setMonth(expiresAt.getMonth() + 1)
+              }
+              
+              const { error } = await supabase
+                .from('profiles')
+                .upsert({
+                  id: user.id,
+                  plan: 'pro',
+                  payment_status: 'active',
+                  is_active: true,
+                  sub_started_at: now.toISOString(),
+                  sub_expires_at: expiresAt.toISOString(),
+                  billing_cycle: billingCycle,
+                  payu_sub_id: response.razorpay_payment_id,
+                  updated_at: now.toISOString()
+                })
+              
+              if (error) throw error
+              
+              alert('🎉 Payment successful! Pro plan activated!')
+              navigate('/dashboard')
+            } catch (error) {
+              console.error('Pro activation error:', error)
+              alert('Payment successful but failed to activate Pro. Please contact support.')
+              navigate('/dashboard')
+            }
           },
           prefill: {
             email: user.email,
@@ -393,6 +424,7 @@ export function Pricing({ user }: PricingProps) {
           },
           modal: {
             ondismiss: function() {
+              console.log('Payment cancelled')
               setIsProcessingRazorpay(false)
             }
           }
