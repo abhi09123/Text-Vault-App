@@ -581,7 +581,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
       const { error } = await supabase
         .from('profiles')
-        .update({
+        .upsert({
+          id: user.id,
           plan: 'pro',
           payment_status: 'trial',
           sub_started_at: now.toISOString(),
@@ -590,7 +591,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           trial_used: true,
           updated_at: now.toISOString()
         })
-        .eq('id', user.id)
 
       if (error) throw error
 
