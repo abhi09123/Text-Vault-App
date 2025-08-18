@@ -1218,10 +1218,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                           c.id === id ? { ...c, ...finalUpdates } : c
                         ))
                         
-                        // Recalculate folder counts if folder changed
+                        // Force refresh captures and folder counts
                         if (finalUpdates.folder_id !== undefined) {
-                          calculateFolderCounts()
-                          // Don't switch folders - stay on current view
+                          await fetchCaptures()
+                          await calculateFolderCounts()
                         }
                       } catch (error) {
                         console.error('Error updating capture:', error)
