@@ -89,6 +89,19 @@ serve(async (req) => {
 
     const subscription = await subscriptionResponse.json()
 
+    // Store subscription in database
+    await supabaseClient
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        razorpay_subscription_id: subscription.id,
+        razorpay_plan_id: planId,
+        status: subscription.status,
+        billing_cycle: billingCycle,
+        amount: amount,
+        currency: 'INR'
+      })
+
     return new Response(JSON.stringify({
       success: true,
       subscriptionId: subscription.id,

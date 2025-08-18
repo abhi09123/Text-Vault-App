@@ -63,8 +63,20 @@ serve(async (req) => {
 
 
       if (!userId) {
-        console.log('User not found for subscription:', { subscriptionId, planId })
-        return new Response(JSON.stringify({ error: 'User not found', debug: { subscriptionId, planId } }), { status: 400 })
+        // Try to find user by subscription ID in database
+        const { data: subRecord } = await supabaseClient
+          .from('subscriptions')
+          .select('user_id, billing_cycle')
+          .eq('razorpay_subscription_id', subscriptionId)
+          .single()
+        
+        if (subRecord?.user_id) {
+          userId = subRecord.user_id
+          console.log('Found user from subscription record:', userId)
+        } else {
+          console.log('User not found for subscription:', { subscriptionId, planId })
+          return new Response(JSON.stringify({ error: 'User not found', debug: { subscriptionId, planId } }), { status: 400 })
+        }
       }
 
       // Calculate expiry date based on subscription billing cycle
@@ -76,6 +88,17 @@ serve(async (req) => {
       } else {
         expiresAt.setMonth(expiresAt.getMonth() + 1)
       }
+
+      // Update subscription record
+      await supabaseClient
+        .from('subscriptions')
+        .update({
+          status: status,
+          current_start: now.toISOString(),
+          current_end: expiresAt.toISOString(),
+          updated_at: now.toISOString()
+        })
+        .eq('razorpay_subscription_id', subscriptionId)
 
       // Activate Pro plan
       const { error } = await supabaseClient
