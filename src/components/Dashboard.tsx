@@ -64,7 +64,12 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     fetchCaptures()
     checkAndSyncPendingCaptures()
     
-    // Set up real-time subscriptions
+    // Set up periodic refresh for desktop captures (fallback)
+    const refreshInterval = setInterval(() => {
+      fetchCaptures()
+    }, 30000) // Refresh every 30 seconds
+    
+    // Set up real-time subscriptions with better error handling
     const capturesSubscription = supabase
       .channel('captures_changes')
       .on('postgres_changes', 
@@ -73,13 +78,26 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           console.log('Real-time capture change:', payload)
           if (payload.eventType === 'INSERT') {
             setCaptures(prev => [payload.new as Capture, ...prev])
+            // Also refresh counts and tags
+            calculateFolderCounts()
+            const newCapture = payload.new as Capture
+            if (newCapture.tags) {
+              setAllTags(prev => {
+                const newTags = new Set([...prev, ...newCapture.tags])
+                return Array.from(newTags).sort()
+              })
+            }
           } else if (payload.eventType === 'UPDATE') {
             setCaptures(prev => prev.map(c => c.id === payload.new.id ? payload.new as Capture : c))
           } else if (payload.eventType === 'DELETE') {
             setCaptures(prev => prev.filter(c => c.id !== payload.old.id))
+            calculateFolderCounts()
           }
         }
       )
+      .on('subscribe', (status) => {
+        console.log('Captures subscription status:', status)
+      })
       .subscribe()
     
     // Set up real-time subscription for profile changes
@@ -99,6 +117,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     return () => {
       supabase.removeChannel(capturesSubscription)
       supabase.removeChannel(profileSubscription)
+      clearInterval(refreshInterval)
     }
   }, [])
 
