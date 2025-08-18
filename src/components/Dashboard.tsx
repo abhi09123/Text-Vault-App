@@ -446,10 +446,12 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       
       console.log('Update data:', updateData)
       
+      // Try update with explicit user_id match to satisfy RLS
       const { data, error } = await supabase
         .from('captures')
         .update(updateData)
         .eq('id', updatedCapture.id)
+        .eq('user_id', existingCapture.user_id)
         .select()
 
       console.log('Update result:', { data, error })
