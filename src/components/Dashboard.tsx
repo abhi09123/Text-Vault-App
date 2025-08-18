@@ -1207,9 +1207,13 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                           .update(finalUpdates)
                           .eq('id', id)
                           .eq('user_id', user.id)
-                          .select()
+                          .select('id, folder_id, title')
                         
                         console.log('Update result:', { data, error })
+                        
+                        if (data && data.length > 0) {
+                          console.log('Database updated successfully:', data[0])
+                        }
                         
                         if (error) throw error
                         

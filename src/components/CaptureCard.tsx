@@ -50,6 +50,7 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
   const handleSaveFolder = (e: React.MouseEvent) => {
     e.stopPropagation()
     const folderId = selectedFolderId || null
+    console.log('Saving folder assignment:', { captureId: capture.id, folderId, selectedFolderId })
     onUpdate(capture.id, { folder_id: folderId })
     setHasUnsavedChanges(false)
   }
