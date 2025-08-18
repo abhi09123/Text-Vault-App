@@ -805,7 +805,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       </header>
 
       <main className="px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-12">
           {/* Left Sidebar - Folders */}
           <div className="w-full lg:w-72 lg:flex-shrink-0">
             <div className="lg:hidden mb-4">
@@ -1180,6 +1180,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     onDelete={handleDelete}
                     onUpdate={async (id, updates) => {
                       try {
+                        let finalUpdates = { ...updates }
+                        
                         // Handle folder creation
                         if (updates.createFolder) {
                           const { data: newFolder, error: folderError } = await supabase
@@ -1194,12 +1196,13 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                           setFolders(prev => [...prev, newFolder])
                           
                           // Update capture with new folder
-                          updates = { folder_id: newFolder.id }
+                          finalUpdates = { folder_id: newFolder.id }
+                          delete finalUpdates.createFolder
                         }
                         
                         const { error } = await supabase
                           .from('captures')
-                          .update(updates)
+                          .update(finalUpdates)
                           .eq('id', id)
                           .eq('user_id', user.id)
                         
@@ -1207,15 +1210,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         
                         // Update local state immediately
                         setCaptures(prev => prev.map(c => 
-                          c.id === id ? { ...c, ...updates } : c
+                          c.id === id ? { ...c, ...finalUpdates } : c
                         ))
                         
                         // Recalculate folder counts if folder changed
-                        if (updates.folder_id !== undefined) {
+                        if (finalUpdates.folder_id !== undefined) {
                           calculateFolderCounts()
                           // Switch to the assigned folder to show the capture there
-                          if (updates.folder_id) {
-                            setSelectedFolderId(updates.folder_id)
+                          if (finalUpdates.folder_id) {
+                            setSelectedFolderId(finalUpdates.folder_id)
                           }
                         }
                       } catch (error) {
