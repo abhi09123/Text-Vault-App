@@ -1213,6 +1213,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         // Recalculate folder counts if folder changed
                         if (updates.folder_id !== undefined) {
                           calculateFolderCounts()
+                          // Switch to the assigned folder to show the capture there
+                          if (updates.folder_id) {
+                            setSelectedFolderId(updates.folder_id)
+                          }
                         }
                       } catch (error) {
                         console.error('Error updating capture:', error)
