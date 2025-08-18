@@ -423,27 +423,25 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     try {
       console.log('Updating capture:', updatedCapture.id, 'with folder_id:', updatedCapture.folder_id)
       
-      // First check if capture exists
-      const { data: existingCapture, error: fetchError } = await supabase
+      const { data, error } = await supabase
         .from('captures')
-        .select('id, user_id')
+        .update({
+          title: updatedCapture.title,
+          content: updatedCapture.content,
+          folder_id: updatedCapture.folder_id,
+          tags: updatedCapture.tags,
+          updated_at: new Date().toISOString(),
+        })
         .eq('id', updatedCapture.id)
-        .single()
-      
-      console.log('Existing capture:', existingCapture, 'Error:', fetchError)
-      
-      if (fetchError || !existingCapture) {
-        throw new Error('Capture not found')
-      }
-      
-      // TEMPORARY: Skip database update due to RLS issues, just update local state
-      console.log('Skipping database update due to RLS policy issues')
-      console.log('This is a temporary workaround - folder assignment will work in UI but not persist')
-      
-      // Simulate successful update for now
-      const data = [{ ...existingCapture, folder_id: updatedCapture.folder_id }]
+        .select()
 
-      console.log('Update result:', { data, error: null })
+      console.log('Update result:', { data, error })
+      
+      if (error) throw error
+      
+      if (!data || data.length === 0) {
+        throw new Error('No rows updated')
+      }
 
       // Update local state immediately
       setCaptures(prev => prev.map(c => 
