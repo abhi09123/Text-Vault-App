@@ -493,36 +493,6 @@ export function Pricing({ user }: PricingProps) {
           {isLoadingCurrency && (
             <p className="text-sm text-gray-500 mt-2">Loading local pricing...</p>
           )}
-          
-          {/* Debug buttons for testing */}
-          <div className="mt-4 flex gap-2 justify-center">
-            <button
-              onClick={() => {
-                setIsIndianUser(false)
-                setLocalCurrencyCode('USD')
-                setLocalCurrencySymbol('$')
-                setConvertedMonthlyPrice(3)
-                setConvertedYearlyPrice(15)
-                console.log('Forced USD mode')
-              }}
-              className="px-3 py-1 bg-blue-500 text-white text-xs rounded"
-            >
-              Force USD
-            </button>
-            <button
-              onClick={() => {
-                setIsIndianUser(true)
-                setLocalCurrencyCode('INR')
-                setLocalCurrencySymbol('₹')
-                setConvertedMonthlyPrice(300)
-                setConvertedYearlyPrice(1500)
-                console.log('Forced INR mode')
-              }}
-              className="px-3 py-1 bg-orange-500 text-white text-xs rounded"
-            >
-              Force INR
-            </button>
-          </div>
         </div>
 
         {/* Pricing Cards */}
