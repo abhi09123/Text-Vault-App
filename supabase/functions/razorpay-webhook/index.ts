@@ -44,6 +44,7 @@ serve(async (req) => {
     }
 
     const event = JSON.parse(body)
+    console.log('Webhook received:', event.event, JSON.stringify(event, null, 2))
 
     // Handle subscription activated/charged events
     if (event.event === 'subscription.activated' || 
@@ -58,28 +59,36 @@ serve(async (req) => {
       let userId = null
       const email = payload.payment?.entity?.email || payload.payment?.entity?.notes?.email
       const userIdFromNotes = payload.payment?.entity?.notes?.user_id
+      const orderId = payload.payment?.entity?.order_id
+      
+      console.log('Looking for user with:', { email, userIdFromNotes, orderId })
       
       if (userIdFromNotes) {
         userId = userIdFromNotes
+        console.log('Found user from notes:', userId)
+      } else if (orderId) {
+        // Look up by order ID in razorpay_orders table first
+        const { data: order, error: orderError } = await supabaseClient
+          .from('razorpay_orders')
+          .select('user_id')
+          .eq('order_id', orderId)
+          .single()
+        
+        if (order?.user_id) {
+          userId = order.user_id
+          console.log('Found user from order:', userId)
+        } else {
+          console.log('Order lookup failed:', orderError)
+        }
       } else if (email) {
         const { data: user } = await supabaseClient.auth.admin.getUserByEmail(email)
         userId = user?.id
-      } else {
-        // Look up by order ID in razorpay_orders table
-        const orderId = payload.payment?.entity?.order_id
-        if (orderId) {
-          const { data: order } = await supabaseClient
-            .from('razorpay_orders')
-            .select('user_id')
-            .eq('order_id', orderId)
-            .single()
-          userId = order?.user_id
-        }
+        console.log('Found user from email:', userId)
       }
 
       if (!userId) {
-        console.log('User not found for subscription:', subscriptionId)
-        return new Response(JSON.stringify({ error: 'User not found' }), { status: 400 })
+        console.log('User not found for payment:', { subscriptionId, email, orderId, userIdFromNotes })
+        return new Response(JSON.stringify({ error: 'User not found', debug: { subscriptionId, email, orderId, userIdFromNotes } }), { status: 400 })
       }
 
       // Calculate expiry date
