@@ -423,6 +423,19 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     try {
       console.log('Updating capture:', updatedCapture.id, 'with folder_id:', updatedCapture.folder_id)
       
+      // First check if capture exists
+      const { data: existingCapture, error: fetchError } = await supabase
+        .from('captures')
+        .select('id, user_id')
+        .eq('id', updatedCapture.id)
+        .single()
+      
+      console.log('Existing capture:', existingCapture, 'Error:', fetchError)
+      
+      if (fetchError || !existingCapture) {
+        throw new Error('Capture not found')
+      }
+      
       // Only update fields that are actually provided
       const updateData: any = {}
       if (updatedCapture.title !== undefined) updateData.title = updatedCapture.title
