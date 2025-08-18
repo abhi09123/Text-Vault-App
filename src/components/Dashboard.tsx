@@ -812,10 +812,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         </div>
       </header>
 
-      <main className="px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-12">
-          {/* Left Sidebar - Folders */}
-          <div className="w-full lg:w-72 lg:flex-shrink-0">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
+          {/* Left Sidebar - Folders - Hidden on mobile, show as dropdown */}
+          <div className="lg:flex-shrink-0 lg:block">
             <div className="lg:hidden mb-4">
               <select 
                 value={selectedFolderId || ''} 
