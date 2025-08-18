@@ -155,7 +155,20 @@ serve(async (req) => {
 
     const subscription = await subscriptionResponse.json()
 
-    // Store subscription details in database
+    // Store subscription in database
+    await supabaseClient
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        razorpay_subscription_id: subscription.id, // Reuse field for PayPal
+        razorpay_plan_id: planId, // Reuse field for PayPal
+        status: 'pending',
+        billing_cycle: billingCycle,
+        amount: billingCycle === 'yearly' ? 3600 : 300, // $36 or $3 in cents
+        currency: 'USD'
+      })
+
+    // Store subscription details in profiles
     const { error: dbError } = await supabaseClient
       .from('profiles')
       .upsert({
