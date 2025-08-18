@@ -15,7 +15,13 @@ serve(async (req) => {
   }
 
   try {
+    console.log('Function started')
     const { billingCycle, userId } = await req.json()
+    console.log('Request data:', { billingCycle, userId })
+    
+    if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+      throw new Error('Razorpay credentials not configured')
+    }
     
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -23,8 +29,14 @@ serve(async (req) => {
     )
 
     // Get user details
-    const { data: user } = await supabaseClient.auth.admin.getUserById(userId)
+    console.log('Getting user details for:', userId)
+    const { data: user, error: userError } = await supabaseClient.auth.admin.getUserById(userId)
+    if (userError) {
+      console.error('User fetch error:', userError)
+      throw new Error(`User fetch failed: ${userError.message}`)
+    }
     if (!user) throw new Error('User not found')
+    console.log('User found:', user.user.email)
 
     // Create subscription plan if not exists
     const planId = `textvault_pro_${billingCycle}`
@@ -58,8 +70,14 @@ serve(async (req) => {
     })
 
     // Plan might already exist, that's ok
-    if (!planResponse.ok && !planResponse.status.toString().includes('400')) {
-      throw new Error('Failed to create plan')
+    if (!planResponse.ok) {
+      const planError = await planResponse.text()
+      console.log('Plan creation response:', planResponse.status, planError)
+      if (!planResponse.status.toString().includes('400')) {
+        throw new Error(`Failed to create plan: ${planError}`)
+      }
+    } else {
+      console.log('Plan created successfully')
     }
 
     // Create subscription
@@ -84,13 +102,16 @@ serve(async (req) => {
 
     if (!subscriptionResponse.ok) {
       const error = await subscriptionResponse.text()
+      console.error('Subscription creation failed:', subscriptionResponse.status, error)
       throw new Error(`Subscription creation failed: ${error}`)
     }
+    console.log('Subscription created successfully')
 
     const subscription = await subscriptionResponse.json()
 
     // Store subscription in database
-    await supabaseClient
+    console.log('Storing subscription in database')
+    const { error: dbError } = await supabaseClient
       .from('subscriptions')
       .insert({
         user_id: userId,
@@ -101,6 +122,12 @@ serve(async (req) => {
         amount: amount,
         currency: 'INR'
       })
+    
+    if (dbError) {
+      console.error('Database error:', dbError)
+      throw new Error(`Database error: ${dbError.message}`)
+    }
+    console.log('Subscription stored successfully')
 
     return new Response(JSON.stringify({
       success: true,
