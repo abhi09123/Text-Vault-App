@@ -241,6 +241,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       let query = supabase
         .from('captures')
         .select('*')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false })
 
       // Apply folder filter if selected
@@ -263,6 +264,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
       if (error) throw error
 
+      console.log('Fetched captures:', data?.length, 'for folder:', selectedFolderId)
       setCaptures(data || [])
       
       // Extract all unique tags
@@ -286,6 +288,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       const { data, error } = await supabase
         .from('captures')
         .select('folder_id')
+        .eq('user_id', user.id)
 
       if (error) throw error
 
@@ -295,6 +298,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           counts[capture.folder_id] = (counts[capture.folder_id] || 0) + 1
         }
       })
+      console.log('Folder counts calculated:', counts)
       setFolderCounts(counts)
     } catch (error) {
       console.error('Error calculating folder counts:', error)
