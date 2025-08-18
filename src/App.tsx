@@ -18,6 +18,7 @@ import { SupportPage } from './pages/SupportPage'
 import { ContactUs } from './pages/ContactUs'
 import { PaymentSuccess } from './pages/PaymentSuccess'
 import { TestWebShare } from './pages/TestWebShare'
+import { AdminPage } from './pages/AdminPage'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { User } from '@supabase/supabase-js'
 
@@ -219,6 +220,9 @@ function App() {
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />
+        
+        {/* Admin Page */}
+        <Route path="/admin" element={<AdminPage />} />
         
         {/* Test Web Share (Development only) */}
         <Route path="/test-web-share" element={<TestWebShare />} />
