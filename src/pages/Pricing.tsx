@@ -129,6 +129,27 @@ export function Pricing({ user }: PricingProps) {
             detectedCurrency = 'USD'
           }
           console.log('Manual country override:', detectedCountry)
+          
+          // Skip all other detection methods
+          console.log('Final detection - Country:', detectedCountry, 'Currency:', detectedCurrency, 'IsIndian:', isIndian)
+          
+          if (isIndian) {
+            setIsIndianUser(true)
+            setLocalCurrencyCode('INR')
+            setLocalCurrencySymbol('₹')
+            setConvertedMonthlyPrice(300)
+            setConvertedYearlyPrice(1500)
+            console.log('Set Indian pricing: ₹300/₹1500')
+          } else {
+            setIsIndianUser(false)
+            setLocalCurrencyCode('USD')
+            setLocalCurrencySymbol('$')
+            setConvertedMonthlyPrice(3)
+            setConvertedYearlyPrice(15)
+            console.log('Set USD pricing: $3/$15')
+          }
+          setIsLoadingCurrency(false)
+          return
         } else {
           // Method 2: Try IP geolocation API that works with CORS
           try {
@@ -472,6 +493,36 @@ export function Pricing({ user }: PricingProps) {
           {isLoadingCurrency && (
             <p className="text-sm text-gray-500 mt-2">Loading local pricing...</p>
           )}
+          
+          {/* Debug buttons for testing */}
+          <div className="mt-4 flex gap-2 justify-center">
+            <button
+              onClick={() => {
+                setIsIndianUser(false)
+                setLocalCurrencyCode('USD')
+                setLocalCurrencySymbol('$')
+                setConvertedMonthlyPrice(3)
+                setConvertedYearlyPrice(15)
+                console.log('Forced USD mode')
+              }}
+              className="px-3 py-1 bg-blue-500 text-white text-xs rounded"
+            >
+              Force USD
+            </button>
+            <button
+              onClick={() => {
+                setIsIndianUser(true)
+                setLocalCurrencyCode('INR')
+                setLocalCurrencySymbol('₹')
+                setConvertedMonthlyPrice(300)
+                setConvertedYearlyPrice(1500)
+                console.log('Forced INR mode')
+              }}
+              className="px-3 py-1 bg-orange-500 text-white text-xs rounded"
+            >
+              Force INR
+            </button>
+          </div>
         </div>
 
         {/* Pricing Cards */}
