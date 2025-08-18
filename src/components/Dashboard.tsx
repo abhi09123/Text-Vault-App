@@ -434,7 +434,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
       if (error) throw error
 
-      // Real-time subscription will handle updating the capture
+      // Update local state immediately
+      setCaptures(prev => prev.map(c => 
+        c.id === updatedCapture.id ? { ...c, ...updatedCapture, updated_at: new Date().toISOString() } : c
+      ))
+
       // Update selected capture if it's the one being edited
       if (selectedCapture?.id === updatedCapture.id) {
         setSelectedCapture({ ...selectedCapture, ...updatedCapture, updated_at: new Date().toISOString() })
@@ -1182,59 +1186,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                     capture={capture}
                     folders={folders}
                     onDelete={handleDelete}
-                    onUpdate={async (id, updates) => {
-                      try {
-                        let finalUpdates = { ...updates }
-                        
-                        // Handle folder creation
-                        if (updates.createFolder) {
-                          const { data: newFolder, error: folderError } = await supabase
-                            .from('folders')
-                            .insert({ name: updates.createFolder, user_id: user.id })
-                            .select()
-                            .single()
-                          
-                          if (folderError) throw folderError
-                          
-                          // Add to folders list
-                          setFolders(prev => [...prev, newFolder])
-                          
-                          // Update capture with new folder
-                          finalUpdates = { folder_id: newFolder.id }
-                          delete finalUpdates.createFolder
-                        }
-                        
-                        console.log('Updating capture:', id, 'with:', finalUpdates)
-                        
-                        const { data, error } = await supabase
-                          .from('captures')
-                          .update(finalUpdates)
-                          .eq('id', id)
-                          .select('id, folder_id, title')
-                        
-                        console.log('Update result:', { data, error })
-                        
-                        if (data && data.length > 0) {
-                          console.log('Database updated successfully:', data[0])
-                        }
-                        
-                        if (error) throw error
-                        
-                        // Update local state immediately
-                        setCaptures(prev => prev.map(c => 
-                          c.id === id ? { ...c, ...finalUpdates } : c
-                        ))
-                        
-                        // Force refresh captures and folder counts
-                        if (finalUpdates.folder_id !== undefined) {
-                          await fetchCaptures()
-                          await calculateFolderCounts()
-                        }
-                      } catch (error) {
-                        console.error('Error updating capture:', error)
-                        alert('Failed to update capture. Please try again.')
-                      }
-                    }}
+                    onUpdate={handleUpdateCapture}
                     onClick={handleCaptureClick}
                   />
                 ))}

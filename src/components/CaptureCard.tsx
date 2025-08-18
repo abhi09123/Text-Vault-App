@@ -7,7 +7,7 @@ interface CaptureCardProps {
   capture: Capture
   folders: Folder[]
   onDelete: (id: string) => void
-  onUpdate: (id: string, updates: { folder_id?: string | null, tags?: string[], createFolder?: string }) => void
+  onUpdate: (id: string, updates: Partial<Capture>) => void
   onClick?: (capture: Capture) => void
 }
 
@@ -51,7 +51,15 @@ export function CaptureCard({ capture, folders, onDelete, onUpdate, onClick }: C
     e.stopPropagation()
     const folderId = selectedFolderId || null
     console.log('Saving folder assignment:', { captureId: capture.id, folderId, selectedFolderId })
-    onUpdate(capture.id, { folder_id: folderId })
+    // Use the original working update method
+    onUpdate(capture.id, { 
+      id: capture.id,
+      title: capture.title,
+      content: capture.content,
+      folder_id: folderId,
+      tags: capture.tags,
+      source_url: capture.source_url
+    })
     setHasUnsavedChanges(false)
   }
 
