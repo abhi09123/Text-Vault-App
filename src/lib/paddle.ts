@@ -3,8 +3,8 @@ export const PADDLE_CONFIG = {
   // Client token for Paddle Billing
   clientToken: process.env.VITE_PADDLE_CLIENT_TOKEN || '',
   
-  // Product IDs - Paddle Billing uses string IDs (pri_xxx)
-  products: {
+  // Price IDs - Paddle Billing uses price IDs (pri_xxx)
+  prices: {
     monthly: process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID || '',
     yearly: process.env.VITE_PADDLE_YEARLY_PRODUCT_ID || ''
   },
@@ -27,19 +27,17 @@ export const loadPaddleScript = (): Promise<void> => {
     
     script.onload = () => {
       if (window.Paddle) {
-        window.Paddle.Environment.set(PADDLE_CONFIG.environment === 'production' ? 'production' : 'sandbox')
+        const clientToken = process.env.VITE_PADDLE_CLIENT_TOKEN
         
-        // Use seller ID for initialization
-        const sellerId = process.env.VITE_PADDLE_VENDOR_ID
-        
-        if (sellerId) {
-          console.log('Initializing Paddle with seller ID:', sellerId)
+        if (clientToken) {
+          console.log('Initializing Paddle with client token')
           window.Paddle.Initialize({ 
-            seller: parseInt(sellerId)
+            token: clientToken,
+            environment: PADDLE_CONFIG.environment
           })
           console.log('Paddle initialized successfully')
         } else {
-          throw new Error('No Paddle seller ID provided')
+          throw new Error('No Paddle client token provided')
         }
         resolve()
       } else {
@@ -54,7 +52,7 @@ export const loadPaddleScript = (): Promise<void> => {
 
 // Initialize Paddle checkout
 export const initiatePaddleCheckout = async (
-  productId: string,
+  priceId: string,
   userEmail: string,
   userId: string,
   billingCycle: 'monthly' | 'yearly'
@@ -66,14 +64,10 @@ export const initiatePaddleCheckout = async (
       throw new Error('Paddle not loaded')
     }
 
-    console.log('Opening Paddle checkout with product:', productId)
+    console.log('Opening Paddle checkout with price ID:', priceId)
     
     window.Paddle.Checkout.open({
-      items: [{ priceId: productId, quantity: 1 }],
-      customer: { email: userEmail },
-      settings: {
-        successUrl: `${window.location.origin}/dashboard?payment=success`
-      }
+      items: [{ priceId: priceId, quantity: 1 }]
     })
   } catch (error) {
     console.error('Paddle checkout error:', error)
@@ -81,23 +75,14 @@ export const initiatePaddleCheckout = async (
   }
 }
 
-// Declare Paddle types for TypeScript (Paddle Billing)
+// Declare Paddle types for TypeScript (Paddle Billing v2)
 declare global {
   interface Window {
     Paddle: {
-      Environment: {
-        set: (env: 'production' | 'sandbox') => void
-      }
-      Initialize: (config: { seller: number }) => void
+      Initialize: (config: { token: string; environment: string }) => void
       Checkout: {
         open: (config: {
           items: Array<{ priceId: string; quantity: number }>
-          customer?: { email: string }
-          customData?: Record<string, string>
-          settings?: {
-            successUrl?: string
-            theme?: 'light' | 'dark'
-          }
         }) => void
       }
     }

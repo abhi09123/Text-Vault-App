@@ -130,12 +130,12 @@ export function Pricing({ user }: PricingProps) {
     }
 
     try {
-      const productId = billingCycle === 'monthly' 
-        ? PADDLE_CONFIG.products.monthly 
-        : PADDLE_CONFIG.products.yearly
+      const priceId = billingCycle === 'monthly' 
+        ? PADDLE_CONFIG.prices.monthly 
+        : PADDLE_CONFIG.prices.yearly
 
       await initiatePaddleCheckout(
-        productId,
+        priceId,
         user.email || '',
         user.id,
         billingCycle
