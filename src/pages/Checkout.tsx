@@ -23,8 +23,7 @@ export function Checkout() {
           try {
             console.log('Initializing Paddle...')
             window.Paddle.Initialize({
-              token: import.meta.env.VITE_PADDLE_CLIENT_TOKEN || '',
-              environment: 'sandbox'
+              token: import.meta.env.VITE_PADDLE_CLIENT_TOKEN || ''
             })
             
             console.log('Opening checkout for transaction:', transactionId)
@@ -105,7 +104,7 @@ export function Checkout() {
 declare global {
   interface Window {
     Paddle: {
-      Initialize: (config: { token: string; environment: string }) => void
+      Initialize: (config: { token: string }) => void
       Checkout: {
         open: (config: { transactionId: string }) => void
       }
