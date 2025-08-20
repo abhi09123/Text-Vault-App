@@ -141,6 +141,8 @@ export function Pricing({ user }: PricingProps) {
         throw new Error('Price ID not configured for ' + cycle + ' billing')
       }
 
+      console.log('Calling Supabase function: create-paddle-checkout')
+      
       const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
         body: {
           priceId: priceId,
@@ -153,8 +155,13 @@ export function Pricing({ user }: PricingProps) {
       console.log('Supabase function response:', { data, error })
 
       if (error) {
-        console.error('Supabase function error:', error)
-        throw new Error(`Function error: ${error.message || 'Failed to create checkout'}`)
+        console.error('Supabase function error details:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        })
+        throw new Error(`Function error: ${error.message || error.details || 'Failed to create checkout'}`)
       }
 
       if (data?.success && data?.checkoutUrl) {
