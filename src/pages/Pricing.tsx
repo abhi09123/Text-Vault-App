@@ -6,6 +6,7 @@ import { User } from '@supabase/supabase-js'
 import { AppHeader } from '../components/AppHeader'
 import { supabase } from '../lib/supabase'
 import { Profile } from '../types/database'
+import { initiatePaddleCheckout, PADDLE_CONFIG } from '../lib/paddle'
 
 interface PricingProps {
   user: User | null
@@ -18,7 +19,7 @@ export function Pricing({ user }: PricingProps) {
   const [isActivatingTrial, setIsActivatingTrial] = useState(false)
   const navigate = useNavigate()
 
-  // Fixed pricing in USD
+  // Fixed global pricing in USD
   const monthlyPrice = 4
   const yearlyPrice = 15
 
@@ -122,8 +123,27 @@ export function Pricing({ user }: PricingProps) {
     }
   }
 
-  const handleUpgrade = () => {
-    alert('Payment integration coming soon! Paddle checkout will be implemented.')
+  const handleUpgrade = async (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
+    if (!user) {
+      navigate('/auth')
+      return
+    }
+
+    try {
+      const productId = billingCycle === 'monthly' 
+        ? PADDLE_CONFIG.products.monthly 
+        : PADDLE_CONFIG.products.yearly
+
+      await initiatePaddleCheckout(
+        productId,
+        user.email || '',
+        user.id,
+        billingCycle
+      )
+    } catch (error) {
+      console.error('Paddle checkout error:', error)
+      alert('Failed to open checkout. Please try again.')
+    }
   }
 
   const handleLoginToUpgrade = () => {
