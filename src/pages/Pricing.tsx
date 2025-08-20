@@ -151,11 +151,7 @@ export function Pricing({ user }: PricingProps) {
         billingCycle: String(cycle)
       }
       
-      // Test mode - use 'test' as priceId to verify function works
-      if (priceId === 'pri_01k334yw5cfhjc7qs8mm98kmkc') {
-        requestData.priceId = 'test'
-        console.log('Using test mode to verify function')
-      }
+
       
       console.log('Clean request data:', requestData)
       

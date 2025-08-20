@@ -49,7 +49,10 @@ serve(async (req) => {
         billing_cycle: billingCycle
       },
       checkout: {
-        url: `${req.headers.get('origin')}/dashboard?payment=success`
+        settings: {
+          success_url: `${req.headers.get('origin')}/dashboard?payment=success`,
+          cancel_url: `${req.headers.get('origin')}/pricing?payment=cancelled`
+        }
       }
     }
 
