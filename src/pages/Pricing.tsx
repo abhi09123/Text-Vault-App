@@ -173,6 +173,7 @@ export function Pricing({ user }: PricingProps) {
         console.log('Redirecting to Paddle checkout:', data.checkoutUrl)
         window.location.href = data.checkoutUrl
       } else {
+        console.error('Function returned:', data)
         throw new Error(data?.error || 'No checkout URL received')
       }
     } catch (error: any) {

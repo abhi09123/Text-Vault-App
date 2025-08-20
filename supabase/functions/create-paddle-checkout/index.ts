@@ -14,6 +14,20 @@ serve(async (req) => {
     const { priceId, userEmail, userId, billingCycle } = await req.json()
     
     console.log('Creating Paddle checkout:', { priceId, userEmail, userId, billingCycle })
+    
+    // Test: Return a fake checkout URL to see if frontend works
+    if (priceId === 'test') {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          checkoutUrl: 'https://checkout.paddle.com/test-url'
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200,
+        }
+      )
+    }
 
     // Paddle API credentials
     const paddleApiKey = Deno.env.get('PADDLE_API_KEY')
