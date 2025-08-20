@@ -131,18 +131,33 @@ export function Pricing({ user }: PricingProps) {
 
     try {
       const priceId = billingCycle === 'monthly' 
-        ? PADDLE_CONFIG.prices.monthly 
-        : PADDLE_CONFIG.prices.yearly
+        ? monthlyPrice === 4 ? process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID : ''
+        : yearlyPrice === 15 ? process.env.VITE_PADDLE_YEARLY_PRODUCT_ID : ''
 
-      await initiatePaddleCheckout(
-        priceId,
-        user.email || '',
-        user.id,
-        billingCycle
-      )
+      console.log('Creating checkout for:', { priceId, billingCycle, userEmail: user.email })
+
+      const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
+        body: {
+          priceId,
+          userEmail: user.email,
+          userId: user.id,
+          billingCycle
+        }
+      })
+
+      if (error) {
+        throw new Error(error.message || 'Failed to create checkout')
+      }
+
+      if (data?.success && data?.checkoutUrl) {
+        console.log('Redirecting to Paddle checkout:', data.checkoutUrl)
+        window.location.href = data.checkoutUrl
+      } else {
+        throw new Error('No checkout URL received')
+      }
     } catch (error) {
       console.error('Paddle checkout error:', error)
-      alert('Failed to open checkout. Please try again.')
+      alert('Failed to create checkout. Please try again.')
     }
   }
 

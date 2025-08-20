@@ -18,34 +18,29 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Get webhook data
-    const body = await req.text()
-    const data = new URLSearchParams(body)
+    // Get webhook data (JSON format for new API)
+    const webhookData = await req.json()
     
-    console.log('Paddle webhook received:', Object.fromEntries(data))
+    console.log('Paddle webhook received:', webhookData)
 
-    // Verify webhook (optional but recommended)
-    // You should implement Paddle webhook signature verification here
+    const eventType = webhookData.event_type
+    const customData = webhookData.data?.custom_data
     
-    const alertName = data.get('alert_name')
-    const passthrough = data.get('passthrough')
-    
-    if (!passthrough) {
-      throw new Error('No passthrough data found')
+    if (!customData?.user_id) {
+      throw new Error('No user ID found in webhook data')
     }
 
-    const passthroughData = JSON.parse(passthrough)
-    const userId = passthroughData.userId
-    const billingCycle = passthroughData.billingCycle
+    const userId = customData.user_id
+    const billingCycle = customData.billing_cycle
 
-    console.log('Processing webhook for user:', userId, 'event:', alertName)
+    console.log('Processing webhook for user:', userId, 'event:', eventType)
 
-    switch (alertName) {
-      case 'subscription_created':
-      case 'subscription_payment_succeeded': {
-        const subscriptionId = data.get('subscription_id')
-        const nextBillDate = data.get('next_bill_date')
-        const status = data.get('status')
+    switch (eventType) {
+      case 'subscription.created':
+      case 'transaction.completed': {
+        const subscriptionId = webhookData.data?.subscription?.id
+        const nextBillDate = webhookData.data?.subscription?.next_billed_at
+        const status = webhookData.data?.status
         
         // Update user profile to Pro
         const { error } = await supabase
@@ -71,13 +66,13 @@ serve(async (req) => {
         break
       }
 
-      case 'subscription_cancelled':
-      case 'subscription_payment_failed': {
+      case 'subscription.canceled':
+      case 'transaction.payment_failed': {
         // Update user profile to cancelled/failed
         const { error } = await supabase
           .from('profiles')
           .update({
-            payment_status: alertName === 'subscription_cancelled' ? 'cancelled' : 'failed',
+            payment_status: eventType === 'subscription.canceled' ? 'cancelled' : 'failed',
             is_active: false,
             updated_at: new Date().toISOString()
           })
@@ -88,12 +83,12 @@ serve(async (req) => {
           throw error
         }
 
-        console.log('Updated subscription status for user:', userId, 'to:', alertName)
+        console.log('Updated subscription status for user:', userId, 'to:', eventType)
         break
       }
 
       default:
-        console.log('Unhandled webhook event:', alertName)
+        console.log('Unhandled webhook event:', eventType)
     }
 
     return new Response(
