@@ -35,8 +35,8 @@ serve(async (req) => {
       throw new Error('Paddle API key not configured')
     }
 
-    // Create checkout session via Paddle API
-    const checkoutData = {
+    // Create transaction via Paddle API
+    const transactionData = {
       items: [
         {
           price_id: priceId,
@@ -48,21 +48,20 @@ serve(async (req) => {
         user_id: userId,
         billing_cycle: billingCycle
       },
-      return_url: `${req.headers.get('origin')}/dashboard?payment=success`,
-      success_url: `${req.headers.get('origin')}/dashboard?payment=success`,
-      cancel_url: `${req.headers.get('origin')}/pricing?payment=cancelled`,
-      discount_id: null
+      checkout: {
+        url: `${req.headers.get('origin')}/dashboard?payment=success`
+      }
     }
 
-    console.log('Sending to Paddle API:', checkoutData)
+    console.log('Sending to Paddle API:', transactionData)
 
-    const response = await fetch('https://api.paddle.com/checkout-sessions', {
+    const response = await fetch('https://api.paddle.com/transactions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${paddleApiKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(checkoutData)
+      body: JSON.stringify(transactionData)
     })
 
     const result = await response.json()
@@ -76,7 +75,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        checkoutUrl: result.data.url || result.data.checkout?.url
+        checkoutUrl: result.data.checkout.url
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
