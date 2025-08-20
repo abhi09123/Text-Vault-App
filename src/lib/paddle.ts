@@ -1,19 +1,19 @@
 // Paddle configuration and utilities
 export const PADDLE_CONFIG = {
-  // Replace with your actual Paddle vendor ID (must be integer)
-  vendorId: parseInt(process.env.VITE_PADDLE_VENDOR_ID || '0'),
+  // Client token for Paddle Billing
+  clientToken: process.env.VITE_PADDLE_CLIENT_TOKEN || '',
   
-  // Product IDs - replace with your actual Paddle product IDs (must be integers)
+  // Product IDs - Paddle Billing uses string IDs (pri_xxx)
   products: {
-    monthly: parseInt(process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID || '0'),
-    yearly: parseInt(process.env.VITE_PADDLE_YEARLY_PRODUCT_ID || '0')
+    monthly: process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID || '',
+    yearly: process.env.VITE_PADDLE_YEARLY_PRODUCT_ID || ''
   },
   
   // Environment
   environment: process.env.NODE_ENV === 'production' ? 'production' : 'sandbox'
 }
 
-// Load Paddle.js script
+// Load Paddle.js script (Paddle Billing - new version)
 export const loadPaddleScript = (): Promise<void> => {
   return new Promise((resolve, reject) => {
     if (window.Paddle) {
@@ -22,13 +22,14 @@ export const loadPaddleScript = (): Promise<void> => {
     }
 
     const script = document.createElement('script')
-    script.src = 'https://cdn.paddle.com/paddle/paddle.js'
+    script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js'
     script.async = true
     
     script.onload = () => {
       if (window.Paddle) {
-        window.Paddle.Setup({ 
-          vendor: PADDLE_CONFIG.vendorId,
+        window.Paddle.Environment.set(PADDLE_CONFIG.environment === 'production' ? 'production' : 'sandbox')
+        window.Paddle.Initialize({ 
+          token: process.env.VITE_PADDLE_CLIENT_TOKEN || '',
           eventCallback: (data: any) => {
             console.log('Paddle event:', data)
           }
@@ -59,20 +60,16 @@ export const initiatePaddleCheckout = async (
     }
 
     window.Paddle.Checkout.open({
-      product: parseInt(productId),
-      email: userEmail,
-      passthrough: JSON.stringify({
+      items: [{ priceId: productId, quantity: 1 }],
+      customer: { email: userEmail },
+      customData: {
         userId,
         billingCycle,
-        timestamp: Date.now()
-      }),
-      successCallback: (data: any) => {
-        console.log('Payment successful:', data)
-        // Redirect to success page or dashboard
-        window.location.href = '/dashboard?payment=success'
+        timestamp: Date.now().toString()
       },
-      closeCallback: (data: any) => {
-        console.log('Checkout closed:', data)
+      settings: {
+        successUrl: `${window.location.origin}/dashboard?payment=success`,
+        theme: 'light'
       }
     })
   } catch (error) {
@@ -81,18 +78,23 @@ export const initiatePaddleCheckout = async (
   }
 }
 
-// Declare Paddle types for TypeScript
+// Declare Paddle types for TypeScript (Paddle Billing)
 declare global {
   interface Window {
     Paddle: {
-      Setup: (config: { vendor: number; eventCallback?: (data: any) => void }) => void
+      Environment: {
+        set: (env: 'production' | 'sandbox') => void
+      }
+      Initialize: (config: { token: string; eventCallback?: (data: any) => void }) => void
       Checkout: {
         open: (config: {
-          product: number
-          email: string
-          passthrough: string
-          successCallback?: (data: any) => void
-          closeCallback?: (data: any) => void
+          items: Array<{ priceId: string; quantity: number }>
+          customer?: { email: string }
+          customData?: Record<string, string>
+          settings?: {
+            successUrl?: string
+            theme?: 'light' | 'dark'
+          }
         }) => void
       }
     }
