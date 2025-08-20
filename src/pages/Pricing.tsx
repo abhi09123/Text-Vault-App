@@ -143,13 +143,18 @@ export function Pricing({ user }: PricingProps) {
 
       console.log('Calling Supabase function: create-paddle-checkout')
       
+      // Create clean data object - no React objects or events
+      const requestData = {
+        priceId: String(priceId),
+        userEmail: String(user.email || ''),
+        userId: String(user.id),
+        billingCycle: String(cycle)
+      }
+      
+      console.log('Clean request data:', requestData)
+      
       const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
-        body: {
-          priceId: priceId,
-          userEmail: user.email || '',
-          userId: user.id,
-          billingCycle: cycle
-        }
+        body: requestData
       })
 
       console.log('Supabase function response:', { data, error })
