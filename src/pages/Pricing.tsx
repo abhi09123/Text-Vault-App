@@ -151,6 +151,12 @@ export function Pricing({ user }: PricingProps) {
         billingCycle: String(cycle)
       }
       
+      // Test mode - use 'test' as priceId to verify function works
+      if (priceId === 'pri_01k334yw5cfhjc7qs8mm98kmkc') {
+        requestData.priceId = 'test'
+        console.log('Using test mode to verify function')
+      }
+      
       console.log('Clean request data:', requestData)
       
       const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
@@ -168,6 +174,11 @@ export function Pricing({ user }: PricingProps) {
         })
         throw new Error(`Function error: ${error.message || error.details || 'Failed to create checkout'}`)
       }
+      
+      if (!data) {
+        console.error('No data returned from function')
+        throw new Error('No response data from checkout function')
+      }
 
       if (data?.success && data?.checkoutUrl) {
         console.log('Redirecting to Paddle checkout:', data.checkoutUrl)
@@ -179,7 +190,10 @@ export function Pricing({ user }: PricingProps) {
     } catch (error: any) {
       console.error('Paddle checkout error:', error)
       const errorMessage = error?.message || 'Unknown error occurred'
+      
+      // Don't redirect to dashboard on error - show alert instead
       alert(`Failed to create checkout: ${errorMessage}. Please try again.`)
+      return // Stop execution, don't redirect
     }
   }
 
