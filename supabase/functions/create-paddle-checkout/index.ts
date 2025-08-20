@@ -42,7 +42,7 @@ serve(async (req) => {
 
     console.log('Sending to Paddle API:', checkoutData)
 
-    const response = await fetch('https://api.paddle.com/transactions', {
+    const response = await fetch('https://api.paddle.com/checkout-sessions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${paddleApiKey}`,
@@ -62,7 +62,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        checkoutUrl: result.data.checkout.url
+        checkoutUrl: result.data.url || result.data.checkout?.url
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
