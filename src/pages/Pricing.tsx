@@ -148,7 +148,8 @@ export function Pricing({ user }: PricingProps) {
       console.log('Supabase function response:', { data, error })
 
       if (error) {
-        throw new Error(error.message || 'Failed to create checkout')
+        console.error('Supabase function error:', error)
+        throw new Error(`Function error: ${error.message || 'Failed to create checkout'}`)
       }
 
       if (data?.success && data?.checkoutUrl) {
@@ -157,9 +158,10 @@ export function Pricing({ user }: PricingProps) {
       } else {
         throw new Error(data?.error || 'No checkout URL received')
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Paddle checkout error:', error)
-      alert(`Failed to create checkout: ${error.message}. Please try again.`)
+      const errorMessage = error?.message || 'Unknown error occurred'
+      alert(`Failed to create checkout: ${errorMessage}. Please try again.`)
     }
   }
 
