@@ -29,25 +29,17 @@ export const loadPaddleScript = (): Promise<void> => {
       if (window.Paddle) {
         window.Paddle.Environment.set(PADDLE_CONFIG.environment === 'production' ? 'production' : 'sandbox')
         
-        const clientToken = process.env.VITE_PADDLE_CLIENT_TOKEN
+        // Use seller ID for initialization
         const sellerId = process.env.VITE_PADDLE_VENDOR_ID
         
-        if (clientToken && clientToken !== '') {
+        if (sellerId) {
+          console.log('Initializing Paddle with seller ID:', sellerId)
           window.Paddle.Initialize({ 
-            token: clientToken,
-            eventCallback: (data: any) => {
-              console.log('Paddle event:', data)
-            }
+            seller: parseInt(sellerId)
           })
-        } else if (sellerId) {
-          window.Paddle.Initialize({ 
-            seller: parseInt(sellerId),
-            eventCallback: (data: any) => {
-              console.log('Paddle event:', data)
-            }
-          })
+          console.log('Paddle initialized successfully')
         } else {
-          throw new Error('No Paddle token or seller ID provided')
+          throw new Error('No Paddle seller ID provided')
         }
         resolve()
       } else {
@@ -74,17 +66,13 @@ export const initiatePaddleCheckout = async (
       throw new Error('Paddle not loaded')
     }
 
+    console.log('Opening Paddle checkout with product:', productId)
+    
     window.Paddle.Checkout.open({
       items: [{ priceId: productId, quantity: 1 }],
       customer: { email: userEmail },
-      customData: {
-        userId,
-        billingCycle,
-        timestamp: Date.now().toString()
-      },
       settings: {
-        successUrl: `${window.location.origin}/dashboard?payment=success`,
-        theme: 'light'
+        successUrl: `${window.location.origin}/dashboard?payment=success`
       }
     })
   } catch (error) {
@@ -100,7 +88,7 @@ declare global {
       Environment: {
         set: (env: 'production' | 'sandbox') => void
       }
-      Initialize: (config: { token?: string; seller?: number; eventCallback?: (data: any) => void }) => void
+      Initialize: (config: { seller: number }) => void
       Checkout: {
         open: (config: {
           items: Array<{ priceId: string; quantity: number }>
