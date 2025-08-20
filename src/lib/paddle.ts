@@ -28,12 +28,27 @@ export const loadPaddleScript = (): Promise<void> => {
     script.onload = () => {
       if (window.Paddle) {
         window.Paddle.Environment.set(PADDLE_CONFIG.environment === 'production' ? 'production' : 'sandbox')
-        window.Paddle.Initialize({ 
-          token: process.env.VITE_PADDLE_CLIENT_TOKEN || '',
-          eventCallback: (data: any) => {
-            console.log('Paddle event:', data)
-          }
-        })
+        
+        const clientToken = process.env.VITE_PADDLE_CLIENT_TOKEN
+        const sellerId = process.env.VITE_PADDLE_VENDOR_ID
+        
+        if (clientToken && clientToken !== '') {
+          window.Paddle.Initialize({ 
+            token: clientToken,
+            eventCallback: (data: any) => {
+              console.log('Paddle event:', data)
+            }
+          })
+        } else if (sellerId) {
+          window.Paddle.Initialize({ 
+            seller: parseInt(sellerId),
+            eventCallback: (data: any) => {
+              console.log('Paddle event:', data)
+            }
+          })
+        } else {
+          throw new Error('No Paddle token or seller ID provided')
+        }
         resolve()
       } else {
         reject(new Error('Paddle failed to load'))
@@ -85,7 +100,7 @@ declare global {
       Environment: {
         set: (env: 'production' | 'sandbox') => void
       }
-      Initialize: (config: { token: string; eventCallback?: (data: any) => void }) => void
+      Initialize: (config: { token?: string; seller?: number; eventCallback?: (data: any) => void }) => void
       Checkout: {
         open: (config: {
           items: Array<{ priceId: string; quantity: number }>
