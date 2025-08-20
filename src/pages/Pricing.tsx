@@ -123,25 +123,30 @@ export function Pricing({ user }: PricingProps) {
     }
   }
 
-  const handleUpgrade = async (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
+  const handleUpgrade = async (billingCycle?: 'monthly' | 'yearly') => {
+    const cycle = billingCycle || selectedBillingCycle
     if (!user) {
       navigate('/auth')
       return
     }
 
     try {
-      const priceId = billingCycle === 'monthly' 
-        ? process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID 
-        : process.env.VITE_PADDLE_YEARLY_PRODUCT_ID
+      const priceId = cycle === 'monthly' 
+        ? import.meta.env.VITE_PADDLE_MONTHLY_PRODUCT_ID 
+        : import.meta.env.VITE_PADDLE_YEARLY_PRODUCT_ID
 
-      console.log('Creating checkout for:', { priceId, billingCycle, userEmail: user.email })
+      console.log('Creating checkout for:', { priceId, billingCycle: cycle, userEmail: user.email })
+      
+      if (!priceId) {
+        throw new Error('Price ID not configured for ' + cycle + ' billing')
+      }
 
       const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
         body: {
           priceId: priceId,
           userEmail: user.email || '',
           userId: user.id,
-          billingCycle: billingCycle
+          billingCycle: cycle
         }
       })
 
