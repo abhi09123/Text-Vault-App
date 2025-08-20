@@ -1,12 +1,12 @@
 // Paddle configuration and utilities
 export const PADDLE_CONFIG = {
-  // Replace with your actual Paddle vendor ID
-  vendorId: process.env.VITE_PADDLE_VENDOR_ID || 'your-paddle-vendor-id',
+  // Replace with your actual Paddle vendor ID (must be integer)
+  vendorId: parseInt(process.env.VITE_PADDLE_VENDOR_ID || '0'),
   
-  // Product IDs - replace with your actual Paddle product IDs
+  // Product IDs - replace with your actual Paddle product IDs (must be integers)
   products: {
-    monthly: process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID || 'your-monthly-product-id',
-    yearly: process.env.VITE_PADDLE_YEARLY_PRODUCT_ID || 'your-yearly-product-id'
+    monthly: parseInt(process.env.VITE_PADDLE_MONTHLY_PRODUCT_ID || '0'),
+    yearly: parseInt(process.env.VITE_PADDLE_YEARLY_PRODUCT_ID || '0')
   },
   
   // Environment
@@ -28,7 +28,7 @@ export const loadPaddleScript = (): Promise<void> => {
     script.onload = () => {
       if (window.Paddle) {
         window.Paddle.Setup({ 
-          vendor: parseInt(PADDLE_CONFIG.vendorId),
+          vendor: PADDLE_CONFIG.vendorId,
           eventCallback: (data: any) => {
             console.log('Paddle event:', data)
           }
