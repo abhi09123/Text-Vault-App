@@ -548,7 +548,13 @@
             <div class="voice-controls">
               <label class="form-label">Content</label>
               <button class="voice-btn" id="voice-btn" title="Voice recording">
-                🎤
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 1-3 3 3 3 3-3-3-3Z"/>
+                  <path d="M8 11v3a4 4 0 0 0 8 0v-3"/>
+                  <path d="M8 10V6a4 4 0 0 1 8 0v4"/>
+                  <path d="M12 19v3"/>
+                  <path d="M5 19h14"/>
+                </svg>
               </button>
               <span class="voice-status" id="voice-status" style="display: none;">Recording...</span>
             </div>
@@ -585,6 +591,9 @@
       const loginLink = this.shadow.querySelector('#login-link');
       const voiceBtn = this.shadow.querySelector('#voice-btn');
 
+      // Store user profile for voice feature check
+      this.userProfile = profileResponse?.profile;
+      
       closeBtn?.addEventListener('click', () => this.hideWidget());
       cancelBtn?.addEventListener('click', () => this.hideWidget());
       saveBtn?.addEventListener('click', () => this.saveContent());
@@ -592,9 +601,10 @@
         e.preventDefault();
         this.openPopup();
       });
-      voiceBtn?.addEventListener('click', () => this.toggleVoiceRecording());
+      voiceBtn?.addEventListener('click', () => this.handleVoiceClick());
       
       this.setupVoiceRecognition();
+      this.updateVoiceButtonState();
     }
 
     setupEventListeners() {
@@ -907,11 +917,55 @@
       };
     }
 
-    toggleVoiceRecording() {
+    handleVoiceClick() {
+      // Check if user has Pro access
+      const hasProAccess = this.userProfile && 
+        (this.userProfile.plan === 'pro' && 
+         (this.userProfile.payment_status === 'trial' || this.userProfile.is_active));
+      
+      if (!hasProAccess) {
+        this.showUpgradeNotice('Voice recording is a Pro feature. Upgrade to unlock voice notes!');
+        return;
+      }
+      
       if (this.isRecording) {
         this.stopVoiceRecording();
       } else {
         this.startVoiceRecording();
+      }
+    }
+    
+    updateVoiceButtonState() {
+      const voiceBtn = this.shadow.querySelector('#voice-btn');
+      if (!voiceBtn) return;
+      
+      const hasProAccess = this.userProfile && 
+        (this.userProfile.plan === 'pro' && 
+         (this.userProfile.payment_status === 'trial' || this.userProfile.is_active));
+      
+      if (!hasProAccess) {
+        voiceBtn.style.opacity = '0.6';
+        voiceBtn.title = 'Voice recording (Pro feature)';
+        
+        // Add Pro badge if not exists
+        if (!voiceBtn.querySelector('.pro-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'pro-badge';
+          badge.textContent = 'Pro';
+          badge.style.cssText = `
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #fbbf24;
+            color: #92400e;
+            font-size: 10px;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+          `;
+          voiceBtn.style.position = 'relative';
+          voiceBtn.appendChild(badge);
+        }
       }
     }
 
@@ -927,7 +981,7 @@
         
         if (voiceBtn) {
           voiceBtn.classList.add('recording');
-          voiceBtn.innerHTML = '⏹️';
+          voiceBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
         }
         if (voiceStatus) {
           voiceStatus.style.display = 'inline';
@@ -948,7 +1002,7 @@
       
       if (voiceBtn) {
         voiceBtn.classList.remove('recording');
-        voiceBtn.innerHTML = '🎤';
+        voiceBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 1-3 3 3 3 3-3-3-3Z"/><path d="M8 11v3a4 4 0 0 0 8 0v-3"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/><path d="M12 19v3"/><path d="M5 19h14"/></svg>';
       }
       if (voiceStatus) {
         voiceStatus.style.display = 'none';

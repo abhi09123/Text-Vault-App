@@ -325,6 +325,10 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                       onError={(error) => {
                         console.error('Voice recording error:', error);
                       }}
+                      isProUser={isProUser}
+                      onUpgradeClick={() => {
+                        alert('Voice recording is a Pro feature. Upgrade to Pro to use voice notes!');
+                      }}
                     />
                   </div>
                   <ReactQuill

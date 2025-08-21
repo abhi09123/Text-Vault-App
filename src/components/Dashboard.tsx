@@ -15,6 +15,9 @@ import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, Lay
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
 import { getAutoTags } from '../lib/autoTagger'
+import { getVoiceTags } from '../lib/voiceTagger'
+import { getClipboardTags } from '../lib/clipboardTagger'
+import { ClipboardMonitor } from './ClipboardMonitor'
 
 interface DashboardProps {
   user: SupabaseUser
@@ -47,6 +50,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [pendingCapturesCount, setPendingCapturesCount] = useState(0)
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
+  const [clipboardMonitorEnabled, setClipboardMonitorEnabled] = useState(false)
   const navigate = useNavigate()
 
   // Helper function to check if user has active Pro access
@@ -564,8 +568,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       const cleanContent = sanitizeString(newCaptureData.content || '', 50000)
       const cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
       
-      // Auto-tag based on source URL
-      const autoTags = newCaptureData.source_url ? getAutoTags(newCaptureData.source_url) : []
+      // Check if this is a voice note (no source URL means created in dashboard)
+      const isVoiceNote = !newCaptureData.source_url
+      
+      // Auto-tag based on source URL or voice note
+      let autoTags = []
+      if (isVoiceNote) {
+        autoTags = getVoiceTags(cleanContent)
+      } else {
+        autoTags = getAutoTags(newCaptureData.source_url)
+      }
+      
       const userTags = (newCaptureData.tags || []).map(tag => sanitizeString(tag, 50))
       const allTags = [...new Set([...autoTags, ...userTags])].slice(0, 20)
       
@@ -977,6 +990,23 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               />
             )}
             
+            {/* Clipboard Monitor */}
+            <div className="mb-6">
+              <ClipboardMonitor
+                isEnabled={clipboardMonitorEnabled}
+                onToggle={setClipboardMonitorEnabled}
+                onSaveClipboard={(text) => {
+                  const clipboardTags = getClipboardTags(text);
+                  handleCreateCapture({
+                    title: text.length > 50 ? text.substring(0, 50) + '...' : text,
+                    content: text,
+                    tags: clipboardTags
+                  });
+                }}
+                isProUser={hasActiveProAccess(profile)}
+              />
+            </div>
+
             {/* Action Buttons */}
             {hasActiveProAccess(profile) ? (
               <div className="mb-6 flex gap-2">

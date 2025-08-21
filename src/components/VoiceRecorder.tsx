@@ -4,9 +4,16 @@ import { Mic, MicOff, Square } from 'lucide-react';
 interface VoiceRecorderProps {
   onTranscription: (text: string) => void;
   onError: (error: string) => void;
+  isProUser?: boolean;
+  onUpgradeClick?: () => void;
 }
 
-export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscription, onError }) => {
+export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ 
+  onTranscription, 
+  onError, 
+  isProUser = false,
+  onUpgradeClick 
+}) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -52,6 +59,11 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscription, o
   }, [onTranscription, onError]);
 
   const startRecording = () => {
+    if (!isProUser) {
+      onUpgradeClick?.();
+      return;
+    }
+    
     if (!recognitionRef.current) return;
     
     try {
@@ -79,17 +91,27 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscription, o
 
   return (
     <div className="flex items-center gap-2">
-      <button
-        onClick={isRecording ? stopRecording : startRecording}
-        className={`p-2 rounded-full transition-colors ${
-          isRecording 
-            ? 'bg-red-500 text-white hover:bg-red-600' 
-            : 'bg-blue-500 text-white hover:bg-blue-600'
-        }`}
-        title={isRecording ? 'Stop recording' : 'Start voice recording'}
-      >
-        {isRecording ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-      </button>
+      <div className="relative">
+        <button
+          onClick={isRecording ? stopRecording : startRecording}
+          disabled={!isProUser && !isRecording}
+          className={`p-2 rounded-full transition-colors ${
+            isRecording 
+              ? 'bg-red-500 text-white hover:bg-red-600' 
+              : isProUser
+              ? 'bg-blue-500 text-white hover:bg-blue-600'
+              : 'bg-gray-300 text-gray-500 cursor-pointer hover:bg-gray-400'
+          }`}
+          title={isRecording ? 'Stop recording' : isProUser ? 'Start voice recording' : 'Voice recording (Pro feature)'}
+        >
+          {isRecording ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        </button>
+        {!isProUser && (
+          <span className="absolute -top-1 -right-1 text-xs bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded-full font-medium">
+            Pro
+          </span>
+        )}
+      </div>
       {isRecording && (
         <span className="text-sm text-red-600 animate-pulse">Recording...</span>
       )}
