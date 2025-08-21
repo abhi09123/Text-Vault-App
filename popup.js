@@ -9,6 +9,7 @@ class PopupController {
     this.setupEventListeners();
     this.loadSavedCredentials();
     this.checkAuthStatus();
+    this.loadClipboardSettings();
   }
 
   // Helper function to check if user has active Pro access
@@ -79,6 +80,11 @@ class PopupController {
       tab.addEventListener('click', () => {
         this.switchTab(tab.dataset.section);
       });
+    });
+
+    // Clipboard toggle
+    document.getElementById('clipboard-toggle').addEventListener('change', (e) => {
+      this.toggleClipboardMonitor(e.target.checked);
     });
   }
 
@@ -656,6 +662,62 @@ class PopupController {
     }
     
     confirmationSection.classList.remove('hidden');
+  }
+
+  async loadClipboardSettings() {
+    try {
+      const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
+      const toggle = document.getElementById('clipboard-toggle');
+      const proBadge = document.getElementById('clipboard-pro-badge');
+      
+      if (response.success) {
+        toggle.checked = response.enabled;
+      }
+      
+      // Show/hide Pro badge based on user plan
+      const profile = await chrome.runtime.sendMessage({ action: 'getUserProfile' });
+      if (profile.success && profile.profile) {
+        const hasProAccess = this.hasActiveProAccess(profile.profile);
+        if (!hasProAccess) {
+          proBadge.style.display = 'inline';
+          toggle.disabled = true;
+          toggle.parentElement.style.opacity = '0.6';
+        }
+      }
+    } catch (error) {
+      console.error('Error loading clipboard settings:', error);
+    }
+  }
+
+  async toggleClipboardMonitor(enabled) {
+    try {
+      // Check if user has Pro access
+      const profile = await chrome.runtime.sendMessage({ action: 'getUserProfile' });
+      if (profile.success && profile.profile) {
+        const hasProAccess = this.hasActiveProAccess(profile.profile);
+        if (!hasProAccess) {
+          this.showError('Clipboard monitoring is a Pro feature. Upgrade to Pro to enable this feature.');
+          document.getElementById('clipboard-toggle').checked = false;
+          return;
+        }
+      }
+      
+      const response = await chrome.runtime.sendMessage({ 
+        action: 'setClipboardSettings',
+        data: { enabled }
+      });
+      
+      if (response.success) {
+        this.showSuccess(enabled ? 'Clipboard monitoring enabled!' : 'Clipboard monitoring disabled');
+      } else {
+        this.showError('Failed to update clipboard settings');
+        document.getElementById('clipboard-toggle').checked = !enabled;
+      }
+    } catch (error) {
+      console.error('Error toggling clipboard monitor:', error);
+      this.showError('Failed to update clipboard settings');
+      document.getElementById('clipboard-toggle').checked = !enabled;
+    }
   }
 }
 

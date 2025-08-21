@@ -339,6 +339,69 @@
       opacity: 0.7;
       margin-top: 8px;
     }
+    
+    .clipboard-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+    }
+    
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      flex: 1;
+    }
+    
+    .toggle-label input[type="checkbox"] {
+      display: none;
+    }
+    
+    .toggle-slider {
+      width: 40px;
+      height: 20px;
+      background: #ccc;
+      border-radius: 20px;
+      position: relative;
+      transition: background 0.3s;
+      margin-right: 10px;
+    }
+    
+    .toggle-slider:before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s;
+    }
+    
+    .toggle-label input[type="checkbox"]:checked + .toggle-slider {
+      background: #10b981;
+    }
+    
+    .toggle-label input[type="checkbox"]:checked + .toggle-slider:before {
+      transform: translateX(20px);
+    }
+    
+    .toggle-text {
+      font-size: 14px;
+      color: #374151;
+    }
+    
+    .pro-badge {
+      background: #fbbf24;
+      color: #92400e;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+      margin-left: 8px;
+    }
   </style>
 </head>
 <body>
@@ -427,17 +490,33 @@
         </div>
 
         <div id="settings-tab" class="tab-content hidden">
-          <div class="mb-4">
-            <h3 class="text-sm font-medium text-gray-700 mb-3">Legal & Privacy</h3>
-            <div class="space-y-2">
-              <a href="#" id="privacy-policy-link" class="block text-sm text-indigo-600 hover:text-indigo-700 transition-colors">
+          <div class="config-section">
+            <h3>📋 Clipboard Monitor</h3>
+            <div class="clipboard-toggle">
+              <label class="toggle-label">
+                <input type="checkbox" id="clipboard-toggle" />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Auto-save copied text</span>
+              </label>
+              <div class="pro-badge" id="clipboard-pro-badge" style="display: none;">Pro</div>
+            </div>
+            <p style="font-size: 12px; color: #6b7280; margin-top: 8px;">
+              Automatically prompt to save text when you copy it
+            </p>
+          </div>
+          
+          <div class="config-section">
+            <h3>Legal & Privacy</h3>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <a href="#" id="privacy-policy-link" style="color: #667eea; text-decoration: none; font-size: 14px;">
                 Privacy Policy
               </a>
-              <a href="#" id="terms-link" class="block text-sm text-indigo-600 hover:text-indigo-700 transition-colors">
+              <a href="#" id="terms-link" style="color: #667eea; text-decoration: none; font-size: 14px;">
                 Terms of Service
               </a>
             </div>
           </div>
+          
           <button id="logout-btn" class="btn btn-danger">Logout</button>
         </div>
       </div>

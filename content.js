@@ -18,6 +18,9 @@
       this.fabLeft = null;
       this.isDragging = false;
       this.dragOffset = { x: 0, y: 0 };
+      this.clipboardMonitorEnabled = false;
+      this.lastClipboardText = '';
+      this.clipboardNotificationVisible = false;
       this.init();
     }
 
@@ -26,6 +29,7 @@
       this.setupEventListeners();
       this.checkAuthStatus();
       this.loadFabPosition();
+      this.initClipboardMonitoring();
     }
 
     createWidget() {
@@ -630,6 +634,8 @@
       chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.action === 'authStatusChanged') {
           this.checkAuthStatus();
+        } else if (request.action === 'clipboardSettingsChanged') {
+          this.clipboardMonitorEnabled = request.enabled;
         }
       });
     }
@@ -1007,6 +1013,193 @@
       if (voiceStatus) {
         voiceStatus.style.display = 'none';
       }
+    }
+
+    initClipboardMonitoring() {
+      // Check if user has Pro access and clipboard monitoring enabled
+      this.checkClipboardSettings();
+      
+      // Listen for copy events
+      document.addEventListener('copy', () => {
+        setTimeout(() => this.handleCopyEvent(), 100);
+      });
+      
+      // Listen for keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+          setTimeout(() => this.handleCopyEvent(), 100);
+        }
+      });
+    }
+
+    async checkClipboardSettings() {
+      try {
+        const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
+        this.clipboardMonitorEnabled = response?.enabled || false;
+      } catch (error) {
+        console.warn('Could not check clipboard settings:', error);
+      }
+    }
+
+    async handleCopyEvent() {
+      if (!this.clipboardMonitorEnabled) return;
+      
+      try {
+        if (!navigator.clipboard?.readText) return;
+        
+        const text = await navigator.clipboard.readText();
+        
+        // Only show for meaningful text changes
+        if (text && text !== this.lastClipboardText && text.length > 10 && text.length < 5000) {
+          this.lastClipboardText = text;
+          this.showClipboardNotification(text);
+        }
+      } catch (error) {
+        // Clipboard access denied - ignore silently
+      }
+    }
+
+    showClipboardNotification(text) {
+      if (this.clipboardNotificationVisible) return;
+      
+      this.clipboardNotificationVisible = true;
+      
+      const notification = document.createElement('div');
+      notification.className = 'clipboard-notification visible';
+      notification.innerHTML = `
+        <div class="clipboard-header">
+          <span>📋 Save copied text?</span>
+          <button class="close-btn" id="clipboard-close">×</button>
+        </div>
+        <div class="clipboard-body">
+          <div class="clipboard-preview">
+            ${text.substring(0, 150)}${text.length > 150 ? '...' : ''}
+          </div>
+          <div class="clipboard-actions">
+            <button class="clipboard-btn clipboard-btn-save" id="clipboard-save">Save</button>
+            <button class="clipboard-btn clipboard-btn-dismiss" id="clipboard-dismiss">Dismiss</button>
+          </div>
+        </div>
+      `;
+      
+      this.shadow.appendChild(notification);
+      
+      // Add event listeners
+      const saveBtn = this.shadow.querySelector('#clipboard-save');
+      const dismissBtn = this.shadow.querySelector('#clipboard-dismiss');
+      const closeBtn = this.shadow.querySelector('#clipboard-close');
+      
+      saveBtn?.addEventListener('click', () => this.saveClipboardText(text));
+      dismissBtn?.addEventListener('click', () => this.hideClipboardNotification());
+      closeBtn?.addEventListener('click', () => this.hideClipboardNotification());
+      
+      // Auto-hide after 10 seconds
+      setTimeout(() => this.hideClipboardNotification(), 10000);
+    }
+
+    async saveClipboardText(text) {
+      try {
+        const clipboardTags = this.getClipboardTags(text);
+        const title = text.length > 50 ? text.substring(0, 50) + '...' : text;
+        
+        const response = await chrome.runtime.sendMessage({
+          action: 'saveCapture',
+          data: {
+            title: title,
+            content: text,
+            sourceUrl: window.location.href,
+            tags: clipboardTags,
+            timestamp: new Date().toISOString()
+          }
+        });
+
+        if (response.success) {
+          this.showSuccessMessage('Clipboard text saved! 📋');
+        } else {
+          this.showError('Failed to save clipboard text: ' + response.error);
+        }
+      } catch (error) {
+        console.error('Error saving clipboard text:', error);
+        this.showError('Error saving clipboard text');
+      }
+      
+      this.hideClipboardNotification();
+    }
+
+    getClipboardTags(content) {
+      if (!content) return ['clipboard'];
+      
+      const text = content.toLowerCase();
+      const tags = ['clipboard'];
+      
+      // URL detection
+      if (text.includes('http://') || text.includes('https://') || text.includes('www.')) {
+        tags.push('url', 'link');
+      }
+      
+      // Email detection
+      if (text.includes('@') && text.includes('.com')) {
+        tags.push('email');
+      }
+      
+      // Code detection
+      if (text.includes('function') || text.includes('const ') || text.includes('import ') || 
+          text.includes('class ') || text.includes('def ') || text.includes('<?php')) {
+        tags.push('code');
+      }
+      
+      // Quote detection
+      if ((text.startsWith('"') && text.endsWith('"')) || 
+          (text.startsWith("'") && text.endsWith("'"))) {
+        tags.push('quote');
+      }
+      
+      // Long text (article/document)
+      if (content.length > 500) {
+        tags.push('article', 'long-text');
+      }
+      
+      // Short text (note/snippet)
+      if (content.length < 100) {
+        tags.push('snippet', 'note');
+      }
+      
+      return [...new Set(tags)];
+    }
+
+    hideClipboardNotification() {
+      const notification = this.shadow.querySelector('.clipboard-notification');
+      if (notification) {
+        notification.remove();
+      }
+      this.clipboardNotificationVisible = false;
+    }
+
+    showSuccessMessage(message) {
+      // Create temporary success notification
+      const success = document.createElement('div');
+      success.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #10b981;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 2147483647;
+        animation: slideIn 0.3s ease-out;
+      `;
+      success.textContent = message;
+      
+      this.shadow.appendChild(success);
+      
+      setTimeout(() => {
+        if (success.parentNode) {
+          success.remove();
+        }
+      }, 3000);
     }
 
     getAutoTags(sourceUrl) {

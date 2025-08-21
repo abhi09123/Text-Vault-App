@@ -92,6 +92,16 @@ class BackgroundService {
           sendResponse({ success: true });
           break;
         
+        case 'getClipboardSettings':
+          const clipboardSettings = await this.getClipboardSettings();
+          sendResponse(clipboardSettings);
+          break;
+        
+        case 'setClipboardSettings':
+          const setResult = await this.setClipboardSettings(request.data);
+          sendResponse(setResult);
+          break;
+        
         default:
           sendResponse({ error: 'Unknown action' });
       }
@@ -649,6 +659,41 @@ class BackgroundService {
         return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
       }
       return { success: false, error: error.message || 'Failed to start trial' };
+    }
+  }
+
+  async getClipboardSettings() {
+    try {
+      const result = await chrome.storage.local.get(['clipboardMonitorEnabled']);
+      return { 
+        success: true, 
+        enabled: result.clipboardMonitorEnabled || false 
+      };
+    } catch (error) {
+      console.error('Error getting clipboard settings:', error);
+      return { success: false, enabled: false };
+    }
+  }
+
+  async setClipboardSettings(data) {
+    try {
+      await chrome.storage.local.set({ 
+        clipboardMonitorEnabled: data.enabled 
+      });
+      
+      // Notify all content scripts about the change
+      const tabs = await chrome.tabs.query({});
+      tabs.forEach(tab => {
+        chrome.tabs.sendMessage(tab.id, {
+          action: 'clipboardSettingsChanged',
+          enabled: data.enabled
+        }).catch(() => {});
+      });
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Error setting clipboard settings:', error);
+      return { success: false, error: error.message };
     }
   }
 }
