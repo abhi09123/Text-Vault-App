@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Mail, Send, CheckCircle } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
+import { supabase } from '../lib/supabase'
 
 export function ContactUs() {
   const [formData, setFormData] = useState({
@@ -24,19 +25,33 @@ export function ContactUs() {
     setIsSubmitting(true)
 
     try {
-      // Create mailto link with form data
-      const subject = encodeURIComponent(formData.subject || 'Contact Form Submission')
-      const body = encodeURIComponent(
-        `Name: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`
-      )
-      
-      // Open default email client
-      window.location.href = `mailto:support@textvault.app?subject=${subject}&body=${body}`
-      
-      setIsSubmitted(true)
-      setFormData({ name: '', email: '', subject: '', message: '' })
-    } catch (error) {
-      console.error('Error:', error)
+      // Send email to admin using Supabase function
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          type: 'contact_form',
+          email: 'abhinav0872@gmail.com', // Your email address
+          data: {
+            name: formData.name,
+            email: formData.email,
+            subject: formData.subject || 'Contact Form Submission',
+            message: formData.message
+          }
+        }
+      })
+
+      if (error) {
+        throw new Error(error.message || 'Failed to send message')
+      }
+
+      if (data?.success) {
+        setIsSubmitted(true)
+        setFormData({ name: '', email: '', subject: '', message: '' })
+      } else {
+        throw new Error('Failed to send message')
+      }
+    } catch (error: any) {
+      console.error('Error sending message:', error)
+      alert(`Failed to send message: ${error.message}. Please try again or email us directly at support@textvault.app`)
     } finally {
       setIsSubmitting(false)
     }
@@ -88,9 +103,9 @@ export function ContactUs() {
                 <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-5 h-5 text-green-600" />
-                    <p className="text-green-800 font-medium">Message prepared!</p>
+                    <p className="text-green-800 font-medium">Message sent successfully!</p>
                   </div>
-                  <p className="text-green-700 text-sm mt-1">Your email client should have opened with the message ready to send.</p>
+                  <p className="text-green-700 text-sm mt-1">We've received your message and will get back to you within 24-48 hours.</p>
                 </div>
               )}
 

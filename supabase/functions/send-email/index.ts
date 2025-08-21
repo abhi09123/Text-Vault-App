@@ -238,6 +238,51 @@ const emailTemplates = {
     `
   },
   
+  contact_form: {
+    subject: 'New Contact Form Submission - Text Vault',
+    getHtml: (data: any) => `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Contact Form Submission</title>
+      </head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">📧 New Contact Form Submission</h1>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">From Text Vault App</p>
+            </div>
+            
+            <div style="padding: 30px;">
+              <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">Contact Details:</h3>
+                <p style="color: #374151; margin: 5px 0;"><strong>Name:</strong> ${data.name}</p>
+                <p style="color: #374151; margin: 5px 0;"><strong>Email:</strong> ${data.email}</p>
+                <p style="color: #374151; margin: 5px 0;"><strong>Subject:</strong> ${data.subject || 'No subject'}</p>
+              </div>
+              
+              <div style="background: #f0f9ff; border: 1px solid #0ea5e9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h3 style="color: #0c4a6e; margin: 0 0 15px 0; font-size: 18px;">Message:</h3>
+                <p style="color: #0c4a6e; margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-wrap;">${data.message}</p>
+              </div>
+              
+              <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <p style="color: #6b7280; margin: 0; font-size: 14px;">
+                  <strong>Submitted:</strong> ${new Date().toLocaleString()}<br>
+                  <strong>Reply to:</strong> ${data.email}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  },
+  
   auth_confirmation: {
     subject: 'Confirm your Text Vault account',
     getHtml: (data: any) => `
