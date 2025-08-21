@@ -11,7 +11,7 @@ const FROM_EMAIL = 'meera@textvault.app'
 const FROM_NAME = 'Meera from Text Vault App'
 
 interface EmailRequest {
-  type: 'welcome' | 'trial_expiry' | 'upgrade_success' | 'password_reset' | 'auth_confirmation' | 'usage_alert'
+  type: 'welcome' | 'trial_expiry' | 'upgrade_success' | 'password_reset' | 'auth_confirmation' | 'usage_alert' | 'contact_form'
   email: string
   data: Record<string, any>
 }
