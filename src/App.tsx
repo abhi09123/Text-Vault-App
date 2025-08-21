@@ -19,7 +19,6 @@ import { ContactUs } from './pages/ContactUs'
 import { PaymentSuccess } from './pages/PaymentSuccess'
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
-import { Checkout } from './pages/Checkout'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { User } from '@supabase/supabase-js'
 
@@ -173,18 +172,11 @@ function App() {
         <InstallPrompt />
         <PWADebug />
         <Routes>
-        {/* Landing Page with Checkout handling */}
+        {/* Landing Page - redirect to dashboard if authenticated */}
         <Route
           path="/"
           element={
-            // Check if URL has _ptxn parameter for checkout
-            new URLSearchParams(window.location.search).has('_ptxn') ? (
-              <Checkout />
-            ) : user ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <LandingPage user={user} />
-            )
+            user ? <Navigate to="/dashboard" replace /> : <LandingPage user={user} />
           }
         />
         
