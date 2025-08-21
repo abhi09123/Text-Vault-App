@@ -55,7 +55,7 @@ serve(async (req) => {
         plan_id: planId,
         customer_notify: 1,
         quantity: 1,
-        total_count: 120,
+        total_count: billingCycle === 'yearly' ? 10 : 60,
         notes: {
           user_id: userId,
           email: user.user.email,
