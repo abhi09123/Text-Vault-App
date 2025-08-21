@@ -81,6 +81,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       fetchCaptures()
     }, 30000) // Refresh every 30 seconds
     
+    // Listen for messages from extension
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+        if (request.action === 'refreshCaptures') {
+          console.log('Received refresh request from extension');
+          fetchCaptures(0, false, searchTerm);
+          calculateFolderCounts();
+        }
+      });
+    }
+    
     // Set up real-time subscriptions with better error handling
     const capturesSubscription = supabase
       .channel('captures_changes')

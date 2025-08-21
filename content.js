@@ -82,6 +82,17 @@
             transform: translateY(0);
           }
         }
+        
+        @keyframes slideDown {
+          from {
+            transform: translateY(-100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
+        }
 
         .widget-header {
           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -342,6 +353,103 @@
         .upgrade-btn:hover {
           background: rgba(255, 255, 255, 0.3);
           transform: translateY(-1px);
+        }
+        
+        .clipboard-notification {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          background: white;
+          border-radius: 8px;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+          border: 1px solid #e5e7eb;
+          width: 280px;
+          max-width: 90vw;
+          display: none;
+          animation: slideDown 0.3s ease-out;
+          z-index: 2147483647;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .clipboard-notification.visible {
+          display: block;
+        }
+
+        .clipboard-header {
+          background: #f8fafc;
+          color: #374151;
+          padding: 12px 16px;
+          border-radius: 8px 8px 0 0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-weight: 600;
+          font-size: 14px;
+          border-bottom: 1px solid #e5e7eb;
+        }
+
+        .clipboard-body {
+          padding: 12px 16px 16px 16px;
+        }
+
+        .clipboard-preview {
+          background: #f8fafc;
+          padding: 8px 10px;
+          border-radius: 4px;
+          margin-bottom: 12px;
+          font-size: 12px;
+          color: #6b7280;
+          max-height: 60px;
+          overflow: hidden;
+          line-height: 1.3;
+          border: 1px solid #e5e7eb;
+        }
+
+        .clipboard-actions {
+          display: flex;
+          gap: 8px;
+        }
+
+        .clipboard-btn {
+          flex: 1;
+          padding: 6px 12px;
+          border: none;
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .clipboard-btn-save {
+          background: #3b82f6;
+          color: white;
+        }
+
+        .clipboard-btn-save:hover {
+          background: #2563eb;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .clipboard-btn-dismiss {
+          background: #f3f4f6;
+          color: #374151;
+        }
+
+        .clipboard-btn-dismiss:hover {
+          background: #e5e7eb;
+        }
+        
+        @keyframes slideDown {
+          from {
+            transform: translateY(-100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
         }
       `;
 
@@ -1037,6 +1145,9 @@
         const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
         this.clipboardMonitorEnabled = response?.enabled || false;
         console.log('Clipboard monitoring enabled:', this.clipboardMonitorEnabled);
+        
+        // Re-check periodically to catch setting changes
+        setTimeout(() => this.checkClipboardSettings(), 5000);
       } catch (error) {
         console.warn('Could not check clipboard settings:', error);
         this.clipboardMonitorEnabled = false;
@@ -1078,18 +1189,33 @@
       
       const notification = document.createElement('div');
       notification.className = 'clipboard-notification visible';
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        border: 1px solid #e5e7eb;
+        width: 280px;
+        max-width: 90vw;
+        z-index: 2147483647;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        animation: slideDown 0.3s ease-out;
+      `;
+      
       notification.innerHTML = `
-        <div class="clipboard-header">
+        <div style="background: #f8fafc; color: #374151; padding: 12px 16px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; border-bottom: 1px solid #e5e7eb;">
           <span>📋 Save copied text?</span>
-          <button class="close-btn" id="clipboard-close">×</button>
+          <button style="background: none; border: none; color: #6b7280; font-size: 18px; cursor: pointer; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: background-color 0.2s;" id="clipboard-close">×</button>
         </div>
-        <div class="clipboard-body">
-          <div class="clipboard-preview">
-            ${this.escapeHtml(text.substring(0, 150))}${text.length > 150 ? '...' : ''}
+        <div style="padding: 12px 16px 16px 16px;">
+          <div style="background: #f8fafc; padding: 8px 10px; border-radius: 4px; margin-bottom: 12px; font-size: 12px; color: #6b7280; max-height: 60px; overflow: hidden; line-height: 1.3; border: 1px solid #e5e7eb;">
+            ${this.escapeHtml(text.substring(0, 100))}${text.length > 100 ? '...' : ''}
           </div>
-          <div class="clipboard-actions">
-            <button class="clipboard-btn clipboard-btn-save" id="clipboard-save">Save</button>
-            <button class="clipboard-btn clipboard-btn-dismiss" id="clipboard-dismiss">Dismiss</button>
+          <div style="display: flex; gap: 8px;">
+            <button style="flex: 1; padding: 6px 12px; border: none; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; background: #3b82f6; color: white;" id="clipboard-save">Save</button>
+            <button style="flex: 1; padding: 6px 12px; border: none; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; background: #f3f4f6; color: #374151;" id="clipboard-dismiss">Dismiss</button>
           </div>
         </div>
       `;
@@ -1204,16 +1330,17 @@
       const success = document.createElement('div');
       success.style.cssText = `
         position: fixed;
-        bottom: 20px;
+        top: 20px;
         right: 20px;
         background: #10b981;
         color: white;
-        padding: 12px 20px;
-        border-radius: 8px;
-        font-size: 14px;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 12px;
         font-weight: 500;
         z-index: 2147483647;
-        animation: slideIn 0.3s ease-out;
+        animation: slideDown 0.3s ease-out;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
       `;
       success.textContent = message;
       

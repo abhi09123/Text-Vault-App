@@ -359,6 +359,10 @@ class BackgroundService {
       if (response.ok) {
         // Update message count after successful save
         await this.getUserProfile();
+        
+        // Notify dashboard to refresh captures
+        this.notifyDashboardRefresh();
+        
         return { success: true };
       } else {
         if (this.isAuthError(response)) {
@@ -662,11 +666,31 @@ class BackgroundService {
     }
   }
 
+  async notifyDashboardRefresh() {
+    try {
+      // Send message to dashboard tab to refresh captures
+      const tabs = await chrome.tabs.query({ url: '*://localhost:*/*', active: false });
+      tabs.forEach(tab => {
+        if (tab.url && (tab.url.includes('/dashboard') || tab.url.includes('localhost'))) {
+          chrome.tabs.sendMessage(tab.id, {
+            action: 'refreshCaptures'
+          }).catch(() => {});
+        }
+      });
+    } catch (error) {
+      console.warn('Could not notify dashboard:', error);
+    }
+  }
+
   async getClipboardSettings() {
     try {
       const result = await chrome.storage.local.get(['clipboardMonitorEnabled']);
-      // Default to true for testing - user can disable in popup
-      const enabled = result.clipboardMonitorEnabled !== undefined ? result.clipboardMonitorEnabled : true;
+      // Set default to true and persist it
+      let enabled = result.clipboardMonitorEnabled;
+      if (enabled === undefined) {
+        enabled = true;
+        await chrome.storage.local.set({ clipboardMonitorEnabled: true });
+      }
       return { 
         success: true, 
         enabled: enabled
