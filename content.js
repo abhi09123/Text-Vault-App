@@ -866,12 +866,31 @@
     }
 
     showError(message) {
-      const errorDiv = this.shadow.querySelector('#error-message') || this.createErrorDiv();
-      errorDiv.textContent = message;
-      errorDiv.style.display = 'block';
-      this.hideSuccess();
+      // Create a simple error notification instead of trying to insert into widget
+      const error = document.createElement('div');
+      error.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #ef4444;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        z-index: 2147483647;
+        animation: slideDown 0.3s ease-out;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        max-width: 280px;
+      `;
+      error.textContent = message;
+      
+      this.shadow.appendChild(error);
+      
       setTimeout(() => {
-        errorDiv.style.display = 'none';
+        if (error.parentNode) {
+          error.remove();
+        }
       }, 5000);
     }
 
@@ -1143,14 +1162,23 @@
     async checkClipboardSettings() {
       try {
         const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
-        this.clipboardMonitorEnabled = response?.enabled || false;
+        console.log('Clipboard settings response:', response);
+        
+        if (response && response.success) {
+          this.clipboardMonitorEnabled = response.enabled;
+        } else {
+          // Default to true if no response or error
+          this.clipboardMonitorEnabled = true;
+        }
+        
         console.log('Clipboard monitoring enabled:', this.clipboardMonitorEnabled);
         
         // Re-check periodically to catch setting changes
-        setTimeout(() => this.checkClipboardSettings(), 5000);
+        setTimeout(() => this.checkClipboardSettings(), 10000);
       } catch (error) {
         console.warn('Could not check clipboard settings:', error);
-        this.clipboardMonitorEnabled = false;
+        // Default to enabled if extension communication fails
+        this.clipboardMonitorEnabled = true;
       }
     }
 
@@ -1248,9 +1276,18 @@
     }
 
     async saveClipboardText(text) {
+      console.log('Attempting to save clipboard text:', text.substring(0, 50) + '...');
+      
       try {
         const clipboardTags = this.getClipboardTags(text);
         const title = text.length > 50 ? text.substring(0, 50) + '...' : text;
+        
+        console.log('Sending save request with data:', {
+          title,
+          content: text.substring(0, 100) + '...',
+          sourceUrl: window.location.href,
+          tags: clipboardTags
+        });
         
         const response = await chrome.runtime.sendMessage({
           action: 'saveCapture',
@@ -1263,14 +1300,23 @@
           }
         });
 
-        if (response.success) {
+        console.log('Save response:', response);
+
+        if (response && response.success) {
           this.showSuccessMessage('Clipboard text saved! 📋');
         } else {
-          this.showError('Failed to save clipboard text: ' + response.error);
+          const errorMsg = response?.error || 'Unknown error occurred';
+          console.error('Save failed:', errorMsg);
+          
+          if (errorMsg.includes('Not authenticated')) {
+            this.showError('Please login to the extension first! Click the extension icon to login.');
+          } else {
+            this.showError('Failed to save: ' + errorMsg);
+          }
         }
       } catch (error) {
         console.error('Error saving clipboard text:', error);
-        this.showError('Error saving clipboard text');
+        this.showError('Error saving clipboard text: ' + error.message);
       }
       
       this.hideClipboardNotification();
