@@ -1036,32 +1036,44 @@
       try {
         const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
         this.clipboardMonitorEnabled = response?.enabled || false;
+        console.log('Clipboard monitoring enabled:', this.clipboardMonitorEnabled);
       } catch (error) {
         console.warn('Could not check clipboard settings:', error);
+        this.clipboardMonitorEnabled = false;
       }
     }
 
     async handleCopyEvent() {
+      console.log('Copy event detected, clipboard monitoring enabled:', this.clipboardMonitorEnabled);
       if (!this.clipboardMonitorEnabled) return;
       
       try {
-        if (!navigator.clipboard?.readText) return;
+        if (!navigator.clipboard?.readText) {
+          console.log('Clipboard API not available');
+          return;
+        }
         
         const text = await navigator.clipboard.readText();
+        console.log('Clipboard text:', text?.substring(0, 50) + '...');
         
         // Only show for meaningful text changes
         if (text && text !== this.lastClipboardText && text.length > 10 && text.length < 5000) {
           this.lastClipboardText = text;
+          console.log('Showing clipboard notification');
           this.showClipboardNotification(text);
         }
       } catch (error) {
-        // Clipboard access denied - ignore silently
+        console.log('Clipboard access error:', error);
       }
     }
 
     showClipboardNotification(text) {
-      if (this.clipboardNotificationVisible) return;
+      if (this.clipboardNotificationVisible) {
+        console.log('Clipboard notification already visible, skipping');
+        return;
+      }
       
+      console.log('Creating clipboard notification');
       this.clipboardNotificationVisible = true;
       
       const notification = document.createElement('div');
@@ -1073,7 +1085,7 @@
         </div>
         <div class="clipboard-body">
           <div class="clipboard-preview">
-            ${text.substring(0, 150)}${text.length > 150 ? '...' : ''}
+            ${this.escapeHtml(text.substring(0, 150))}${text.length > 150 ? '...' : ''}
           </div>
           <div class="clipboard-actions">
             <button class="clipboard-btn clipboard-btn-save" id="clipboard-save">Save</button>
@@ -1082,7 +1094,13 @@
         </div>
       `;
       
+      if (!this.shadow) {
+        console.error('Shadow DOM not available for clipboard notification');
+        return;
+      }
+      
       this.shadow.appendChild(notification);
+      console.log('Clipboard notification added to DOM');
       
       // Add event listeners
       const saveBtn = this.shadow.querySelector('#clipboard-save');
@@ -1095,6 +1113,12 @@
       
       // Auto-hide after 10 seconds
       setTimeout(() => this.hideClipboardNotification(), 10000);
+    }
+    
+    escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
     }
 
     async saveClipboardText(text) {

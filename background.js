@@ -665,9 +665,11 @@ class BackgroundService {
   async getClipboardSettings() {
     try {
       const result = await chrome.storage.local.get(['clipboardMonitorEnabled']);
+      // Default to true for testing - user can disable in popup
+      const enabled = result.clipboardMonitorEnabled !== undefined ? result.clipboardMonitorEnabled : true;
       return { 
         success: true, 
-        enabled: result.clipboardMonitorEnabled || false 
+        enabled: enabled
       };
     } catch (error) {
       console.error('Error getting clipboard settings:', error);

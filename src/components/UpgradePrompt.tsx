@@ -10,12 +10,17 @@ interface UpgradePromptProps {
 }
 
 export function UpgradePrompt({ messagesCount, profile, onStartTrial }: UpgradePromptProps) {
+  // Don't render if profile is not loaded yet
+  if (!profile) {
+    return null
+  }
+  
   // Calculate daily usage
   const today = new Date().toISOString().split('T')[0]
-  const dailyCount = profile?.last_message_date === today ? profile?.daily_messages_count || 0 : 0
+  const dailyCount = profile.last_message_date === today ? (profile.daily_messages_count || 0) : 0
   const isNearLimit = dailyCount >= 1
   const isAtLimit = dailyCount >= 2
-  const canStartTrial = profile?.plan === 'free' && profile?.trial_used !== true
+  const canStartTrial = profile.plan === 'free' && profile.trial_used !== true
   
   return (
     <div className={`mb-8 rounded-xl border-2 ${
