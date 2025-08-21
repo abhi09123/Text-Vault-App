@@ -86,8 +86,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.action === 'refreshCaptures') {
           console.log('Received refresh request from extension');
-          fetchCaptures(0, false, searchTerm);
-          calculateFolderCounts();
+          // Force refresh captures and folder counts with delay
+          setTimeout(() => {
+            fetchCaptures(0, false, searchTerm);
+            calculateFolderCounts();
+          }, 500);
         }
       });
     }

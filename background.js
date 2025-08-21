@@ -668,15 +668,17 @@ class BackgroundService {
 
   async notifyDashboardRefresh() {
     try {
-      // Send message to dashboard tab to refresh captures
-      const tabs = await chrome.tabs.query({ url: '*://localhost:*/*', active: false });
+      // Send message to all tabs that might be the dashboard
+      const tabs = await chrome.tabs.query({});
       tabs.forEach(tab => {
-        if (tab.url && (tab.url.includes('/dashboard') || tab.url.includes('localhost'))) {
+        if (tab.url && (tab.url.includes('/dashboard') || tab.url.includes('localhost') || tab.url.includes('textvault'))) {
           chrome.tabs.sendMessage(tab.id, {
             action: 'refreshCaptures'
           }).catch(() => {});
         }
       });
+      
+      console.log('Notified dashboard tabs to refresh');
     } catch (error) {
       console.warn('Could not notify dashboard:', error);
     }
@@ -685,11 +687,12 @@ class BackgroundService {
   async getClipboardSettings() {
     try {
       const result = await chrome.storage.local.get(['clipboardMonitorEnabled']);
-      // Set default to true and persist it
+      // Always default to true and persist it
       let enabled = result.clipboardMonitorEnabled;
-      if (enabled === undefined) {
+      if (enabled === undefined || enabled === null) {
         enabled = true;
         await chrome.storage.local.set({ clipboardMonitorEnabled: true });
+        console.log('Set clipboard monitoring to enabled by default');
       }
       return { 
         success: true, 
@@ -697,7 +700,7 @@ class BackgroundService {
       };
     } catch (error) {
       console.error('Error getting clipboard settings:', error);
-      return { success: false, enabled: false };
+      return { success: false, enabled: true }; // Default to enabled even on error
     }
   }
 

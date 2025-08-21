@@ -1173,8 +1173,18 @@
         
         console.log('Clipboard monitoring enabled:', this.clipboardMonitorEnabled);
         
-        // Re-check periodically to catch setting changes
-        setTimeout(() => this.checkClipboardSettings(), 10000);
+        // Re-check periodically to catch setting changes and ensure it stays enabled
+        setTimeout(() => {
+          this.checkClipboardSettings();
+          // Force enable if somehow disabled
+          if (!this.clipboardMonitorEnabled) {
+            console.log('Clipboard monitoring was disabled, re-enabling...');
+            chrome.runtime.sendMessage({ 
+              action: 'setClipboardSettings',
+              data: { enabled: true }
+            }).catch(() => {});
+          }
+        }, 10000);
       } catch (error) {
         console.warn('Could not check clipboard settings:', error);
         // Default to enabled if extension communication fails
