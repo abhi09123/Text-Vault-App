@@ -32,6 +32,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [allTags, setAllTags] = useState<string[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedCapture, setSelectedCapture] = useState<Capture | null>(null)
+  const [currentPage, setCurrentPage] = useState(0)
+  const [hasMoreCaptures, setHasMoreCaptures] = useState(true)
+  const [totalCapturesCount, setTotalCapturesCount] = useState(0)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isNewCaptureModalOpen, setIsNewCaptureModalOpen] = useState(false)
   const [folderCounts, setFolderCounts] = useState<Record<string, number>>({})
   const [showPlanDetailsModal, setShowPlanDetailsModal] = useState(false)
@@ -61,7 +65,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   useEffect(() => {
     loadUserProfile()
     fetchFolders()
-    fetchCaptures()
+    fetchCaptures(0, false, searchTerm)
     checkAndSyncPendingCaptures()
     
     // Set up periodic refresh for desktop captures (fallback)
@@ -236,13 +240,23 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
   }
 
-  const fetchCaptures = async () => {
+  const fetchCaptures = async (page = 0, append = false, searchQuery = '') => {
     try {
+      const pageSize = 20
+      const from = page * pageSize
+      const to = from + pageSize - 1
+
       let query = supabase
         .from('captures')
-        .select('*')
+        .select('*', { count: 'exact' })
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
+        .range(from, to)
+
+      // Apply search filter using full-text search
+      if (searchQuery.trim()) {
+        query = query.or(`content.fts.${searchQuery.trim()},title.fts.${searchQuery.trim()}`)
+      }
 
       // Apply folder filter if selected
       if (selectedFolderId) {
@@ -254,48 +268,78 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         query = query.gte('created_at', startDate)
       }
       if (endDate) {
-        // Add one day to endDate to include the entire end date
         const endDateTime = new Date(endDate)
         endDateTime.setDate(endDateTime.getDate() + 1)
         query = query.lt('created_at', endDateTime.toISOString())
       }
 
-      const { data, error } = await query
+      const { data, error, count } = await query
 
       if (error) throw error
 
-      console.log('Fetched captures:', data?.length, 'for folder:', selectedFolderId)
-      setCaptures(data || [])
+      console.log('Fetched captures:', data?.length, 'page:', page, 'total:', count)
       
-      // Extract all unique tags
-      const tags = new Set<string>()
-      data?.forEach(capture => {
-        capture.tags?.forEach(tag => tags.add(tag))
-      })
-      setAllTags(Array.from(tags).sort())
+      if (append && page > 0) {
+        setCaptures(prev => [...prev, ...(data || [])])
+      } else {
+        setCaptures(data || [])
+      }
+      
+      setTotalCapturesCount(count || 0)
+      setHasMoreCaptures((data?.length || 0) === pageSize)
+      setCurrentPage(page)
+      
+      // Extract all unique tags (only on first page or search)
+      if (page === 0 || searchQuery) {
+        const tags = new Set<string>()
+        data?.forEach(capture => {
+          capture.tags?.forEach(tag => tags.add(tag))
+        })
+        setAllTags(Array.from(tags).sort())
+      }
 
-      // Calculate folder counts
-      await calculateFolderCounts()
+      // Calculate folder counts (only on first page)
+      if (page === 0) {
+        await calculateFolderCounts()
+      }
     } catch (error) {
       console.error('Error fetching captures:', error)
     } finally {
       setLoading(false)
+      setIsLoadingMore(false)
     }
   }
 
   const calculateFolderCounts = async () => {
     try {
+      // Use aggregation query for better performance
       const { data, error } = await supabase
-        .from('captures')
-        .select('folder_id')
-        .eq('user_id', user.id)
+        .rpc('get_folder_counts', { p_user_id: user.id })
 
-      if (error) throw error
+      if (error) {
+        // Fallback to original method if RPC doesn't exist
+        const { data: fallbackData, error: fallbackError } = await supabase
+          .from('captures')
+          .select('folder_id')
+          .eq('user_id', user.id)
 
+        if (fallbackError) throw fallbackError
+
+        const counts: Record<string, number> = {}
+        fallbackData?.forEach(capture => {
+          if (capture.folder_id) {
+            counts[capture.folder_id] = (counts[capture.folder_id] || 0) + 1
+          }
+        })
+        setFolderCounts(counts)
+        return
+      }
+
+      // Convert RPC result to counts object
       const counts: Record<string, number> = {}
-      data?.forEach(capture => {
-        if (capture.folder_id) {
-          counts[capture.folder_id] = (counts[capture.folder_id] || 0) + 1
+      data?.forEach((item: any) => {
+        if (item.folder_id) {
+          counts[item.folder_id] = item.count
         }
       })
       console.log('Folder counts calculated:', counts)
@@ -393,9 +437,30 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   // Refetch captures when folder selection changes
   useEffect(() => {
     if (!loading) {
-      fetchCaptures()
+      setCurrentPage(0)
+      fetchCaptures(0, false, searchTerm)
     }
   }, [selectedFolderId])
+
+  // Debounced search effect
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (!loading) {
+        setCurrentPage(0)
+        fetchCaptures(0, false, searchTerm)
+      }
+    }, 300) // 300ms debounce
+
+    return () => clearTimeout(timeoutId)
+  }, [searchTerm])
+
+  // Load more captures function
+  const loadMoreCaptures = async () => {
+    if (hasMoreCaptures && !isLoadingMore) {
+      setIsLoadingMore(true)
+      await fetchCaptures(currentPage + 1, true, searchTerm)
+    }
+  }
 
   const handleDelete = async (id: string) => {
     try {
@@ -963,8 +1028,9 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-gray-900">{getSelectedFolderName()}</h2>
               <p className="text-gray-600">
-                {dateFilteredCaptures.length} capture{dateFilteredCaptures.length !== 1 ? 's' : ''}
+                {totalCapturesCount} capture{totalCapturesCount !== 1 ? 's' : ''}
                 {selectedFolderId && ' in this folder'}
+                {searchTerm && ` matching "${searchTerm}"`}
               </p>
             </div>
 
@@ -1174,34 +1240,61 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             </div>
 
             {/* Captures Grid */}
-            {dateFilteredCaptures.length === 0 ? (
+            {captures.length === 0 && !loading ? (
               <div className="text-center py-12">
                 <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  {captures.length === 0 ? 'No captures yet' : 'No captures match your filters'}
+                  {totalCapturesCount === 0 ? 'No captures yet' : 'No captures match your filters'}
                 </h3>
                 <p className="text-gray-600">
-                  {captures.length === 0 
+                  {totalCapturesCount === 0 
                     ? 'Start capturing text from websites using your Chrome extension!'
                     : 'Try adjusting your search or filter criteria.'
                   }
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                {dateFilteredCaptures.map(capture => (
-                  <CaptureCard
-                    key={capture.id}
-                    capture={capture}
-                    folders={folders}
-                    onDelete={handleDelete}
-                    onUpdateFolder={(captureId, folderId) => {
-                      handleUpdateCapture({ id: captureId, folder_id: folderId })
-                    }}
-                    onClick={handleCaptureClick}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                  {captures.map(capture => (
+                    <CaptureCard
+                      key={capture.id}
+                      capture={capture}
+                      folders={folders}
+                      onDelete={handleDelete}
+                      onUpdateFolder={(captureId, folderId) => {
+                        handleUpdateCapture({ id: captureId, folder_id: folderId })
+                      }}
+                      onClick={handleCaptureClick}
+                    />
+                  ))}
+                </div>
+                
+                {/* Load More Button */}
+                {hasMoreCaptures && (
+                  <div className="text-center mt-8">
+                    <button
+                      onClick={loadMoreCaptures}
+                      disabled={isLoadingMore}
+                      className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      {isLoadingMore ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          Loading...
+                        </>
+                      ) : (
+                        'Load More Captures'
+                      )}
+                    </button>
+                  </div>
+                )}
+                
+                {/* Pagination Info */}
+                <div className="text-center mt-4 text-sm text-gray-500">
+                  Showing {captures.length} of {totalCapturesCount} captures
+                </div>
+              </>
             )}
           </div>
         </div>
