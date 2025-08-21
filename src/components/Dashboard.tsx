@@ -60,10 +60,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' })
           if (response?.success) {
             setClipboardMonitorEnabled(response.enabled)
+          } else {
+            // Default to true if extension not available
+            setClipboardMonitorEnabled(true)
           }
         } catch (error) {
-          console.warn('Could not load clipboard settings from extension:', error)
+          // Default to true if extension communication fails
+          setClipboardMonitorEnabled(true)
         }
+      } else {
+        // Default to true if chrome extension not available
+        setClipboardMonitorEnabled(true)
       }
     }
     loadClipboardSettings()
@@ -616,16 +623,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       const cleanContent = sanitizeString(newCaptureData.content || '', 50000)
       const cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
       
-      // Check if this is a voice note (no source URL means created in dashboard)
-      const isVoiceNote = !newCaptureData.source_url
-      
-      // Auto-tag based on source URL or voice note
-      let autoTags = []
-      if (isVoiceNote) {
-        autoTags = getVoiceTags(cleanContent)
-      } else {
-        autoTags = getAutoTags(newCaptureData.source_url)
-      }
+      // Auto-tag based on source URL
+      const autoTags = getAutoTags(newCaptureData.source_url)
       
       const userTags = (newCaptureData.tags || []).map(tag => sanitizeString(tag, 50))
       const allTags = [...new Set([...autoTags, ...userTags])].slice(0, 20)

@@ -21,6 +21,7 @@
       this.clipboardMonitorEnabled = false;
       this.lastClipboardText = '';
       this.clipboardNotificationVisible = false;
+      this.isVoiceCapture = false;
       this.init();
     }
 
@@ -823,7 +824,11 @@
 
         // Auto-tag based on current website
         const autoTags = this.getAutoTags(window.location.href);
-        const allTags = [...new Set([...autoTags, ...tags])];
+        
+        // Add voice tag if this was a voice capture
+        const voiceTags = this.isVoiceCapture ? ['voice', 'voice-note'] : [];
+        
+        const allTags = [...new Set([...autoTags, ...voiceTags, ...tags])];
 
         const response = await chrome.runtime.sendMessage({
           action: 'saveCapture',
@@ -840,6 +845,7 @@
           successMessage.style.display = 'block';
           contentInput.value = '';
           tagsInput.value = '';
+          this.isVoiceCapture = false; // Reset voice flag
           
           setTimeout(() => {
             successMessage.style.display = 'none';
@@ -1047,6 +1053,8 @@
           if (contentInput) {
             const currentContent = contentInput.value;
             contentInput.value = currentContent ? currentContent + ' ' + finalTranscript : finalTranscript;
+            // Mark this capture as voice-generated
+            this.isVoiceCapture = true;
           }
         }
       };
@@ -1174,13 +1182,12 @@
       try {
         // Check if extension context is still valid
         if (!chrome?.runtime?.id) {
-          console.warn('Extension context invalidated, clipboard monitoring disabled');
+          // Extension context invalidated - stop checking but don't log as error
           this.clipboardMonitorEnabled = false;
           return;
         }
         
         const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
-        console.log('Clipboard settings response:', response);
         
         if (response && response.success) {
           this.clipboardMonitorEnabled = response.enabled;
@@ -1189,14 +1196,11 @@
           this.clipboardMonitorEnabled = true;
         }
         
-        console.log('Clipboard monitoring enabled:', this.clipboardMonitorEnabled);
-        
         // Re-check periodically to catch setting changes and ensure it stays enabled
         setTimeout(() => {
           this.checkClipboardSettings();
           // Force enable if somehow disabled
           if (!this.clipboardMonitorEnabled && chrome?.runtime?.id) {
-            console.log('Clipboard monitoring was disabled, re-enabling...');
             chrome.runtime.sendMessage({ 
               action: 'setClipboardSettings',
               data: { enabled: true }
@@ -1205,7 +1209,7 @@
         }, 10000);
       } catch (error) {
         if (error.message.includes('Extension context invalidated')) {
-          console.log('Extension was reloaded, disabling clipboard monitoring');
+          // Extension was reloaded - silently disable monitoring
           this.clipboardMonitorEnabled = false;
         } else {
           // Default to enabled if extension communication fails
@@ -1215,26 +1219,33 @@
     }
 
     async handleCopyEvent() {
-      console.log('Copy event detected, clipboard monitoring enabled:', this.clipboardMonitorEnabled);
       if (!this.clipboardMonitorEnabled) return;
+      
+      // Don't show clipboard popup on dashboard pages
+      if (window.location.href.includes('/dashboard') || 
+          window.location.href.includes('textvault.app') ||
+          window.location.href.includes('localhost:5173')) {
+        return;
+      }
       
       try {
         if (!navigator.clipboard?.readText) {
-          console.log('Clipboard API not available');
           return;
         }
         
         const text = await navigator.clipboard.readText();
-        console.log('Clipboard text:', text?.substring(0, 50) + '...');
         
         // Only show for meaningful text changes
-        if (text && text !== this.lastClipboardText && text.length > 10 && text.length < 5000) {
+        if (text && text !== this.lastClipboardText && text.length > 10) {
           this.lastClipboardText = text;
-          console.log('Showing clipboard notification');
-          this.showClipboardNotification(text);
+          if (text.length >= 5000) {
+            this.showClipboardLimitWarning(text.length);
+          } else {
+            this.showClipboardNotification(text);
+          }
         }
       } catch (error) {
-        console.log('Clipboard access error:', error);
+        // Ignore clipboard access errors
       }
     }
 
@@ -1441,6 +1452,61 @@
           success.remove();
         }
       }, 3000);
+    }
+
+    showClipboardLimitWarning(textLength) {
+      const warning = document.createElement('div');
+      warning.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        border: 1px solid #f59e0b;
+        width: 300px;
+        max-width: 90vw;
+        z-index: 2147483647;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        animation: slideDown 0.3s ease-out;
+      `;
+      
+      warning.innerHTML = `
+        <div style="background: #fef3c7; color: #92400e; padding: 12px 16px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; border-bottom: 1px solid #f59e0b;">
+          <span>⚠️ Text too large</span>
+          <button style="background: none; border: none; color: #92400e; font-size: 18px; cursor: pointer; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: background-color 0.2s;" id="limit-warning-close">×</button>
+        </div>
+        <div style="padding: 12px 16px 16px 16px;">
+          <p style="margin: 0 0 12px 0; font-size: 13px; color: #92400e; line-height: 1.4;">
+            Copied text is ${textLength.toLocaleString()} characters (limit: 5,000). Use the widget to save large content.
+          </p>
+          <div style="display: flex; gap: 8px;">
+            <button style="flex: 1; padding: 6px 12px; border: none; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; background: #f59e0b; color: white;" id="open-widget-btn">Open Widget</button>
+            <button style="flex: 1; padding: 6px 12px; border: none; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; background: #f3f4f6; color: #374151;" id="dismiss-warning-btn">Dismiss</button>
+          </div>
+        </div>
+      `;
+      
+      this.shadow.appendChild(warning);
+      
+      // Add event listeners
+      const openWidgetBtn = this.shadow.querySelector('#open-widget-btn');
+      const dismissBtn = this.shadow.querySelector('#dismiss-warning-btn');
+      const closeBtn = this.shadow.querySelector('#limit-warning-close');
+      
+      openWidgetBtn?.addEventListener('click', () => {
+        this.showWidget();
+        warning.remove();
+      });
+      dismissBtn?.addEventListener('click', () => warning.remove());
+      closeBtn?.addEventListener('click', () => warning.remove());
+      
+      // Auto-hide after 8 seconds
+      setTimeout(() => {
+        if (warning.parentNode) {
+          warning.remove();
+        }
+      }, 8000);
     }
 
     showExtensionReloadNotice() {
