@@ -16,8 +16,7 @@ import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
 import { getAutoTags } from '../lib/autoTagger'
 import { getVoiceTags } from '../lib/voiceTagger'
-import { getClipboardTags } from '../lib/clipboardTagger'
-import { ClipboardMonitor } from './ClipboardMonitor'
+
 
 interface DashboardProps {
   user: SupabaseUser
@@ -50,45 +49,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [pendingCapturesCount, setPendingCapturesCount] = useState(0)
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
-  const [clipboardMonitorEnabled, setClipboardMonitorEnabled] = useState(false)
 
-  // Load clipboard settings from extension
-  useEffect(() => {
-    const loadClipboardSettings = async () => {
-      if (typeof chrome !== 'undefined' && chrome.runtime) {
-        try {
-          const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' })
-          if (response?.success) {
-            setClipboardMonitorEnabled(response.enabled)
-          } else {
-            // Default to true if extension not available
-            setClipboardMonitorEnabled(true)
-          }
-        } catch (error) {
-          // Default to true if extension communication fails
-          setClipboardMonitorEnabled(true)
-        }
-      } else {
-        // Default to true if chrome extension not available
-        setClipboardMonitorEnabled(true)
-      }
-    }
-    loadClipboardSettings()
-  }, [])
-
-  // Sync clipboard settings with extension
-  const syncClipboardSettings = async (enabled: boolean) => {
-    if (typeof chrome !== 'undefined' && chrome.runtime) {
-      try {
-        await chrome.runtime.sendMessage({ 
-          action: 'setClipboardSettings',
-          data: { enabled }
-        })
-      } catch (error) {
-        console.warn('Could not sync clipboard settings with extension:', error)
-      }
-    }
-  }
   const navigate = useNavigate()
 
   // Helper function to check if user has active Pro access
@@ -129,10 +90,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             fetchCaptures(0, false, searchTerm);
             calculateFolderCounts();
           }, 500);
-        } else if (request.action === 'clipboardSettingsChanged') {
-          console.log('Clipboard settings changed from extension:', request.enabled);
-          setClipboardMonitorEnabled(request.enabled);
-        }
+
       });
     }
     
@@ -1037,25 +995,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               />
             )}
             
-            {/* Clipboard Monitor */}
-            <div className="mb-6">
-              <ClipboardMonitor
-                isEnabled={clipboardMonitorEnabled}
-                onToggle={(enabled) => {
-                  setClipboardMonitorEnabled(enabled)
-                  syncClipboardSettings(enabled)
-                }}
-                onSaveClipboard={(text) => {
-                  const clipboardTags = getClipboardTags(text);
-                  handleCreateCapture({
-                    title: text.length > 50 ? text.substring(0, 50) + '...' : text,
-                    content: text,
-                    tags: clipboardTags
-                  });
-                }}
-                isProUser={hasActiveProAccess(profile)}
-              />
-            </div>
+
 
             {/* Action Buttons */}
             {hasActiveProAccess(profile) ? (
