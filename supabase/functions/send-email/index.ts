@@ -283,6 +283,60 @@ const emailTemplates = {
     `
   },
   
+  email_capture_confirmation: {
+    subject: '✅ Email captured successfully - Text Vault',
+    getHtml: (data: any) => `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Email Captured</title>
+      </head>
+      <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc;">
+        <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 30px; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">✅ Email Captured!</h1>
+              <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0;">Your email has been saved to Text Vault</p>
+            </div>
+            
+            <div style="padding: 30px;">
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
+                Great! Your email has been successfully captured and saved to your Text Vault.
+              </p>
+              
+              <div style="background: #f0fdf4; border: 1px solid #10b981; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h3 style="color: #065f46; margin: 0 0 10px 0; font-size: 16px;">📧 Captured Email:</h3>
+                <p style="color: #065f46; margin: 0; font-weight: 600;">${data.captureTitle}</p>
+              </div>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${data.dashboardUrl}" 
+                   style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; display: inline-block; font-weight: 600; font-size: 16px;">
+                  View in Dashboard
+                </a>
+              </div>
+              
+              <div style="background: #f0f9ff; border: 1px solid #0ea5e9; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <p style="color: #0c4a6e; margin: 0; font-size: 14px;">
+                  <strong>💡 Tip:</strong> You can forward any email to your capture address to automatically save it to Text Vault. Perfect for newsletters, receipts, and important messages!
+                </p>
+              </div>
+            </div>
+            
+            <div style="background: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+              <p style="color: #6b7280; font-size: 12px; margin: 0;">
+                © 2025 Text Vault. All rights reserved.
+              </p>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  },
+  
   auth_confirmation: {
     subject: 'Confirm your Text Vault account',
     getHtml: (data: any) => `

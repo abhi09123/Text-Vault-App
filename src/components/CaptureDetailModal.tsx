@@ -6,6 +6,7 @@ import { X, Edit3, Save, Download, FileText, Calendar, Tag as TagIcon, ExternalL
 import { ShareModal } from './ShareModal'
 import { supabase } from '../lib/supabase'
 import { renderMarkdown } from '../lib/markdown'
+import { VoiceRecorder } from './VoiceRecorder'
 
 interface CaptureDetailModalProps {
   isOpen: boolean
@@ -310,12 +311,29 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
             {/* Content Area */}
             <div className="mb-6">
               {isEditing ? (
-                <ReactQuill
-                  value={editedContent}
-                  onChange={setEditedContent}
-                  className="w-full text-lg text-gray-800"
-                  style={{ height: '400px' }}
-                />
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium text-gray-700">Content</label>
+                    <VoiceRecorder
+                      onTranscription={(text) => {
+                        setEditedContent(prev => {
+                          const plainText = prev.replace(/<[^>]*>/g, '').trim();
+                          const newText = plainText ? plainText + ' ' + text : text;
+                          return `<p>${newText.replace(/\n/g, '<br />')}</p>`;
+                        });
+                      }}
+                      onError={(error) => {
+                        console.error('Voice recording error:', error);
+                      }}
+                    />
+                  </div>
+                  <ReactQuill
+                    value={editedContent}
+                    onChange={setEditedContent}
+                    className="w-full text-lg text-gray-800"
+                    style={{ height: '400px' }}
+                  />
+                </div>
               ) : (
                 <div ref={captureContentRef} className="text-lg text-gray-800 leading-relaxed min-h-[200px] p-4 border border-gray-200 rounded-lg bg-gray-50 prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(capture?.content || 'No content') }} />
               )}

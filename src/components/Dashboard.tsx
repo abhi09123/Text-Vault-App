@@ -9,10 +9,12 @@ import { UpgradePrompt } from './UpgradePrompt'
 import { PlanDetailsModal } from './PlanDetailsModal'
 import { CameraOCR } from './CameraOCR'
 import { DesktopOCR } from './DesktopOCR'
+
 import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
 import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff } from 'lucide-react'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
+import { getAutoTags } from '../lib/autoTagger'
 
 interface DashboardProps {
   user: SupabaseUser
@@ -36,6 +38,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [hasMoreCaptures, setHasMoreCaptures] = useState(true)
   const [totalCapturesCount, setTotalCapturesCount] = useState(0)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+
   const [isNewCaptureModalOpen, setIsNewCaptureModalOpen] = useState(false)
   const [folderCounts, setFolderCounts] = useState<Record<string, number>>({})
   const [showPlanDetailsModal, setShowPlanDetailsModal] = useState(false)
@@ -67,6 +70,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     fetchFolders()
     fetchCaptures(0, false, searchTerm)
     checkAndSyncPendingCaptures()
+
     
     // Set up periodic refresh for desktop captures (fallback)
     const refreshInterval = setInterval(() => {
@@ -462,6 +466,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
   }
 
+
+
   const handleDelete = async (id: string) => {
     try {
       const { error } = await supabase
@@ -557,7 +563,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       const cleanTitle = sanitizeString(newCaptureData.title || 'Untitled Capture', 200)
       const cleanContent = sanitizeString(newCaptureData.content || '', 50000)
       const cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
-      const cleanTags = (newCaptureData.tags || []).map(tag => sanitizeString(tag, 50)).slice(0, 20)
+      
+      // Auto-tag based on source URL
+      const autoTags = newCaptureData.source_url ? getAutoTags(newCaptureData.source_url) : []
+      const userTags = (newCaptureData.tags || []).map(tag => sanitizeString(tag, 50))
+      const allTags = [...new Set([...autoTags, ...userTags])].slice(0, 20)
       
       if (!validateCaptureTitle(cleanTitle) || !validateCaptureContent(cleanContent)) {
         throw new Error('Invalid capture data')
@@ -571,7 +581,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           title: cleanTitle,
           content: cleanContent,
           folder_id: cleanFolderId,
-          tags: cleanTags,
+          tags: allTags,
           user_id: user.id
         })
         .select()
@@ -977,6 +987,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <Plus className="w-3 h-3" />
                   <span>New Capture</span>
                 </button>
+
                 <button
                   onClick={() => handleOCRClick('mobile')}
                   className="md:hidden flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-md hover:from-green-700 hover:to-emerald-700 transition-all duration-200 text-sm"
@@ -1376,6 +1387,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             setShowDesktopOCR(false)
           }}
         />
+        
+
       </main>
     </div>
   )

@@ -99,6 +99,50 @@
           margin-bottom: 12px;
         }
 
+        .voice-controls {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+
+        .voice-btn {
+          padding: 6px;
+          border: none;
+          border-radius: 50%;
+          cursor: pointer;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .voice-btn.recording {
+          background: #ef4444;
+          color: white;
+          animation: pulse 1.5s infinite;
+        }
+
+        .voice-btn:not(.recording) {
+          background: #3b82f6;
+          color: white;
+        }
+
+        .voice-btn:hover {
+          transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.7; }
+        }
+
+        .voice-status {
+          font-size: 12px;
+          color: #ef4444;
+          font-weight: 500;
+        }
+
         .form-label {
           display: block;
           margin-bottom: 4px;
@@ -501,8 +545,14 @@
             Error message will appear here
           </div>
           <div class="form-group">
-            <label class="form-label">Content</label>
-            <textarea class="form-textarea" id="content-input" placeholder="Enter or paste text to capture..."></textarea>
+            <div class="voice-controls">
+              <label class="form-label">Content</label>
+              <button class="voice-btn" id="voice-btn" title="Voice recording">
+                🎤
+              </button>
+              <span class="voice-status" id="voice-status" style="display: none;">Recording...</span>
+            </div>
+            <textarea class="form-textarea" id="content-input" placeholder="Enter text, paste, or use voice recording..."></textarea>
           </div>
           <div class="form-group">
             <label class="form-label">Tags (comma-separated)</label>
@@ -533,6 +583,7 @@
       const saveBtn = this.shadow.querySelector('#save-btn');
       const tagsInput = this.shadow.querySelector('#tags-input');
       const loginLink = this.shadow.querySelector('#login-link');
+      const voiceBtn = this.shadow.querySelector('#voice-btn');
 
       closeBtn?.addEventListener('click', () => this.hideWidget());
       cancelBtn?.addEventListener('click', () => this.hideWidget());
@@ -541,6 +592,9 @@
         e.preventDefault();
         this.openPopup();
       });
+      voiceBtn?.addEventListener('click', () => this.toggleVoiceRecording());
+      
+      this.setupVoiceRecognition();
     }
 
     setupEventListeners() {
@@ -637,13 +691,17 @@
       }
 
       try {
+        // Auto-tag based on current website
+        const autoTags = this.getAutoTags(window.location.href);
+        const allTags = [...new Set([...autoTags, ...tags])];
+
         const response = await chrome.runtime.sendMessage({
           action: 'saveCapture',
           data: {
             title: document.title,
             content,
             sourceUrl: window.location.href,
-            tags,
+            tags: allTags,
             timestamp: new Date().toISOString()
           }
         });
@@ -804,6 +862,133 @@
           console.error('Complete failure in text selection:', fallbackError);
           return '';
         }
+      }
+    }
+
+    setupVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        const voiceBtn = this.shadow.querySelector('#voice-btn');
+        if (voiceBtn) {
+          voiceBtn.style.display = 'none';
+        }
+        return;
+      }
+
+      this.recognition = new SpeechRecognition();
+      this.recognition.continuous = true;
+      this.recognition.interimResults = true;
+      this.recognition.lang = 'en-US';
+      this.isRecording = false;
+
+      this.recognition.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          }
+        }
+        if (finalTranscript) {
+          const contentInput = this.shadow.querySelector('#content-input');
+          if (contentInput) {
+            const currentContent = contentInput.value;
+            contentInput.value = currentContent ? currentContent + ' ' + finalTranscript : finalTranscript;
+          }
+        }
+      };
+
+      this.recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error);
+        this.stopVoiceRecording();
+      };
+
+      this.recognition.onend = () => {
+        this.stopVoiceRecording();
+      };
+    }
+
+    toggleVoiceRecording() {
+      if (this.isRecording) {
+        this.stopVoiceRecording();
+      } else {
+        this.startVoiceRecording();
+      }
+    }
+
+    startVoiceRecording() {
+      if (!this.recognition) return;
+      
+      try {
+        this.recognition.start();
+        this.isRecording = true;
+        
+        const voiceBtn = this.shadow.querySelector('#voice-btn');
+        const voiceStatus = this.shadow.querySelector('#voice-status');
+        
+        if (voiceBtn) {
+          voiceBtn.classList.add('recording');
+          voiceBtn.innerHTML = '⏹️';
+        }
+        if (voiceStatus) {
+          voiceStatus.style.display = 'inline';
+        }
+      } catch (error) {
+        console.error('Failed to start recording:', error);
+      }
+    }
+
+    stopVoiceRecording() {
+      if (this.recognition) {
+        this.recognition.stop();
+      }
+      this.isRecording = false;
+      
+      const voiceBtn = this.shadow.querySelector('#voice-btn');
+      const voiceStatus = this.shadow.querySelector('#voice-status');
+      
+      if (voiceBtn) {
+        voiceBtn.classList.remove('recording');
+        voiceBtn.innerHTML = '🎤';
+      }
+      if (voiceStatus) {
+        voiceStatus.style.display = 'none';
+      }
+    }
+
+    getAutoTags(sourceUrl) {
+      if (!sourceUrl) return [];
+      
+      try {
+        const url = new URL(sourceUrl);
+        const domain = url.hostname.toLowerCase().replace('www.', '');
+        
+        const domainTags = {
+          'github.com': ['github', 'code'],
+          'stackoverflow.com': ['stackoverflow', 'programming'],
+          'twitter.com': ['twitter', 'social'],
+          'x.com': ['twitter', 'social'],
+          'medium.com': ['medium', 'article'],
+          'dev.to': ['dev', 'programming'],
+          'reddit.com': ['reddit', 'social'],
+          'linkedin.com': ['linkedin', 'professional'],
+          'youtube.com': ['youtube', 'video'],
+          'docs.google.com': ['google-docs', 'document'],
+          'notion.so': ['notion', 'notes'],
+          'chatgpt.com': ['chatgpt', 'ai'],
+          'openai.com': ['openai', 'ai'],
+          'claude.ai': ['claude', 'ai'],
+          'news.ycombinator.com': ['hackernews', 'tech'],
+          'wikipedia.org': ['wikipedia', 'reference'],
+          'aws.amazon.com': ['aws', 'cloud'],
+          'vercel.com': ['vercel', 'deployment'],
+          'netlify.com': ['netlify', 'deployment'],
+          'supabase.com': ['supabase', 'database'],
+          'firebase.google.com': ['firebase', 'database']
+        };
+        
+        return domainTags[domain] || [domain.split('.')[0]];
+      } catch {
+        return [];
       }
     }
 
