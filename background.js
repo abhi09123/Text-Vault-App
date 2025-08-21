@@ -687,12 +687,12 @@ class BackgroundService {
   async getClipboardSettings() {
     try {
       const result = await chrome.storage.local.get(['clipboardMonitorEnabled']);
-      // Always default to true and persist it
+      // Default to false and persist it
       let enabled = result.clipboardMonitorEnabled;
       if (enabled === undefined || enabled === null) {
-        enabled = true;
-        await chrome.storage.local.set({ clipboardMonitorEnabled: true });
-        console.log('Set clipboard monitoring to enabled by default');
+        enabled = false;
+        await chrome.storage.local.set({ clipboardMonitorEnabled: false });
+        console.log('Set clipboard monitoring to disabled by default');
       }
       return { 
         success: true, 
@@ -700,7 +700,7 @@ class BackgroundService {
       };
     } catch (error) {
       console.error('Error getting clipboard settings:', error);
-      return { success: false, enabled: true }; // Default to enabled even on error
+      return { success: false, enabled: false }; // Default to disabled even on error
     }
   }
 

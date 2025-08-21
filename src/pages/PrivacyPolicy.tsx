@@ -56,6 +56,8 @@ export function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-gray-800 mb-3">Content Data</h3>
                 <ul className="list-disc list-inside text-gray-700 mb-4 space-y-2">
                   <li><strong>Captured Text:</strong> Text content you choose to save using our extension</li>
+                  <li><strong>Voice Recordings:</strong> Audio transcriptions when you use voice input (Pro feature, processed locally)</li>
+                  <li><strong>Clipboard Content:</strong> Text copied to clipboard when monitoring is enabled (opt-in only)</li>
                   <li><strong>Source URLs:</strong> Website addresses where text was captured</li>
                   <li><strong>Titles:</strong> Page titles or custom titles you assign to captures</li>
                   <li><strong>Tags:</strong> Organizational tags you add to your captures</li>
@@ -76,6 +78,8 @@ export function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-gray-800 mb-3">Primary Functionality</h3>
                 <ul className="list-disc list-inside text-gray-700 mb-4 space-y-2">
                   <li>Store and organize your captured text content</li>
+                  <li>Process voice input for text transcription (locally in your browser)</li>
+                  <li>Monitor clipboard for save prompts (only when explicitly enabled by user)</li>
                   <li>Provide search and filtering capabilities</li>
                   <li>Sync data across your devices</li>
                   <li>Manage your account and subscription plan</li>
@@ -229,6 +233,41 @@ export function PrivacyPolicy() {
                   <li>Updating the "Last updated" date</li>
                   <li>Sending an email notification for significant changes</li>
                 </ul>
+              </section>
+
+              <section className="mb-8">
+                <h2 className="text-2xl font-semibold text-gray-900 mb-4">Voice Recording and Clipboard Monitoring</h2>
+                
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+                  <h3 className="text-lg font-semibold text-blue-800 mb-3">Voice Recording (Pro Feature)</h3>
+                  <ul className="list-disc list-inside text-blue-700 space-y-2 mb-4">
+                    <li><strong>Local Processing:</strong> Voice recordings are processed entirely in your browser using Web Speech API</li>
+                    <li><strong>No Audio Storage:</strong> We never store or transmit audio files - only the resulting text transcription</li>
+                    <li><strong>User Control:</strong> Voice recording only activates when you explicitly click the microphone button</li>
+                    <li><strong>Immediate Conversion:</strong> Audio is converted to text instantly and the audio data is discarded</li>
+                  </ul>
+                  <p className="text-blue-700 text-sm">
+                    <strong>Justification:</strong> Voice input enhances productivity by allowing hands-free text capture, 
+                    especially useful for mobile users and accessibility needs.
+                  </p>
+                </div>
+
+                <div className="bg-green-50 border border-green-200 rounded-lg p-6">
+                  <h3 className="text-lg font-semibold text-green-800 mb-3">Clipboard Monitoring (Pro Feature)</h3>
+                  <ul className="list-disc list-inside text-green-700 space-y-2 mb-4">
+                    <li><strong>Opt-in Only:</strong> Clipboard monitoring is disabled by default and requires explicit user activation</li>
+                    <li><strong>Limited Scope:</strong> Only monitors text content, not files, images, or other data types</li>
+                    <li><strong>User Notification:</strong> Shows save prompts only for meaningful text (10+ characters, under 5,000 characters)</li>
+                    <li><strong>No Background Collection:</strong> Only accesses clipboard when user copies text and monitoring is enabled</li>
+                    <li><strong>Immediate User Control:</strong> Users can dismiss notifications or disable monitoring at any time</li>
+                    <li><strong>Transparent Operation:</strong> Clear notifications explain what content was detected</li>
+                  </ul>
+                  <p className="text-green-700 text-sm">
+                    <strong>Justification:</strong> Clipboard monitoring prevents loss of valuable copied content and streamlines 
+                    the workflow for users who frequently save text snippets. It reduces manual steps and improves user productivity 
+                    by automatically detecting when users copy potentially important content.
+                  </p>
+                </div>
               </section>
 
               <section className="mb-8">

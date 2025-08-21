@@ -1,6 +1,6 @@
 class PopupController {
   constructor() {
-    this.currentSection = 'captures';
+    this.currentSection = 'settings';
     this.userProfile = null;
     this.init();
   }
