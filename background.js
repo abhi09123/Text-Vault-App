@@ -719,6 +719,16 @@ class BackgroundService {
         }).catch(() => {});
       });
       
+      // Also notify dashboard tabs specifically
+      tabs.forEach(tab => {
+        if (tab.url && (tab.url.includes('/dashboard') || tab.url.includes('localhost') || tab.url.includes('textvault'))) {
+          chrome.tabs.sendMessage(tab.id, {
+            action: 'clipboardSettingsChanged',
+            enabled: data.enabled
+          }).catch(() => {});
+        }
+      });
+      
       return { success: true };
     } catch (error) {
       console.error('Error setting clipboard settings:', error);

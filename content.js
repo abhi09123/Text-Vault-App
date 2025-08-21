@@ -815,6 +815,12 @@
       }
 
       try {
+        // Check if extension context is still valid
+        if (!chrome?.runtime?.id) {
+          this.showExtensionReloadNotice();
+          return;
+        }
+
         // Auto-tag based on current website
         const autoTags = this.getAutoTags(window.location.href);
         const allTags = [...new Set([...autoTags, ...tags])];
@@ -861,7 +867,12 @@
         }
       } catch (error) {
         console.error('Error saving capture:', error);
-        alert('Error saving capture. Please try again.');
+        
+        if (error.message.includes('Extension context invalidated')) {
+          this.showExtensionReloadNotice();
+        } else {
+          this.showError('Error saving capture. Please try again.');
+        }
       }
     }
 
@@ -1161,6 +1172,13 @@
 
     async checkClipboardSettings() {
       try {
+        // Check if extension context is still valid
+        if (!chrome?.runtime?.id) {
+          console.warn('Extension context invalidated, clipboard monitoring disabled');
+          this.clipboardMonitorEnabled = false;
+          return;
+        }
+        
         const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' });
         console.log('Clipboard settings response:', response);
         
@@ -1177,7 +1195,7 @@
         setTimeout(() => {
           this.checkClipboardSettings();
           // Force enable if somehow disabled
-          if (!this.clipboardMonitorEnabled) {
+          if (!this.clipboardMonitorEnabled && chrome?.runtime?.id) {
             console.log('Clipboard monitoring was disabled, re-enabling...');
             chrome.runtime.sendMessage({ 
               action: 'setClipboardSettings',
@@ -1186,9 +1204,13 @@
           }
         }, 10000);
       } catch (error) {
-        console.warn('Could not check clipboard settings:', error);
-        // Default to enabled if extension communication fails
-        this.clipboardMonitorEnabled = true;
+        if (error.message.includes('Extension context invalidated')) {
+          console.log('Extension was reloaded, disabling clipboard monitoring');
+          this.clipboardMonitorEnabled = false;
+        } else {
+          // Default to enabled if extension communication fails
+          this.clipboardMonitorEnabled = true;
+        }
       }
     }
 
@@ -1289,6 +1311,13 @@
       console.log('Attempting to save clipboard text:', text.substring(0, 50) + '...');
       
       try {
+        // Check if extension context is still valid
+        if (!chrome?.runtime?.id) {
+          this.showExtensionReloadNotice();
+          this.hideClipboardNotification();
+          return;
+        }
+        
         const clipboardTags = this.getClipboardTags(text);
         const title = text.length > 50 ? text.substring(0, 50) + '...' : text;
         
@@ -1326,7 +1355,12 @@
         }
       } catch (error) {
         console.error('Error saving clipboard text:', error);
-        this.showError('Error saving clipboard text: ' + error.message);
+        
+        if (error.message.includes('Extension context invalidated')) {
+          this.showExtensionReloadNotice();
+        } else {
+          this.showError('Error saving clipboard text: ' + error.message);
+        }
       }
       
       this.hideClipboardNotification();
@@ -1407,6 +1441,40 @@
           success.remove();
         }
       }, 3000);
+    }
+
+    showExtensionReloadNotice() {
+      // Create a more informative notice for extension reload
+      const notice = document.createElement('div');
+      notice.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #f59e0b;
+        color: white;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        z-index: 2147483647;
+        animation: slideDown 0.3s ease-out;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        max-width: 300px;
+        line-height: 1.4;
+      `;
+      notice.innerHTML = `
+        <div style="margin-bottom: 8px;">🔄 Extension Updated</div>
+        <div style="font-size: 12px; opacity: 0.9;">Please refresh this page to continue using Text Vault features.</div>
+      `;
+      
+      this.shadow.appendChild(notice);
+      
+      // Auto-hide after 8 seconds
+      setTimeout(() => {
+        if (notice.parentNode) {
+          notice.remove();
+        }
+      }, 8000);
     }
 
     getAutoTags(sourceUrl) {

@@ -51,6 +51,37 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
   const [clipboardMonitorEnabled, setClipboardMonitorEnabled] = useState(false)
+
+  // Load clipboard settings from extension
+  useEffect(() => {
+    const loadClipboardSettings = async () => {
+      if (typeof chrome !== 'undefined' && chrome.runtime) {
+        try {
+          const response = await chrome.runtime.sendMessage({ action: 'getClipboardSettings' })
+          if (response?.success) {
+            setClipboardMonitorEnabled(response.enabled)
+          }
+        } catch (error) {
+          console.warn('Could not load clipboard settings from extension:', error)
+        }
+      }
+    }
+    loadClipboardSettings()
+  }, [])
+
+  // Sync clipboard settings with extension
+  const syncClipboardSettings = async (enabled: boolean) => {
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      try {
+        await chrome.runtime.sendMessage({ 
+          action: 'setClipboardSettings',
+          data: { enabled }
+        })
+      } catch (error) {
+        console.warn('Could not sync clipboard settings with extension:', error)
+      }
+    }
+  }
   const navigate = useNavigate()
 
   // Helper function to check if user has active Pro access
@@ -91,6 +122,9 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             fetchCaptures(0, false, searchTerm);
             calculateFolderCounts();
           }, 500);
+        } else if (request.action === 'clipboardSettingsChanged') {
+          console.log('Clipboard settings changed from extension:', request.enabled);
+          setClipboardMonitorEnabled(request.enabled);
         }
       });
     }
@@ -1008,7 +1042,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             <div className="mb-6">
               <ClipboardMonitor
                 isEnabled={clipboardMonitorEnabled}
-                onToggle={setClipboardMonitorEnabled}
+                onToggle={(enabled) => {
+                  setClipboardMonitorEnabled(enabled)
+                  syncClipboardSettings(enabled)
+                }}
                 onSaveClipboard={(text) => {
                   const clipboardTags = getClipboardTags(text);
                   handleCreateCapture({
