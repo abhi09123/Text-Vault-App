@@ -91,7 +91,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             fetchCaptures(0, false, searchTerm);
             calculateFolderCounts();
           }, 500);
-
+        }
       });
     }
     
