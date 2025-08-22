@@ -42,27 +42,37 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.lang = 'en-US';
       
-      // Settings for all devices
+      // Settings for all devices - need interim results to keep mobile active
       recognitionRef.current.continuous = true;
-      recognitionRef.current.interimResults = false; // Only final results
+      recognitionRef.current.interimResults = true;
       recognitionRef.current.maxAlternatives = 1;
 
       recognitionRef.current.onresult = (event: any) => {
-        console.log('Speech recognition result:', event);
         let finalTranscript = '';
+        let interimTranscript = '';
         
-        // Process final results and accumulate them
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        // Process all results
+        for (let i = 0; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
           }
         }
         
-        // Accumulate new final text
+        // Add new final text to accumulated text
         if (finalTranscript.trim()) {
-          accumulatedTextRef.current += (accumulatedTextRef.current ? ' ' : '') + finalTranscript.trim();
-          console.log('Accumulated text:', accumulatedTextRef.current);
-          onTranscription(accumulatedTextRef.current);
+          const newText = finalTranscript.trim();
+          if (!accumulatedTextRef.current.includes(newText)) {
+            accumulatedTextRef.current += (accumulatedTextRef.current ? ' ' : '') + newText;
+          }
+        }
+        
+        // Send current accumulated + interim text for live preview
+        const currentText = accumulatedTextRef.current + (interimTranscript ? ' ' + interimTranscript : '');
+        if (currentText.trim()) {
+          onTranscription(currentText.trim());
         }
       };
 
