@@ -62,14 +62,14 @@ export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClic
   return (
     <>
       <div 
-        className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow duration-200 cursor-pointer relative"
+        className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow duration-200 cursor-pointer relative"
         onClick={() => onClick && onClick(capture)}
         onContextMenu={handleRightClick}
       >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1 min-w-0 pr-2">
-            <h3 className="text-lg font-semibold text-gray-900 line-clamp-2 flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white line-clamp-2 flex items-center gap-2">
               {capture.title || 'Untitled Capture'}
               {capture.is_pinned && (
                 <Pin className="w-3 h-3 text-indigo-600 fill-current flex-shrink-0" title="Pinned" />
@@ -106,7 +106,7 @@ export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClic
 
         <div className="mb-4">
           <div 
-            className="text-gray-700 leading-relaxed line-clamp-4 prose prose-sm max-w-none"
+            className="text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-4 prose prose-sm max-w-none dark:prose-invert"
             dangerouslySetInnerHTML={{ __html: renderMarkdown(capture.content) }}
           />
         </div>
@@ -125,7 +125,7 @@ export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClic
           </div>
         )}
 
-        <div className="flex items-center justify-between text-sm text-gray-500">
+        <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
           <div className="flex items-center gap-1">
             <Calendar className="w-4 h-4" />
             {formatDate(capture.created_at)}
@@ -136,7 +136,7 @@ export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClic
               href={capture.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-indigo-600 hover:text-indigo-700 transition-colors"
+              className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
             >
               <ExternalLink className="w-4 h-4" />
               Source

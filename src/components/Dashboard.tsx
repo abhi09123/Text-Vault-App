@@ -1148,8 +1148,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             
             {/* Current Folder Header */}
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">{getSelectedFolderName()}</h2>
-              <p className="text-gray-600">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{getSelectedFolderName()}</h2>
+              <p className="text-gray-600 dark:text-gray-300">
                 {totalCapturesCount} capture{totalCapturesCount !== 1 ? 's' : ''}
                 {selectedFolderId && ' in this folder'}
                 {searchTerm && ` matching "${searchTerm}"`}
@@ -1158,38 +1158,38 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
             {/* Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   <div>
-                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.total}</p>
-                    <p className="text-xs sm:text-sm text-gray-600">Total Captures</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.total}</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Total Captures</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-green-600 dark:text-green-400" />
                   </div>
                   <div>
-                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.thisWeek}</p>
-                    <p className="text-xs sm:text-sm text-gray-600">This Week</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.thisWeek}</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">This Week</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <TagIcon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
+                    <TagIcon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600 dark:text-purple-400" />
                   </div>
                   <div>
-                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.totalTags}</p>
-                    <p className="text-xs sm:text-sm text-gray-600">Unique Tags</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.totalTags}</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Unique Tags</p>
                   </div>
                 </div>
               </div>
