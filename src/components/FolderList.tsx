@@ -128,7 +128,7 @@ export function FolderList({
       </div>
 
       {/* Create New Folder */}
-      {isCreating && userPlan === 'pro' && (
+      {isCreating && userPlan === 'pro' && !collapsed && (
         <div className="mb-4 p-4 bg-gradient-to-r from-gray-50 to-indigo-50 rounded-lg border border-indigo-200">
           <div className="flex items-center gap-2 mb-3">
             <BookOpen className="w-4 h-4 text-indigo-600" />
@@ -179,34 +179,36 @@ export function FolderList({
           />
         </div>
       ) : (
-        <div className="text-center py-8">
-          <div className="w-16 h-16 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-8 h-8 text-yellow-600" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Smart Notebooks are a Pro Feature</h3>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
-            Organize captures with nested notebooks, templates, and AI-powered categorization.
-          </p>
-          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-4 mb-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Crown className="w-4 h-4 text-indigo-600" />
-              <span className="text-sm font-semibold text-indigo-800">Pro Features:</span>
+        {!collapsed && (
+          <div className="text-center py-8">
+            <div className="w-16 h-16 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-8 h-8 text-yellow-600" />
             </div>
-            <ul className="text-xs text-indigo-700 space-y-1 text-left">
-              <li>• Create unlimited notebooks</li>
-              <li>• Nested organization</li>
-              <li>• Smart categorization</li>
-              <li>• Custom templates</li>
-            </ul>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Smart Notebooks are a Pro Feature</h3>
+            <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
+              Organize captures with nested notebooks, templates, and AI-powered categorization.
+            </p>
+            <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-4 mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Crown className="w-4 h-4 text-indigo-600" />
+                <span className="text-sm font-semibold text-indigo-800">Pro Features:</span>
+              </div>
+              <ul className="text-xs text-indigo-700 space-y-1 text-left">
+                <li>• Create unlimited notebooks</li>
+                <li>• Nested organization</li>
+                <li>• Smart categorization</li>
+                <li>• Custom templates</li>
+              </ul>
+            </div>
+            <Link
+              to="/pricing"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md text-sm font-medium"
+            >
+              <Crown className="w-4 h-4" />
+              Upgrade to Pro
+            </Link>
           </div>
-          <Link
-            to="/pricing"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm hover:shadow-md text-sm font-medium"
-          >
-            <Crown className="w-4 h-4" />
-            Upgrade to Pro
-          </Link>
-        </div>
+        )}
       )}
 
       {userPlan === 'pro' && folders.length === 0 && !isCreating && !collapsed && (
