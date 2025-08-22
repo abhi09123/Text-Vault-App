@@ -248,14 +248,14 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               {isProUser && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Folder</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Notebook</label>
                   {isEditing ? (
                     <select
                       value={editedFolderId || ''}
                       onChange={(e) => setEditedFolderId(e.target.value || null)}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     >
-                      <option value="">No Folder</option>
+                      <option value="">No Notebook</option>
                       {folders.map(folder => (
                         <option key={folder.id} value={folder.id}>
                           {folder.name}
@@ -267,10 +267,10 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                       {capture?.folder_id ? (
                         <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full">
                           <FileText className="w-4 h-4" />
-                          {folders.find(f => f.id === capture?.folder_id)?.name || 'Unknown Folder'}
+                          {folders.find(f => f.id === capture?.folder_id)?.name || 'Unknown Notebook'}
                         </span>
                       ) : (
-                        <span className="text-gray-500">No folder assigned</span>
+                        <span className="text-gray-500">No notebook assigned</span>
                       )}
                     </div>
                   )}
