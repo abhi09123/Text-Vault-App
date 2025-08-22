@@ -78,6 +78,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     fetchFolders()
     fetchCaptures(0, false, searchTerm)
     checkAndSyncPendingCaptures()
+    
+    // Check for autosave from Web Share Target
+    const urlParams = new URLSearchParams(window.location.search)
+    if (urlParams.get('autosave') === 'true') {
+      handleAutoSave()
+      // Clean URL
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
 
     
     // Set up periodic refresh for desktop captures (fallback)
@@ -837,6 +845,27 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     } catch (error) {
       console.error('Error starting trial:', error)
       alert('Failed to start trial. Please try again.')
+    }
+  }
+
+  const handleAutoSave = async () => {
+    try {
+      const { getSharedData, generateTitleFromUrl } = await import('../lib/webShareUtils')
+      const data = await getSharedData()
+      
+      if (data && data.text.trim()) {
+        const captureData = {
+          title: data.title || generateTitleFromUrl(data.url) || 'Shared Content',
+          content: data.text.trim(),
+          source_url: data.url || null,
+          tags: data.url?.includes('chatgpt.com') ? ['chatgpt', 'ai'] : ['shared'],
+          user_id: user.id
+        }
+        
+        await handleCreateCapture(captureData)
+      }
+    } catch (error) {
+      console.error('Auto-save failed:', error)
     }
   }
 
