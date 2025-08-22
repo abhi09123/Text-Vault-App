@@ -36,7 +36,7 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     loadFolders();
     
     if (isShared) {
-      loadSharedData();
+      loadSharedDataAndAutoSave();
     } else {
       setIsLoading(false);
     }
@@ -118,17 +118,83 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     }
   };
 
-  const loadSharedData = async () => {
+  const loadSharedDataAndAutoSave = async () => {
     try {
       const data = await getSharedData();
       if (data) {
         setSharedData(data);
         setContent(data.text);
         setTitle(data.title || generateTitleFromUrl(data.url));
+        
+        // Auto-save after loading shared data
+        setTimeout(() => {
+          if (data.text.trim()) {
+            autoSaveSharedContent(data);
+          }
+        }, 500);
       }
     } catch (error) {
       console.error('Error loading shared data:', error);
+      setIsLoading(false);
+    }
+  };
+
+  const autoSaveSharedContent = async (data: SharedData) => {
+    if (!userProfile) {
+      // Wait for profile to load
+      setTimeout(() => autoSaveSharedContent(data), 1000);
+      return;
+    }
+
+    setIsSaving(true);
+    
+    try {
+      // Check plan limits for free users
+      if (userProfile?.plan === 'free') {
+        const today = new Date().toISOString().split('T')[0];
+        const dailyCount = userProfile.last_message_date === today ? userProfile.daily_messages_count : 0;
+        
+        if (dailyCount >= 2) {
+          setError('Daily limit reached (2 captures per day). Upgrade to Pro for unlimited captures.');
+          setIsLoading(false);
+          return;
+        }
+
+        if (data.url &&
+            !data.url.includes('chatgpt.com') &&
+            !data.url.includes('chat.openai.com')) {
+          setError('Free plan can only save from ChatGPT. Upgrade to Pro to save from any website.');
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      const captureData = {
+        title: data.title || generateTitleFromUrl(data.url) || 'Shared Content',
+        content: data.text.trim(),
+        source_url: data.url || null,
+        folder_id: null,
+        tags: [],
+        user_id: user?.id
+      };
+
+      const { data: result, error } = await supabase
+        .from('captures')
+        .insert(captureData)
+        .select();
+
+      if (error) throw error;
+
+      setSuccess(true);
+      setTimeout(() => {
+        navigate('/dashboard');
+      }, 1500);
+      
+    } catch (error: any) {
+      console.error('Auto-save error:', error);
+      setError('Failed to save automatically. Please try manual save.');
     } finally {
+      setIsSaving(false);
       setIsLoading(false);
     }
   };
@@ -507,7 +573,7 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading shared content...</p>
+          <p className="text-gray-600">{isSaving ? 'Saving to Text Vault...' : 'Loading shared content...'}</p>
         </div>
       </div>
     );
@@ -553,7 +619,7 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
           {/* Success Message */}
           {success && (
             <div className="mx-6 mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-              <p className="text-green-800 font-medium">✅ Content saved successfully!</p>
+              <p className="text-green-800 font-medium">✅ Content saved automatically!</p>
               <p className="text-green-600 text-sm mt-1">Redirecting to dashboard...</p>
             </div>
           )}
