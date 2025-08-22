@@ -1139,19 +1139,21 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             </div>
 
             {/* Enhanced Search */}
-            <AdvancedSearch
-              onSearch={(filters) => {
-                setSearchTerm(filters.query)
-                setSelectedTag(filters.tags[0] || '')
-                setSelectedFolderId(filters.folders[0] || null)
-                setStartDate(filters.dateRange.start)
-                setEndDate(filters.dateRange.end)
-                fetchCaptures(0, false, filters.query)
-              }}
-              folders={folders}
-              allTags={allTags}
-              isProUser={hasActiveProAccess(profile)}
-            />
+            <div className="mb-8">
+              <AdvancedSearch
+                onSearch={(filters) => {
+                  setSearchTerm(filters.query)
+                  setSelectedTag(filters.tags[0] || '')
+                  setSelectedFolderId(filters.folders[0] || null)
+                  setStartDate(filters.dateRange.start)
+                  setEndDate(filters.dateRange.end)
+                  fetchCaptures(0, false, filters.query)
+                }}
+                folders={folders}
+                allTags={allTags}
+                isProUser={hasActiveProAccess(profile)}
+              />
+            </div>
 
             {/* Captures Grid */}
             {captures.length === 0 && !loading ? (
