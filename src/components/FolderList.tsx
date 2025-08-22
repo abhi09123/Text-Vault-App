@@ -175,7 +175,6 @@ export function FolderList({
             onDeleteFolder={onDeleteFolder}
             folderCounts={folderCounts}
             onCreateFolder={onCreateFolder}
-            collapsed={collapsed}
           />
         </div>
       ) : (

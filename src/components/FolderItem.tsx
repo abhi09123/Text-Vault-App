@@ -28,7 +28,6 @@ export function FolderTree({ folders, selectedFolderId, onSelectFolder, onUpdate
           onSelectFolder={onSelectFolder}
           folderCounts={folderCounts}
           onCreateFolder={onCreateFolder}
-          collapsed={collapsed}
         />
       ))}
     </div>
@@ -187,7 +186,7 @@ export function FolderItem({
                 <ChevronRight className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
               </button>
             )}
-            <FolderIcon className="w-4 h-4 flex-shrink-0" />
+            <span className="text-lg">{folder.icon || '📁'}</span>
           </div>
           <span className="font-medium truncate">{folder.name}</span>
           <span className="text-sm bg-gray-100 text-gray-600 px-2 py-1 rounded-full flex-shrink-0">
@@ -241,7 +240,7 @@ export function FolderItem({
           level={1}
         />
       )}
-      {!collapsed && isCreatingSubfolder && (
+      {isCreatingSubfolder && (
         <div className="ml-5 mt-2">
           <input
             type="text"

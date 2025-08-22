@@ -54,7 +54,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [pendingCapturesCount, setPendingCapturesCount] = useState(0)
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   const navigate = useNavigate()
 
@@ -1043,11 +1042,9 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-2">
-          {/* Left Sidebar - Folders - Hidden on mobile, collapsible on desktop */}
-          <div className={`lg:flex-shrink-0 lg:block transition-all duration-300 ${
-            sidebarCollapsed ? 'lg:w-16' : 'lg:w-80'
-          }`}>
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
+          {/* Left Sidebar - Folders - Hidden on mobile, show as dropdown */}
+          <div className="lg:flex-shrink-0 lg:block">
             <div className="lg:hidden mb-4">
               <select 
                 value={selectedFolderId || ''} 
@@ -1062,14 +1059,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 ))}
               </select>
             </div>
-            <div className="hidden lg:block relative">
-              <button
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="absolute -right-3 top-4 z-10 w-6 h-6 bg-white border border-gray-300 rounded-full flex items-center justify-center hover:bg-gray-50 shadow-sm"
-                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              >
-                {sidebarCollapsed ? '→' : '←'}
-              </button>
+            <div className="hidden lg:block">
               <FolderList
                 folders={folders}
                 selectedFolderId={selectedFolderId}
@@ -1080,7 +1070,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 captureCount={allCapturesCount}
                 folderCounts={folderCounts}
                 userPlan={profile?.plan || 'free'}
-                collapsed={sidebarCollapsed}
               />
             </div>
           </div>
@@ -1275,11 +1264,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               </div>
             ) : (
               <>
-                <div className={`grid gap-4 sm:gap-6 ${
-                  sidebarCollapsed 
-                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                }`}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                   {captures.map(capture => (
                     <CaptureCard
                       key={capture.id}
