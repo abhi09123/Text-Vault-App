@@ -102,16 +102,16 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
         <input
           type="text"
-          placeholder={isProUser ? "Search captures, tags, content..." : "Search available in Pro plan"}
+          placeholder={isProUser ? "Search..." : "Pro only"}
           value={filters.query}
           onChange={(e) => setFilters(prev => ({ ...prev, query: e.target.value }))}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           disabled={!isProUser}
-          className={`w-full pl-10 pr-20 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
+          className={`w-full pl-10 pr-32 sm:pr-28 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
             !isProUser ? 'bg-gray-50 text-gray-400 cursor-not-allowed' : ''
           }`}
         />
-        <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
+        <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
             className={`p-1 rounded ${showAdvanced ? 'text-indigo-600' : 'text-gray-400'} hover:text-indigo-600`}
@@ -119,12 +119,32 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           >
             <Filter className="w-4 h-4" />
           </button>
+          {(filters.query || filters.tags.length > 0 || filters.folders.length > 0) && (
+            <button
+              onClick={() => {
+                clearFilters()
+                onSearch({
+                  query: '',
+                  tags: [],
+                  folders: [],
+                  dateRange: { start: '', end: '' },
+                  sources: [],
+                  contentType: 'all'
+                })
+              }}
+              className="p-1 text-gray-600 hover:text-gray-800"
+              title="Clear"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
           <button
             onClick={handleSearch}
             disabled={!isProUser}
-            className="px-4 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50 text-sm"
+            className="px-2 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50 text-xs sm:text-sm"
           >
-            Search
+            <span className="hidden sm:inline">Search</span>
+            <Search className="w-4 h-4 sm:hidden" />
           </button>
         </div>
       </div>

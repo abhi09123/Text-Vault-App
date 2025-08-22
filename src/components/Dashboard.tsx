@@ -116,11 +116,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           console.log('Real-time capture change:', payload)
           if (payload.eventType === 'INSERT') {
             setCaptures(prev => [payload.new as Capture, ...prev])
-            // Force refresh folders to show auto-created notebooks
-            setTimeout(() => {
-              fetchFolders()
-              calculateFolderCounts()
-            }, 1000)
+            // Force refresh folders multiple times to catch auto-created notebooks
+            setTimeout(() => fetchFolders(), 500)
+            setTimeout(() => fetchFolders(), 2000)
+            setTimeout(() => fetchFolders(), 5000)
+            setTimeout(() => calculateFolderCounts(), 1000)
             const newCapture = payload.new as Capture
             if (newCapture.tags) {
               setAllTags(prev => {
@@ -863,6 +863,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         }
         
         await handleCreateCapture(captureData)
+        
+        // Force refresh folders after auto-save
+        setTimeout(() => fetchFolders(), 1000)
+        setTimeout(() => fetchFolders(), 3000)
       }
     } catch (error) {
       console.error('Auto-save failed:', error)
