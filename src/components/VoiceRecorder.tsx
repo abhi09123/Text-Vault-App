@@ -16,9 +16,19 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const finalTranscriptRef = useRef('');
 
   useEffect(() => {
+    // Check if we're on mobile
+    const checkMobile = () => {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+             (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform));
+    };
+    setIsMobile(checkMobile());
+
     // Check if speech recognition is supported
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     setIsSupported(!!SpeechRecognition);
@@ -28,26 +38,61 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
       recognitionRef.current.lang = 'en-US';
+      
+      // Mobile-specific settings
+      if (checkMobile()) {
+        recognitionRef.current.maxAlternatives = 1;
+      }
 
       recognitionRef.current.onresult = (event: any) => {
         let finalTranscript = '';
+        let interimTranscript = '';
+        
         for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalTranscript += transcript;
+            finalTranscriptRef.current += transcript;
+          } else {
+            interimTranscript += transcript;
           }
         }
+        
         if (finalTranscript) {
           onTranscription(finalTranscript);
         }
       };
 
       recognitionRef.current.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        
+        // Handle mobile-specific errors
+        if (event.error === 'no-speech' && checkMobile() && isRecording) {
+          // On mobile, restart after no-speech error
+          restartRecognition();
+          return;
+        }
+        
+        if (event.error === 'aborted') {
+          // Don't show error for user-initiated stops
+          return;
+        }
+        
         onError(`Speech recognition error: ${event.error}`);
         setIsRecording(false);
       };
 
       recognitionRef.current.onend = () => {
-        setIsRecording(false);
+        // On mobile, automatically restart if we're still supposed to be recording
+        if (checkMobile() && isRecording) {
+          restartRecognition();
+        } else {
+          setIsRecording(false);
+        }
+      };
+
+      recognitionRef.current.onstart = () => {
+        console.log('Speech recognition started');
       };
     }
 
@@ -55,8 +100,31 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
+      if (restartTimeoutRef.current) {
+        clearTimeout(restartTimeoutRef.current);
+      }
     };
-  }, [onTranscription, onError]);
+  }, [onTranscription, onError, isRecording]);
+
+  const restartRecognition = () => {
+    if (!isRecording || !recognitionRef.current) return;
+    
+    // Clear any existing restart timeout
+    if (restartTimeoutRef.current) {
+      clearTimeout(restartTimeoutRef.current);
+    }
+    
+    // Restart after a short delay
+    restartTimeoutRef.current = setTimeout(() => {
+      if (isRecording && recognitionRef.current) {
+        try {
+          recognitionRef.current.start();
+        } catch (error) {
+          console.error('Error restarting recognition:', error);
+        }
+      }
+    }, 100);
+  };
 
   const startRecording = () => {
     if (!isProUser) {
@@ -67,18 +135,28 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     if (!recognitionRef.current) return;
     
     try {
-      recognitionRef.current.start();
+      finalTranscriptRef.current = '';
       setIsRecording(true);
+      recognitionRef.current.start();
     } catch (error) {
-      onError('Failed to start recording');
+      console.error('Failed to start recording:', error);
+      onError('Failed to start recording. Please try again.');
+      setIsRecording(false);
     }
   };
 
   const stopRecording = () => {
+    setIsRecording(false);
+    
+    // Clear any restart timeout
+    if (restartTimeoutRef.current) {
+      clearTimeout(restartTimeoutRef.current);
+      restartTimeoutRef.current = null;
+    }
+    
     if (recognitionRef.current) {
       recognitionRef.current.stop();
     }
-    setIsRecording(false);
   };
 
   if (!isSupported) {
@@ -97,12 +175,12 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           disabled={!isProUser && !isRecording}
           className={`p-2 rounded-full transition-colors ${
             isRecording 
-              ? 'bg-red-500 text-white hover:bg-red-600' 
+              ? 'bg-red-500 text-white hover:bg-red-600 animate-pulse' 
               : isProUser
               ? 'bg-blue-500 text-white hover:bg-blue-600'
               : 'bg-gray-300 text-gray-500 cursor-pointer hover:bg-gray-400'
           }`}
-          title={isRecording ? 'Stop recording' : isProUser ? 'Start voice recording' : 'Voice recording (Pro feature)'}
+          title={isRecording ? 'Stop recording' : isProUser ? `Start voice recording${isMobile ? ' (tap and hold recommended)' : ''}` : 'Voice recording (Pro feature)'}
         >
           {isRecording ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
         </button>
@@ -113,7 +191,12 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         )}
       </div>
       {isRecording && (
-        <span className="text-sm text-red-600 animate-pulse">Recording...</span>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-red-600 animate-pulse">Recording...</span>
+          {isMobile && (
+            <span className="text-xs text-gray-500">Speak clearly</span>
+          )}
+        </div>
       )}
     </div>
   );
