@@ -535,11 +535,11 @@ export function Pricing({ user }: PricingProps) {
               </li>
               <li className="flex items-center gap-3 opacity-50">
                 <span className="w-5 h-5 text-gray-400 flex-shrink-0">×</span>
-                <span className="text-gray-500">No folders or tags</span>
+                <span className="text-gray-500">No voice notes</span>
               </li>
               <li className="flex items-center gap-3 opacity-50">
                 <span className="w-5 h-5 text-gray-400 flex-shrink-0">×</span>
-                <span className="text-gray-500">No search or filters</span>
+                <span className="text-gray-500">No smart notebooks or advanced search</span>
               </li>
             </ul>
 
@@ -633,7 +633,35 @@ export function Pricing({ user }: PricingProps) {
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Add notes manually</span>
+                <span>🎤 Voice notes & speech-to-text recording</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>📚 Smart Notebooks with auto-organization</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>🔍 Advanced search with filters & tags</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>🖱️ Right-click context menus</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>🏷️ Smart auto-tagging</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>🎤 Voice notes & speech-to-text</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>📚 Smart Notebooks with auto-organization</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>🔍 Advanced search with filters & tags</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
@@ -641,7 +669,7 @@ export function Pricing({ user }: PricingProps) {
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Edit captures</span>
+                <span>Edit captures & add notes manually</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
@@ -654,14 +682,6 @@ export function Pricing({ user }: PricingProps) {
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
                 <span>PWA (mobile app experience)</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>2-level folders & tags</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>Advanced search & filters</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
