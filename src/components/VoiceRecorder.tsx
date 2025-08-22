@@ -19,7 +19,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const [isMobile, setIsMobile] = useState(false);
   const recognitionRef = useRef<any>(null);
   const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const finalTranscriptRef = useRef('');
+  const accumulatedTextRef = useRef('');
 
   useEffect(() => {
     // Delay initialization for PWA
@@ -51,17 +51,18 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         console.log('Speech recognition result:', event);
         let finalTranscript = '';
         
-        // Only process final results to prevent duplication
+        // Process final results and accumulate them
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) {
             finalTranscript += event.results[i][0].transcript;
           }
         }
         
-        // Only send final transcript and avoid duplicates
+        // Accumulate new final text
         if (finalTranscript.trim()) {
-          console.log('Final transcript:', finalTranscript);
-          onTranscription(finalTranscript.trim());
+          accumulatedTextRef.current += (accumulatedTextRef.current ? ' ' : '') + finalTranscript.trim();
+          console.log('Accumulated text:', accumulatedTextRef.current);
+          onTranscription(accumulatedTextRef.current);
         }
       };
 
@@ -196,7 +197,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     
     try {
       console.log('Starting speech recognition...');
-      finalTranscriptRef.current = '';
+      accumulatedTextRef.current = '';
       setIsRecording(true);
       
       // Start immediately instead of timeout
@@ -220,6 +221,11 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     
     if (recognitionRef.current) {
       recognitionRef.current.stop();
+    }
+    
+    // Send final accumulated text
+    if (accumulatedTextRef.current.trim()) {
+      onTranscription(accumulatedTextRef.current.trim());
     }
   };
 
