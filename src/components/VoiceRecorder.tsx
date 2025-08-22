@@ -63,14 +63,10 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           }
         }
         
-        // Send both final and interim results
+        // Only send final results to avoid duplication
         if (finalTranscript) {
           console.log('Sending final transcript:', finalTranscript);
           onTranscription(finalTranscript);
-        } else if (interimTranscript) {
-          console.log('Interim transcript:', interimTranscript);
-          // For testing, also send interim results
-          onTranscription(interimTranscript);
         }
       };
 
