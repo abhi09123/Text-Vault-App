@@ -28,6 +28,7 @@ export function FolderTree({ folders, selectedFolderId, onSelectFolder, onUpdate
           onSelectFolder={onSelectFolder}
           folderCounts={folderCounts}
           onCreateFolder={onCreateFolder}
+          collapsed={collapsed}
         />
       ))}
     </div>

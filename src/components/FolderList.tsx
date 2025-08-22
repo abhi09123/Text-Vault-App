@@ -14,6 +14,7 @@ interface FolderListProps {
   captureCount: number
   folderCounts: Record<string, number>
   userPlan: 'free' | 'pro'
+  collapsed?: boolean
 }
 
 export function FolderList({
@@ -25,7 +26,8 @@ export function FolderList({
   onDeleteFolder,
   captureCount,
   folderCounts,
-  userPlan
+  userPlan,
+  collapsed = false
 }: FolderListProps) {
   const [isCreating, setIsCreating] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
@@ -57,25 +59,37 @@ export function FolderList({
   }
 
   return (
-    <div className="w-80 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-fit">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+    <div className={`bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 h-fit transition-all duration-300 ${
+      collapsed ? 'w-16 p-2' : 'w-80 p-6'
+    }`}>
+      <div className={`flex items-center justify-between mb-6 ${
+        collapsed ? 'flex-col gap-2' : ''
+      }`}>
+        <h2 className={`text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2 ${
+          collapsed ? 'text-sm' : ''
+        }`}>
           <BookOpen className="w-5 h-5 text-indigo-600" />
-          Notebooks
-          {userPlan === 'free' && (
-            <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
-              Pro
-            </span>
+          {!collapsed && (
+            <>
+              Notebooks
+              {userPlan === 'free' && (
+                <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
+                  Pro
+                </span>
+              )}
+            </>
           )}
         </h2>
         {userPlan === 'pro' ? (
           <button
             onClick={() => setIsCreating(true)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 text-sm shadow-sm"
+            className={`flex items-center gap-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-sm ${
+              collapsed ? 'p-1' : 'px-3 py-1.5 text-sm'
+            }`}
             title="Create new notebook"
           >
             <Plus className="w-4 h-4" />
-            New
+            {!collapsed && 'New'}
           </button>
         ) : (
           <div className="p-2 text-gray-300 cursor-not-allowed" title="Pro feature">
@@ -87,7 +101,7 @@ export function FolderList({
       {/* All Captures */}
       <div
         onClick={userPlan === 'pro' ? () => onSelectFolder(null) : undefined}
-        className={`flex items-center justify-between p-3 rounded-lg transition-all duration-200 mb-2 ${
+        className={`flex items-center p-3 rounded-lg transition-all duration-200 mb-2 ${
           userPlan === 'free' 
             ? 'cursor-not-allowed opacity-60' 
             : 'cursor-pointer'
@@ -95,19 +109,22 @@ export function FolderList({
           selectedFolderId === null
             ? 'bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200 shadow-sm'
             : 'hover:bg-gray-50 dark:hover:bg-gray-700 hover:shadow-sm text-gray-700 dark:text-gray-300'
-        }`}
+        } ${collapsed ? 'justify-center' : 'justify-between'}`}
+        title={collapsed ? `All Captures (${captureCount})` : ''}
       >
         <div className="flex items-center gap-3">
           <span className="text-lg">📚</span>
-          <span className="font-medium">All Captures</span>
+          {!collapsed && <span className="font-medium">All Captures</span>}
         </div>
-        <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-          captureCount > 0 
-            ? 'bg-indigo-100 text-indigo-700' 
-            : 'bg-gray-100 text-gray-500'
-        }`}>
-          {captureCount}
-        </span>
+        {!collapsed && (
+          <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+            captureCount > 0 
+              ? 'bg-indigo-100 text-indigo-700' 
+              : 'bg-gray-100 text-gray-500'
+          }`}>
+            {captureCount}
+          </span>
+        )}
       </div>
 
       {/* Create New Folder */}
@@ -158,6 +175,7 @@ export function FolderList({
             onDeleteFolder={onDeleteFolder}
             folderCounts={folderCounts}
             onCreateFolder={onCreateFolder}
+            collapsed={collapsed}
           />
         </div>
       ) : (
@@ -191,7 +209,7 @@ export function FolderList({
         </div>
       )}
 
-      {userPlan === 'pro' && folders.length === 0 && !isCreating && (
+      {userPlan === 'pro' && folders.length === 0 && !isCreating && !collapsed && (
         <div className="text-center py-8 text-gray-500 dark:text-gray-400">
           <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
           <p className="text-sm">No notebooks yet</p>
