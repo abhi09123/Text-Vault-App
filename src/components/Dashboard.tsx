@@ -1330,6 +1330,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         handleUpdateCapture({ id: captureId, folder_id: folderId })
                       }}
                       onClick={handleCaptureClick}
+                      onCreateFolder={() => setIsNewCaptureModalOpen(true)}
+                      onAddTags={(capture) => {
+                        setSelectedCapture(capture)
+                        setIsModalOpen(true)
+                      }}
                     />
                   ))}
                 </div>
