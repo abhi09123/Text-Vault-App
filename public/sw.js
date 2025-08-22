@@ -1,13 +1,21 @@
-const CACHE_NAME = 'text-vault-v6';
+const CACHE_NAME = 'text-vault-v7';
 const urlsToCache = [
   '/',
   '/manifest.json'
 ];
 
+// Mobile-specific optimizations
+const MOBILE_TIMEOUT = 10000; // 10 seconds for mobile networks
+
 // Install event
 self.addEventListener('install', (event) => {
   console.log('🔧 Service Worker installing...');
-  self.skipWaiting();
+  // Don't skip waiting on mobile to avoid conflicts
+  const isMobile = self.registration.scope.includes('mobile') || 
+                   event.request?.headers?.get('user-agent')?.includes('Mobile');
+  if (!isMobile) {
+    self.skipWaiting();
+  }
   
   event.waitUntil(
     caches.open(CACHE_NAME)

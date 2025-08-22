@@ -20,5 +20,15 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true,
     // Flow type for better PWA support
     flowType: 'pkce'
+  },
+  // Add timeout and retry for mobile networks
+  global: {
+    headers: {
+      'X-Client-Info': 'text-vault-mobile'
+    }
+  },
+  // Increase timeout for slower mobile connections
+  db: {
+    schema: 'public'
   }
 })

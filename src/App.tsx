@@ -6,6 +6,7 @@ import { Dashboard } from './components/Dashboard'
 import { CaptureFromShare } from './components/CaptureFromShare'
 import { InstallPrompt } from './components/InstallPrompt'
 import { PWADebug } from './components/PWADebug'
+import { MobileDebug } from './components/MobileDebug'
 import { LandingPage } from './pages/LandingPage'
 import { LogoutAndRedirect } from './pages/LogoutAndRedirect'
 import { Pricing } from './pages/Pricing'
@@ -85,6 +86,7 @@ function App() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState('')
+  const [networkError, setNetworkError] = useState(false)
 
   useEffect(() => {
     // Check for shared content redirect
@@ -98,11 +100,22 @@ function App() {
       // We'll handle the redirect after auth check
     }
 
+    // Add network error detection
+    const networkTimeout = setTimeout(() => {
+      if (loading) {
+        console.warn('Network timeout detected')
+        setNetworkError(true)
+        setLoading(false)
+      }
+    }, 15000) // 15 second timeout for mobile
+
     // Check if user is already logged in
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
+        clearTimeout(networkTimeout)
         setUser(session?.user ?? null)
         setLoading(false)
+        setNetworkError(false)
         
         // Handle shared content redirect after auth check
         if (isShared && redirectTo === 'capture') {
@@ -116,6 +129,7 @@ function App() {
         }
       })
       .catch((error) => {
+        clearTimeout(networkTimeout)
         // Handle invalid refresh token errors
         if (error.message && (error.message.includes('Invalid Refresh Token') ||
                               error.message.includes('JWT') ||
@@ -125,7 +139,10 @@ function App() {
           supabase.auth.signOut()
           setSessionExpiredMessage('Your session has expired. Please log in again.')
         } else {
-          // Only log unexpected errors to console
+          // Check if it's a network error
+          if (error.message?.includes('fetch') || error.message?.includes('network') || !navigator.onLine) {
+            setNetworkError(true)
+          }
           console.error('Authentication error:', error)
         }
         setUser(null)
@@ -158,10 +175,50 @@ function App() {
   }
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600">Loading Text Vault...</p>
+          <p className="text-xs text-gray-400 mt-2">If this takes too long, try refreshing</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (networkError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full text-center">
+          <div className="text-red-500 text-4xl mb-4">⚠️</div>
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Connection Problem</h2>
+          <p className="text-gray-600 mb-6">
+            Unable to connect to Text Vault. Please check your internet connection and try again.
+          </p>
+          <div className="space-y-3">
+            <button
+              onClick={() => {
+                setNetworkError(false)
+                setLoading(true)
+                window.location.reload()
+              }}
+              className="w-full px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+            >
+              Try Again
+            </button>
+            <button
+              onClick={() => {
+                localStorage.clear()
+                sessionStorage.clear()
+                window.location.reload()
+              }}
+              className="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600"
+            >
+              Clear Data & Retry
+            </button>
+          </div>
+          <p className="text-xs text-gray-400 mt-4">
+            Online: {navigator.onLine ? 'Yes' : 'No'}
+          </p>
         </div>
       </div>
     )
@@ -173,6 +230,7 @@ function App() {
         <Router>
         <InstallPrompt />
         <PWADebug />
+        <MobileDebug />
         <Routes>
         {/* Landing Page - redirect to dashboard if authenticated */}
         <Route

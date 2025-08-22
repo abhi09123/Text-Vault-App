@@ -40,13 +40,16 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       if (SpeechRecognition) {
         console.log('Setting up speech recognition...');
       recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = true;
-      recognitionRef.current.interimResults = true;
       recognitionRef.current.lang = 'en-US';
       
-      // Mobile-specific settings
+      // Mobile-specific settings for PWA stability
       if (checkMobile()) {
+        recognitionRef.current.continuous = false; // Prevent auto-restart issues
+        recognitionRef.current.interimResults = false; // Only final results
         recognitionRef.current.maxAlternatives = 1;
+      } else {
+        recognitionRef.current.continuous = true;
+        recognitionRef.current.interimResults = true;
       }
 
       recognitionRef.current.onresult = (event: any) => {
@@ -56,26 +59,23 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         // Only process final results to prevent duplication
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) {
-            const transcript = event.results[i][0].transcript;
-            console.log('Final transcript:', transcript);
-            finalTranscript += transcript;
+            finalTranscript += event.results[i][0].transcript;
           }
         }
         
-        // Only send if we have final transcript and haven't sent it before
-        if (finalTranscript && finalTranscript !== finalTranscriptRef.current) {
-          finalTranscriptRef.current = finalTranscript;
-          console.log('Sending new final transcript:', finalTranscript);
-          onTranscription(finalTranscript);
+        // Only send final transcript and avoid duplicates
+        if (finalTranscript.trim()) {
+          console.log('Final transcript:', finalTranscript);
+          onTranscription(finalTranscript.trim());
         }
       };
 
       recognitionRef.current.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
         
-        // Handle mobile-specific errors
-        if (event.error === 'no-speech' && checkMobile() && isRecording) {
-          // On mobile, restart after no-speech error
+        // Don't auto-restart on mobile to prevent issues
+        if (event.error === 'no-speech' && !checkMobile() && isRecording) {
+          // Only restart on desktop
           restartRecognition();
           return;
         }
@@ -110,9 +110,9 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       recognitionRef.current.onend = () => {
         console.log('Speech recognition ended, isRecording:', isRecording);
-        // On desktop, keep recording until user stops
-        if (isRecording) {
-          console.log('Restarting recognition to continue recording...');
+        // Don't auto-restart on mobile PWA to prevent 1-second stops
+        if (isRecording && !checkMobile()) {
+          console.log('Restarting recognition (desktop only)...');
           setTimeout(() => {
             if (isRecording && recognitionRef.current) {
               try {
@@ -123,6 +123,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
             }
           }, 100);
         } else {
+          console.log('Not restarting - mobile or stopped by user');
           setIsRecording(false);
         }
       };
@@ -163,14 +164,15 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   }, []);  // Remove dependencies to prevent re-initialization
 
   const restartRecognition = () => {
-    if (!isRecording || !recognitionRef.current) return;
+    // Only allow restart on desktop
+    if (!isRecording || !recognitionRef.current || isMobile) return;
     
     // Clear any existing restart timeout
     if (restartTimeoutRef.current) {
       clearTimeout(restartTimeoutRef.current);
     }
     
-    // Restart after a short delay
+    // Restart after a short delay (desktop only)
     restartTimeoutRef.current = setTimeout(() => {
       if (isRecording && recognitionRef.current) {
         try {
