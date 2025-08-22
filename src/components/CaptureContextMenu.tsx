@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react'
-import { Folder, Plus, Tag, Edit, Trash2, Copy, ExternalLink, Star } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Folder, Plus, Tag, Edit, Trash2, Copy, ExternalLink, Star, Search, ChevronDown, ChevronRight } from 'lucide-react'
 import { Capture, Folder as FolderType } from '../types/database'
 
 interface CaptureContextMenuProps {
@@ -26,6 +26,12 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
   onAddTags
 }) => {
   const menuRef = useRef<HTMLDivElement>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [expandedSections, setExpandedSections] = useState({
+    autoCreated: true,
+    personal: true,
+    archive: false
+  })
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -70,38 +76,69 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
     return null
   }
 
-  const suggestedFolder = getSuggestedFolder()
-  const buildFolderTree = (folders: FolderType[], parentId: string | null = null): FolderType[] => {
-    return folders
-      .filter(f => f.parent_id === parentId)
-      .sort((a, b) => a.name.localeCompare(b.name))
+  const categorizeFolder = (folder: FolderType): 'autoCreated' | 'personal' | 'archive' => {
+    const autoCreatedNames = ['meeting notes', 'code snippets', 'email notes', 'ai conversations', 'social media', 'articles', 'recipes']
+    if (autoCreatedNames.includes(folder.name.toLowerCase())) {
+      return 'autoCreated'
+    }
+    // Simple heuristic: folders with no captures in last 30 days = archive
+    return 'personal'
   }
 
-  const renderFolderTree = (folders: FolderType[], level = 0) => {
-    return folders.map(folder => {
-      const children = buildFolderTree(folders, folder.id)
-      const isSuggested = suggestedFolder?.id === folder.id
-      
-      return (
-        <div key={folder.id}>
-          <button
-            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 ${
-              isSuggested ? 'bg-yellow-50 text-yellow-800' : 'text-gray-700'
-            }`}
-            style={{ paddingLeft: `${12 + level * 16}px` }}
-            onClick={() => {
-              onMoveToFolder(folder.id)
-              onClose()
-            }}
-          >
-            {isSuggested && <Star className="w-3 h-3 text-yellow-500" />}
-            <span className="text-base">{folder.icon}</span>
-            <span className="flex-1">{folder.name}</span>
-          </button>
-          {children.length > 0 && renderFolderTree(children, level + 1)}
-        </div>
-      )
-    })
+  const filterFolders = (folders: FolderType[]) => {
+    if (!searchTerm) return folders
+    return folders.filter(f => f.name.toLowerCase().includes(searchTerm.toLowerCase()))
+  }
+
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }))
+  }
+
+  const suggestedFolder = getSuggestedFolder()
+  const filteredFolders = filterFolders(folders)
+  
+  const categorizedFolders = {
+    autoCreated: filteredFolders.filter(f => categorizeFolder(f) === 'autoCreated'),
+    personal: filteredFolders.filter(f => categorizeFolder(f) === 'personal'),
+    archive: filteredFolders.filter(f => categorizeFolder(f) === 'archive')
+  }
+
+  const renderFolderSection = (title: string, folders: FolderType[], sectionKey: keyof typeof expandedSections, icon: string) => {
+    if (folders.length === 0) return null
+    
+    const isExpanded = expandedSections[sectionKey]
+    
+    return (
+      <div key={sectionKey}>
+        <button
+          className="w-full text-left px-3 py-2 text-xs font-medium text-gray-500 hover:bg-gray-50 flex items-center gap-2"
+          onClick={() => toggleSection(sectionKey)}
+        >
+          {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+          <span>{icon}</span>
+          <span>{title} ({folders.length})</span>
+        </button>
+        {isExpanded && folders.map(folder => {
+          const isSuggested = suggestedFolder?.id === folder.id
+          return (
+            <button
+              key={folder.id}
+              className={`w-full text-left px-6 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 ${
+                isSuggested ? 'bg-yellow-50 text-yellow-800' : 'text-gray-700'
+              }`}
+              onClick={() => {
+                onMoveToFolder(folder.id)
+                onClose()
+              }}
+            >
+              {isSuggested && <Star className="w-3 h-3 text-yellow-500" />}
+              <span className="text-base">{folder.icon || '📁'}</span>
+              <span className="flex-1">{folder.name}</span>
+            </button>
+          )
+        })}
+      </div>
+    )
   }
 
   const copyToClipboard = (text: string) => {
@@ -112,7 +149,7 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
   return (
     <div
       ref={menuRef}
-      className="fixed bg-white rounded-lg shadow-lg border border-gray-200 py-2 min-w-48 z-50"
+      className="fixed bg-white rounded-lg shadow-lg border border-gray-200 py-2 min-w-56 z-50"
       style={{
         left: position.x,
         top: position.y,
@@ -123,6 +160,21 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
       {/* Move to Folder Section */}
       <div className="px-3 py-1 text-xs font-medium text-gray-500 uppercase tracking-wide">
         Move to Notebook
+      </div>
+      
+      {/* Search Box */}
+      <div className="px-3 py-2 border-b border-gray-100">
+        <div className="relative">
+          <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search notebooks..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-7 pr-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
       </div>
       
       {/* All Captures */}
@@ -138,7 +190,7 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
       </button>
 
       {/* Suggested Folder */}
-      {suggestedFolder && (
+      {suggestedFolder && !searchTerm && (
         <button
           className="w-full text-left px-3 py-2 text-sm bg-yellow-50 hover:bg-yellow-100 flex items-center gap-2 text-yellow-800"
           onClick={() => {
@@ -152,22 +204,52 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
         </button>
       )}
 
-      {/* Folder Tree */}
-      <div className="max-h-32 overflow-y-auto">
-        {renderFolderTree(buildFolderTree(folders))}
-      </div>
+      {/* Folder Sections */}
+      {searchTerm ? (
+        // Show flat filtered list when searching
+        <div className="max-h-48 overflow-y-auto">
+          {filteredFolders.map(folder => {
+            const isSuggested = suggestedFolder?.id === folder.id
+            return (
+              <button
+                key={folder.id}
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 ${
+                  isSuggested ? 'bg-yellow-50 text-yellow-800' : 'text-gray-700'
+                }`}
+                onClick={() => {
+                  onMoveToFolder(folder.id)
+                  onClose()
+                }}
+              >
+                {isSuggested && <Star className="w-3 h-3 text-yellow-500" />}
+                <span className="text-base">{folder.icon || '📁'}</span>
+                <span className="flex-1">{folder.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        // Show categorized sections when not searching
+        <div className="max-h-48 overflow-y-auto">
+          {renderFolderSection('Auto-Created', categorizedFolders.autoCreated, 'autoCreated', '🤖')}
+          {renderFolderSection('Personal', categorizedFolders.personal, 'personal', '👤')}
+          {renderFolderSection('Archive', categorizedFolders.archive, 'archive', '📦')}
+        </div>
+      )}
 
       {/* Create New Folder */}
-      <button
-        className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700"
-        onClick={() => {
-          onCreateFolder()
-          onClose()
-        }}
-      >
-        <Plus className="w-4 h-4" />
-        <span>Create New Notebook...</span>
-      </button>
+      <div className="border-t border-gray-100 mt-1">
+        <button
+          className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700"
+          onClick={() => {
+            onCreateFolder()
+            onClose()
+          }}
+        >
+          <Plus className="w-4 h-4" />
+          <span>Create New Notebook...</span>
+        </button>
+      </div>
 
       <div className="border-t border-gray-100 my-1"></div>
 

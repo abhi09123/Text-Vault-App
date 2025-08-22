@@ -170,6 +170,7 @@ export interface Database {
           updated_at: string | null
           is_public: boolean
           public_id: string
+          is_pinned: boolean
         }
         Insert: {
           id?: string
@@ -183,6 +184,7 @@ export interface Database {
           updated_at?: string | null
           is_public?: boolean
           public_id?: string
+          is_pinned?: boolean
         }
         Update: {
           id?: string
@@ -196,6 +198,7 @@ export interface Database {
           updated_at?: string | null
           is_public?: boolean
           public_id?: string
+          is_pinned?: boolean
         }
       }
     }

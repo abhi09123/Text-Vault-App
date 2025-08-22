@@ -16,9 +16,10 @@ interface CaptureDetailModalProps {
   onSave: (updatedCapture: Partial<Capture>) => Promise<void>
   userPlan: string
   canEdit?: boolean
+  startInEditMode?: boolean
 }
 
-export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, userPlan, canEdit = true }: CaptureDetailModalProps) {
+export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, userPlan, canEdit = true, startInEditMode = false }: CaptureDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editedTitle, setEditedTitle] = useState('')
   const [editedContent, setEditedContent] = useState('')
@@ -47,9 +48,9 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
       setEditedContent(isHtml ? content : `<p>${content.replace(/\n/g, '<br />')}</p>`)
       setEditedTags(capture.tags?.join(', ') || '')
       setEditedFolderId(capture.folder_id || null)
-      setIsEditing(false) // Start in view mode for existing captures
+      setIsEditing(startInEditMode) // Use startInEditMode prop
     }
-  }, [capture, isCreating])
+  }, [capture, isCreating, startInEditMode])
 
   if (!isOpen) return null
 

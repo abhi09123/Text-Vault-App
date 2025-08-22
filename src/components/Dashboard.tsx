@@ -11,7 +11,8 @@ import { CameraOCR } from './CameraOCR'
 import { DesktopOCR } from './DesktopOCR'
 
 import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
-import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff } from 'lucide-react'
+import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff, Moon, Sun } from 'lucide-react'
+import { useTheme } from '../contexts/ThemeContext'
 import { AdvancedSearch } from './AdvancedSearch'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
@@ -26,6 +27,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ user, onSignOut }: DashboardProps) {
+  const { isDark, toggleTheme } = useTheme()
   const [captures, setCaptures] = useState<Capture[]>([])
   const [folders, setFolders] = useState<Folder[]>([])
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -38,6 +40,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [allTags, setAllTags] = useState<string[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedCapture, setSelectedCapture] = useState<Capture | null>(null)
+  const [modalEditMode, setModalEditMode] = useState(false)
   const [currentPage, setCurrentPage] = useState(0)
   const [hasMoreCaptures, setHasMoreCaptures] = useState(true)
   const [totalCapturesCount, setTotalCapturesCount] = useState(0)
@@ -127,6 +130,24 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       })
       .subscribe()
     
+    // Set up real-time subscription for folders
+    const foldersSubscription = supabase
+      .channel('folders_changes')
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'folders', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          console.log('Real-time folder change:', payload)
+          if (payload.eventType === 'INSERT') {
+            setFolders(prev => [...prev, payload.new as Folder])
+          } else if (payload.eventType === 'UPDATE') {
+            setFolders(prev => prev.map(f => f.id === payload.new.id ? payload.new as Folder : f))
+          } else if (payload.eventType === 'DELETE') {
+            setFolders(prev => prev.filter(f => f.id !== payload.old.id))
+          }
+        }
+      )
+      .subscribe()
+    
     // Set up real-time subscription for profile changes
     const profileSubscription = supabase
       .channel('profile_changes')
@@ -143,6 +164,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     
     return () => {
       supabase.removeChannel(capturesSubscription)
+      supabase.removeChannel(foldersSubscription)
       supabase.removeChannel(profileSubscription)
       clearInterval(refreshInterval)
     }
@@ -273,12 +295,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         .from('captures')
         .select('*', { count: 'exact' })
         .eq('user_id', user.id)
+        .order('is_pinned', { ascending: false })
         .order('created_at', { ascending: false })
         .range(from, to)
 
-      // Apply search filter using full-text search
+      // Apply search filter using ILIKE for better compatibility
       if (searchQuery.trim()) {
-        query = query.or(`content.fts.${searchQuery.trim()},title.fts.${searchQuery.trim()}`)
+        const searchTerm = searchQuery.trim()
+        query = query.or(`content.ilike.%${searchTerm}%,title.ilike.%${searchTerm}%`)
       }
 
       // Apply folder filter if selected
@@ -530,6 +554,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           content: updatedCapture.content,
           folder_id: updatedCapture.folder_id,
           tags: updatedCapture.tags,
+          is_pinned: updatedCapture.is_pinned,
           updated_at: new Date().toISOString(),
         })
         .eq('id', updatedCapture.id)
@@ -573,18 +598,43 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
   }
 
-  const handleCaptureClick = (capture: Capture) => {
+  const handleCaptureClick = (capture: Capture, editMode = false) => {
     setSelectedCapture(capture)
+    setModalEditMode(editMode)
     setIsModalOpen(true)
   }
 
   const handleCloseModal = () => {
     setIsModalOpen(false)
     setSelectedCapture(null)
+    setModalEditMode(false)
   }
 
   const handleCloseNewCaptureModal = () => {
     setIsNewCaptureModalOpen(false)
+  }
+
+  const handlePin = async (captureId: string, isPinned: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('captures')
+        .update({ is_pinned: isPinned })
+        .eq('id', captureId)
+        .eq('user_id', user.id)
+
+      if (error) throw error
+
+      // Update local state
+      setCaptures(prev => prev.map(c => 
+        c.id === captureId ? { ...c, is_pinned: isPinned } : c
+      ).sort((a, b) => {
+        if (a.is_pinned && !b.is_pinned) return -1
+        if (!a.is_pinned && b.is_pinned) return 1
+        return new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime()
+      }))
+    } catch (error) {
+      console.error('Error pinning capture:', error)
+    }
   }
 
   const handleCreateCapture = async (newCaptureData: Partial<Capture>) => {
@@ -930,6 +980,13 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 <span className="hidden md:inline">{user.email}</span>
               </div>
               <button
+                onClick={toggleTheme}
+                className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <button
                 onClick={() => setShowPlanDetailsModal(true)}
                 className="hidden sm:flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
               >
@@ -1187,6 +1244,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                         setSelectedCapture(capture)
                         setIsModalOpen(true)
                       }}
+                      onPin={handlePin}
                     />
                   ))}
                 </div>
@@ -1229,6 +1287,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           onSave={handleUpdateCapture}
           userPlan={hasActiveProAccess(profile) ? 'pro' : 'free'}
           canEdit={hasActiveProAccess(profile)}
+          startInEditMode={modalEditMode}
         />
         
         {/* New Capture Modal */}

@@ -20,6 +20,7 @@ import { PaymentSuccess } from './pages/PaymentSuccess'
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { ThemeProvider } from './contexts/ThemeContext'
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
@@ -167,8 +168,9 @@ function App() {
   }
 
   return (
-    <ErrorBoundary>
-      <Router>
+    <ThemeProvider>
+      <ErrorBoundary>
+        <Router>
         <InstallPrompt />
         <PWADebug />
         <Routes>
@@ -236,9 +238,10 @@ function App() {
         
         {/* Catch all - redirect to landing page */}
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Router>
-  </ErrorBoundary>
+        </Routes>
+      </Router>
+    </ErrorBoundary>
+  </ThemeProvider>
 )
 }
 
