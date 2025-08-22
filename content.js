@@ -744,7 +744,12 @@
         if (request.action === 'authStatusChanged') {
           this.checkAuthStatus();
         } else if (request.action === 'clipboardSettingsChanged') {
+          console.log('Clipboard settings changed:', request.enabled);
           this.clipboardMonitorEnabled = request.enabled;
+          // Hide any existing clipboard notification if monitoring is disabled
+          if (!request.enabled) {
+            this.hideClipboardNotification();
+          }
         }
       });
     }
@@ -1192,28 +1197,21 @@
         if (response && response.success) {
           this.clipboardMonitorEnabled = response.enabled;
         } else {
-          // Default to true if no response or error
-          this.clipboardMonitorEnabled = true;
+          // Default to false if no response or error
+          this.clipboardMonitorEnabled = false;
         }
         
-        // Re-check periodically to catch setting changes and ensure it stays enabled
+        // Re-check periodically to catch setting changes
         setTimeout(() => {
           this.checkClipboardSettings();
-          // Force enable if somehow disabled
-          if (!this.clipboardMonitorEnabled && chrome?.runtime?.id) {
-            chrome.runtime.sendMessage({ 
-              action: 'setClipboardSettings',
-              data: { enabled: true }
-            }).catch(() => {});
-          }
-        }, 10000);
+        }, 5000);
       } catch (error) {
         if (error.message.includes('Extension context invalidated')) {
           // Extension was reloaded - silently disable monitoring
           this.clipboardMonitorEnabled = false;
         } else {
-          // Default to enabled if extension communication fails
-          this.clipboardMonitorEnabled = true;
+          // Default to disabled if extension communication fails
+          this.clipboardMonitorEnabled = false;
         }
       }
     }

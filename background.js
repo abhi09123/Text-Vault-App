@@ -694,6 +694,7 @@ class BackgroundService {
         await chrome.storage.local.set({ clipboardMonitorEnabled: false });
         console.log('Set clipboard monitoring to disabled by default');
       }
+      console.log('Retrieved clipboard settings:', enabled);
       return { 
         success: true, 
         enabled: enabled
@@ -710,16 +711,24 @@ class BackgroundService {
         clipboardMonitorEnabled: data.enabled 
       });
       
-      // Notify all content scripts about the change
+      console.log('Clipboard settings updated:', data.enabled);
+      
+      // Notify all content scripts about the change immediately
       const tabs = await chrome.tabs.query({});
-      tabs.forEach(tab => {
-        chrome.tabs.sendMessage(tab.id, {
+      console.log(`Broadcasting clipboard setting change to ${tabs.length} tabs`);
+      
+      const promises = tabs.map(tab => {
+        return chrome.tabs.sendMessage(tab.id, {
           action: 'clipboardSettingsChanged',
           enabled: data.enabled
-        }).catch(() => {});
+        }).catch((error) => {
+          // Ignore errors for tabs without content script
+          console.debug(`Could not notify tab ${tab.id}:`, error.message);
+        });
       });
       
-
+      // Wait for all messages to be sent
+      await Promise.allSettled(promises);
       
       return { success: true };
     } catch (error) {
