@@ -114,11 +114,19 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       recognitionRef.current.onend = () => {
         console.log('Speech recognition ended, isRecording:', isRecording);
-        // Only restart on mobile if we're still supposed to be recording
-        if (checkMobile() && isRecording) {
-          restartRecognition();
-        } else if (!checkMobile()) {
-          // On desktop, don't auto-restart
+        // On desktop, keep recording until user stops
+        if (isRecording) {
+          console.log('Restarting recognition to continue recording...');
+          setTimeout(() => {
+            if (isRecording && recognitionRef.current) {
+              try {
+                recognitionRef.current.start();
+              } catch (error) {
+                console.error('Error restarting:', error);
+              }
+            }
+          }, 100);
+        } else {
           setIsRecording(false);
         }
       };
@@ -144,7 +152,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         clearTimeout(restartTimeoutRef.current);
       }
     };
-  }, [onTranscription, onError]);
+  }, []);  // Remove dependencies to prevent re-initialization
 
   const restartRecognition = () => {
     if (!isRecording || !recognitionRef.current) return;
