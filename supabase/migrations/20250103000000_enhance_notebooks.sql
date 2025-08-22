@@ -200,3 +200,200 @@ CREATE POLICY "Anyone can view system templates" ON notebook_templates
 -- Create triggers for updated_at
 CREATE TRIGGER update_notebook_templates_updated_at BEFORE UPDATE ON notebook_templates
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- MIGRATION: Handle existing folders and captures
+-- Update existing folders to have notebook properties
+UPDATE folders 
+SET 
+  color = CASE 
+    WHEN LOWER(name) LIKE '%meeting%' THEN '#3b82f6'
+    WHEN LOWER(name) LIKE '%code%' OR LOWER(name) LIKE '%programming%' THEN '#10b981'
+    WHEN LOWER(name) LIKE '%research%' OR LOWER(name) LIKE '%study%' THEN '#8b5cf6'
+    WHEN LOWER(name) LIKE '%recipe%' OR LOWER(name) LIKE '%cooking%' THEN '#f59e0b'
+    ELSE '#6366f1'
+  END,
+  icon = CASE 
+    WHEN LOWER(name) LIKE '%meeting%' THEN '🤝'
+    WHEN LOWER(name) LIKE '%code%' OR LOWER(name) LIKE '%programming%' THEN '💻'
+    WHEN LOWER(name) LIKE '%research%' OR LOWER(name) LIKE '%study%' THEN '🔬'
+    WHEN LOWER(name) LIKE '%recipe%' OR LOWER(name) LIKE '%cooking%' THEN '🍳'
+    WHEN LOWER(name) LIKE '%work%' THEN '💼'
+    WHEN LOWER(name) LIKE '%personal%' THEN '🏠'
+    WHEN LOWER(name) LIKE '%project%' THEN '📋'
+    ELSE '📁'
+  END,
+  auto_tags = CASE 
+    WHEN LOWER(name) LIKE '%meeting%' THEN ARRAY['meeting', 'work']
+    WHEN LOWER(name) LIKE '%code%' OR LOWER(name) LIKE '%programming%' THEN ARRAY['code', 'programming']
+    WHEN LOWER(name) LIKE '%research%' OR LOWER(name) LIKE '%study%' THEN ARRAY['research', 'reference']
+    WHEN LOWER(name) LIKE '%recipe%' OR LOWER(name) LIKE '%cooking%' THEN ARRAY['recipe', 'cooking']
+    ELSE ARRAY[]::TEXT[]
+  END,
+  sort_order = CASE 
+    WHEN LOWER(name) LIKE '%meeting%' THEN 1
+    WHEN LOWER(name) LIKE '%work%' THEN 2
+    WHEN LOWER(name) LIKE '%code%' OR LOWER(name) LIKE '%programming%' THEN 3
+    WHEN LOWER(name) LIKE '%research%' OR LOWER(name) LIKE '%study%' THEN 4
+    WHEN LOWER(name) LIKE '%personal%' THEN 5
+    ELSE 10
+  END
+WHERE color IS NULL OR color = '#6366f1';
+
+-- Function to migrate existing captures to appropriate notebooks
+CREATE OR REPLACE FUNCTION migrate_existing_captures()
+RETURNS INTEGER AS $$
+DECLARE
+  capture_record RECORD;
+  suggested_folder_id UUID;
+  migrated_count INTEGER := 0;
+BEGIN
+  -- Process captures that don't have a folder assigned
+  FOR capture_record IN 
+    SELECT id, content, source_url, tags, user_id
+    FROM captures 
+    WHERE folder_id IS NULL
+  LOOP
+    -- Try to find or create appropriate notebook
+    suggested_folder_id := NULL;
+    
+    -- Check for meeting content
+    IF capture_record.content ILIKE '%meeting%' OR 
+       capture_record.content ILIKE '%agenda%' OR 
+       capture_record.content ILIKE '%action item%' THEN
+      
+      SELECT id INTO suggested_folder_id 
+      FROM folders 
+      WHERE user_id = capture_record.user_id 
+        AND (LOWER(name) LIKE '%meeting%' OR name = 'Meeting Notes')
+      LIMIT 1;
+      
+      -- Create Meeting Notes folder if it doesn't exist
+      IF suggested_folder_id IS NULL THEN
+        INSERT INTO folders (name, user_id, color, icon, auto_tags, sort_order)
+        VALUES ('Meeting Notes', capture_record.user_id, '#3b82f6', '🤝', ARRAY['meeting', 'work'], 1)
+        RETURNING id INTO suggested_folder_id;
+      END IF;
+      
+    -- Check for code content
+    ELSIF capture_record.content ILIKE '%function%' OR 
+          capture_record.content ILIKE '%class%' OR 
+          capture_record.content ILIKE '%import%' OR
+          capture_record.source_url ILIKE '%github.com%' OR
+          capture_record.source_url ILIKE '%stackoverflow.com%' THEN
+      
+      SELECT id INTO suggested_folder_id 
+      FROM folders 
+      WHERE user_id = capture_record.user_id 
+        AND (LOWER(name) LIKE '%code%' OR name = 'Code Snippets')
+      LIMIT 1;
+      
+      -- Create Code Snippets folder if it doesn't exist
+      IF suggested_folder_id IS NULL THEN
+        INSERT INTO folders (name, user_id, color, icon, auto_tags, sort_order)
+        VALUES ('Code Snippets', capture_record.user_id, '#10b981', '💻', ARRAY['code', 'programming'], 3)
+        RETURNING id INTO suggested_folder_id;
+      END IF;
+      
+    -- Check for recipe content
+    ELSIF capture_record.content ILIKE '%recipe%' OR 
+          capture_record.content ILIKE '%ingredients%' OR 
+          capture_record.content ILIKE '%cooking%' THEN
+      
+      SELECT id INTO suggested_folder_id 
+      FROM folders 
+      WHERE user_id = capture_record.user_id 
+        AND (LOWER(name) LIKE '%recipe%' OR name = 'Recipes')
+      LIMIT 1;
+      
+      -- Create Recipes folder if it doesn't exist
+      IF suggested_folder_id IS NULL THEN
+        INSERT INTO folders (name, user_id, color, icon, auto_tags, sort_order)
+        VALUES ('Recipes', capture_record.user_id, '#f59e0b', '🍳', ARRAY['recipe', 'cooking'], 6)
+        RETURNING id INTO suggested_folder_id;
+      END IF;
+      
+    -- Check for research content
+    ELSIF capture_record.content ILIKE '%research%' OR 
+          capture_record.content ILIKE '%study%' OR 
+          capture_record.content ILIKE '%analysis%' OR
+          capture_record.source_url ILIKE '%medium.com%' OR
+          capture_record.source_url ILIKE '%wikipedia.org%' THEN
+      
+      SELECT id INTO suggested_folder_id 
+      FROM folders 
+      WHERE user_id = capture_record.user_id 
+        AND (LOWER(name) LIKE '%research%' OR name = 'Research Notes')
+      LIMIT 1;
+      
+      -- Create Research Notes folder if it doesn't exist
+      IF suggested_folder_id IS NULL THEN
+        INSERT INTO folders (name, user_id, color, icon, auto_tags, sort_order)
+        VALUES ('Research Notes', capture_record.user_id, '#8b5cf6', '🔬', ARRAY['research', 'reference'], 4)
+        RETURNING id INTO suggested_folder_id;
+      END IF;
+    END IF;
+    
+    -- Update the capture with suggested folder
+    IF suggested_folder_id IS NOT NULL THEN
+      UPDATE captures 
+      SET folder_id = suggested_folder_id
+      WHERE id = capture_record.id;
+      
+      migrated_count := migrated_count + 1;
+    END IF;
+  END LOOP;
+  
+  RETURN migrated_count;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Run the migration for existing captures
+SELECT migrate_existing_captures() as migrated_captures_count;
+
+-- Clean up the migration function
+DROP FUNCTION migrate_existing_captures();
+
+-- Add enhanced tags to existing captures based on source URLs
+UPDATE captures 
+SET tags = COALESCE(tags, ARRAY[]::TEXT[]) || 
+  CASE 
+    WHEN source_url ILIKE '%github.com%' THEN ARRAY['github', 'code']
+    WHEN source_url ILIKE '%stackoverflow.com%' THEN ARRAY['stackoverflow', 'programming']
+    WHEN source_url ILIKE '%medium.com%' THEN ARRAY['medium', 'article']
+    WHEN source_url ILIKE '%twitter.com%' OR source_url ILIKE '%x.com%' THEN ARRAY['twitter', 'social']
+    WHEN source_url ILIKE '%chatgpt.com%' THEN ARRAY['chatgpt', 'ai']
+    WHEN source_url ILIKE '%claude.ai%' THEN ARRAY['claude', 'ai']
+    WHEN source_url ILIKE '%youtube.com%' THEN ARRAY['youtube', 'video']
+    WHEN source_url ILIKE '%linkedin.com%' THEN ARRAY['linkedin', 'professional']
+    WHEN source_url ILIKE '%reddit.com%' THEN ARRAY['reddit', 'discussion']
+    WHEN source_url ILIKE '%wikipedia.org%' THEN ARRAY['wikipedia', 'reference']
+    ELSE ARRAY[]::TEXT[]
+  END
+WHERE source_url IS NOT NULL 
+  AND (tags IS NULL OR NOT (tags && ARRAY['github', 'stackoverflow', 'medium', 'twitter', 'chatgpt', 'claude', 'youtube', 'linkedin', 'reddit', 'wikipedia']));
+
+-- Create a summary view for users to see migration results
+CREATE OR REPLACE VIEW migration_summary AS
+SELECT 
+  'Total Folders Upgraded' as item,
+  COUNT(*) as count
+FROM folders
+WHERE icon != '📁'
+UNION ALL
+SELECT 
+  'Captures Auto-Organized' as item,
+  COUNT(*) as count
+FROM captures
+WHERE folder_id IS NOT NULL
+UNION ALL
+SELECT 
+  'Enhanced Tags Added' as item,
+  COUNT(*) as count
+FROM captures
+WHERE array_length(tags, 1) > 0;
+
+-- Show migration results
+SELECT * FROM migration_summary;
+
+-- Clean up the view
+DROP VIEW migration_summary;
