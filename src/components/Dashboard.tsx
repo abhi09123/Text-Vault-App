@@ -12,6 +12,7 @@ import { DesktopOCR } from './DesktopOCR'
 
 import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
 import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff } from 'lucide-react'
+import { AdvancedSearch } from './AdvancedSearch'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
 import { getAutoTags } from '../lib/autoTagger'
@@ -1137,31 +1138,20 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               </div>
             </div>
 
-            {/* Filters */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex-1">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder={hasActiveProAccess(profile) ? "Search captures..." : "Search available in Pro plan"}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      disabled={!hasActiveProAccess(profile)}
-                      className={`w-full pl-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                        !hasActiveProAccess(profile) 
-                          ? 'pr-16 bg-gray-50 text-gray-400 cursor-not-allowed' 
-                          : 'pr-4'
-                      }`}
-                    />
-                    {!hasActiveProAccess(profile) && (
-                      <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">
-                        Pro
-                      </span>
-                    )}
-                  </div>
-                </div>
+            {/* Enhanced Search */}
+            <AdvancedSearch
+              onSearch={(filters) => {
+                setSearchTerm(filters.query)
+                setSelectedTag(filters.tags[0] || '')
+                setSelectedFolderId(filters.folders[0] || null)
+                setStartDate(filters.dateRange.start)
+                setEndDate(filters.dateRange.end)
+                fetchCaptures(0, false, filters.query)
+              }}
+              folders={folders}
+              allTags={allTags}
+              isProUser={hasActiveProAccess(profile)}
+            />
                 
                 <div>
                   <div className="relative">
