@@ -898,11 +898,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
   const stats = {
     total: allCapturesCount,
-    thisWeek: dateFilteredCaptures.filter(c => {
+    thisWeek: hasActiveProAccess(profile) ? dateFilteredCaptures.filter(c => {
       const weekAgo = new Date()
       weekAgo.setDate(weekAgo.getDate() - 7)
       return new Date(c.created_at || '') > weekAgo
-    }).length,
+    }).length : 0,
     totalTags: allTags.length
   }
 
@@ -1078,7 +1078,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             )}
 
             {/* Upgrade Prompt for Free Users and Expired Trials */}
-            {!hasActiveProAccess(profile) && (
+            {!hasActiveProAccess(profile) && profile && (
               <UpgradePrompt
                 messagesCount={profile.messages_count}
                 profile={profile}
@@ -1285,8 +1285,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           capture={selectedCapture}
           folders={folders}
           onSave={handleUpdateCapture}
-          userPlan={hasActiveProAccess(profile) ? 'pro' : 'free'}
-          canEdit={hasActiveProAccess(profile)}
+          userPlan={profile ? (hasActiveProAccess(profile) ? 'pro' : 'free') : 'free'}
+          canEdit={profile ? hasActiveProAccess(profile) : false}
           startInEditMode={modalEditMode}
         />
         
@@ -1298,6 +1298,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           folders={folders}
           onSave={handleCreateCapture}
           userPlan={profile?.plan || 'free'}
+          canEdit={hasActiveProAccess(profile)}
         />
         
         {/* Plan Details Modal */}

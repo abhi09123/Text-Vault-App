@@ -318,9 +318,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                     <VoiceRecorder
                       onTranscription={(text) => {
                         setEditedContent(prev => {
-                          const plainText = prev.replace(/<[^>]*>/g, '').trim();
-                          const newText = plainText ? plainText + ' ' + text : text;
-                          return `<p>${newText.replace(/\n/g, '<br />')}</p>`;
+                          // If content is empty, just add the new text
+                          if (!prev || prev.trim() === '' || prev === '<p><br></p>') {
+                            return `<p>${text}</p>`;
+                          }
+                          // If content exists, append the new text
+                          const withoutClosingP = prev.replace(/<\/p>\s*$/, '');
+                          return `${withoutClosingP} ${text}</p>`;
                         });
                       }}
                       onError={(error) => {
