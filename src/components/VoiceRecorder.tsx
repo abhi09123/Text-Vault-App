@@ -42,15 +42,10 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.lang = 'en-US';
       
-      // Mobile-specific settings for PWA stability
-      if (checkMobile()) {
-        recognitionRef.current.continuous = false; // Prevent auto-restart issues
-        recognitionRef.current.interimResults = false; // Only final results
-        recognitionRef.current.maxAlternatives = 1;
-      } else {
-        recognitionRef.current.continuous = true;
-        recognitionRef.current.interimResults = true;
-      }
+      // Settings for all devices
+      recognitionRef.current.continuous = true;
+      recognitionRef.current.interimResults = false; // Only final results
+      recognitionRef.current.maxAlternatives = 1;
 
       recognitionRef.current.onresult = (event: any) => {
         console.log('Speech recognition result:', event);
@@ -73,9 +68,8 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
         
-        // Don't auto-restart on mobile to prevent issues
-        if (event.error === 'no-speech' && !checkMobile() && isRecording) {
-          // Only restart on desktop
+        // Restart on no-speech to keep recording active
+        if (event.error === 'no-speech' && isRecording) {
           restartRecognition();
           return;
         }
@@ -110,21 +104,19 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       recognitionRef.current.onend = () => {
         console.log('Speech recognition ended, isRecording:', isRecording);
-        // Don't auto-restart on mobile PWA to prevent 1-second stops
-        if (isRecording && !checkMobile()) {
-          console.log('Restarting recognition (desktop only)...');
+        // For mobile, restart immediately to maintain continuous recording
+        if (isRecording) {
+          console.log('Restarting recognition to continue...');
           setTimeout(() => {
             if (isRecording && recognitionRef.current) {
               try {
                 recognitionRef.current.start();
               } catch (error) {
                 console.error('Error restarting:', error);
+                setIsRecording(false);
               }
             }
-          }, 100);
-        } else {
-          console.log('Not restarting - mobile or stopped by user');
-          setIsRecording(false);
+          }, 50); // Shorter delay for mobile
         }
       };
 
@@ -164,15 +156,12 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   }, []);  // Remove dependencies to prevent re-initialization
 
   const restartRecognition = () => {
-    // Only allow restart on desktop
-    if (!isRecording || !recognitionRef.current || isMobile) return;
+    if (!isRecording || !recognitionRef.current) return;
     
-    // Clear any existing restart timeout
     if (restartTimeoutRef.current) {
       clearTimeout(restartTimeoutRef.current);
     }
     
-    // Restart after a short delay (desktop only)
     restartTimeoutRef.current = setTimeout(() => {
       if (isRecording && recognitionRef.current) {
         try {
@@ -181,7 +170,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           console.error('Error restarting recognition:', error);
         }
       }
-    }, 100);
+    }, 50);
   };
 
   const startRecording = async () => {
