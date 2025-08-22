@@ -68,15 +68,15 @@ export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClic
       >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
+          <div className="flex-1 min-w-0 pr-2">
             <h3 className="text-lg font-semibold text-gray-900 line-clamp-2 flex items-center gap-2">
               {capture.title || 'Untitled Capture'}
               {capture.is_pinned && (
-                <Pin className="w-3 h-3 text-indigo-600 fill-current" title="Pinned" />
+                <Pin className="w-3 h-3 text-indigo-600 fill-current flex-shrink-0" title="Pinned" />
               )}
             </h3>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 flex-shrink-0">
             <button
               onClick={(e) => {
                 e.stopPropagation()
