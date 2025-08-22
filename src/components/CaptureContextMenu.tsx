@@ -32,6 +32,7 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
     personal: true,
     archive: false
   })
+  const [showNotebookDropdown, setShowNotebookDropdown] = useState(false)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -157,103 +158,115 @@ export const CaptureContextMenu: React.FC<CaptureContextMenuProps> = ({
         overflowY: 'auto'
       }}
     >
-      {/* Move to Folder Section */}
-      <div className="px-3 py-1 text-xs font-medium text-gray-500 uppercase tracking-wide">
-        Move to Notebook
-      </div>
-      
-      {/* Search Box */}
-      <div className="px-3 py-2 border-b border-gray-100">
-        <div className="relative">
-          <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search notebooks..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-7 pr-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      </div>
-      
-      {/* All Captures */}
+      {/* Move to Notebook Section */}
       <button
-        className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700"
-        onClick={() => {
-          onMoveToFolder(null)
-          onClose()
-        }}
+        className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center justify-between text-gray-700 font-medium"
+        onClick={() => setShowNotebookDropdown(!showNotebookDropdown)}
       >
-        <span className="text-base">📚</span>
-        <span>All Captures</span>
+        <div className="flex items-center gap-2">
+          <Folder className="w-4 h-4" />
+          <span>Move to Notebook</span>
+        </div>
+        {showNotebookDropdown ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
       </button>
+      
+      {showNotebookDropdown && (
+        <div className="bg-gray-50 border-l-2 border-indigo-200">
+          {/* Search Box */}
+          <div className="px-3 py-2">
+            <div className="relative">
+              <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search notebooks..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-7 pr-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          </div>
+          
+          {/* All Captures */}
+          <button
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700"
+            onClick={() => {
+              onMoveToFolder(null)
+              onClose()
+            }}
+          >
+            <span className="text-base">📚</span>
+            <span>All Captures</span>
+          </button>
 
-      {/* Suggested Folder */}
-      {suggestedFolder && !searchTerm && (
-        <button
-          className="w-full text-left px-3 py-2 text-sm bg-yellow-50 hover:bg-yellow-100 flex items-center gap-2 text-yellow-800"
-          onClick={() => {
-            onMoveToFolder(suggestedFolder.id)
-            onClose()
-          }}
-        >
-          <Star className="w-3 h-3 text-yellow-500" />
-          <span className="text-base">{suggestedFolder.icon}</span>
-          <span>Suggested: {suggestedFolder.name}</span>
-        </button>
-      )}
+          {/* Suggested Folder */}
+          {suggestedFolder && !searchTerm && (
+            <button
+              className="w-full text-left px-3 py-2 text-sm bg-yellow-50 hover:bg-yellow-100 flex items-center gap-2 text-yellow-800"
+              onClick={() => {
+                onMoveToFolder(suggestedFolder.id)
+                onClose()
+              }}
+            >
+              <Star className="w-3 h-3 text-yellow-500" />
+              <span className="text-base">{suggestedFolder.icon}</span>
+              <span>Suggested: {suggestedFolder.name}</span>
+            </button>
+          )}
 
-      {/* Folder Sections */}
-      {searchTerm ? (
-        // Show flat filtered list when searching
-        <div className="max-h-48 overflow-y-auto">
-          {filteredFolders.map(folder => {
-            const isSuggested = suggestedFolder?.id === folder.id
-            return (
-              <button
-                key={folder.id}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 ${
-                  isSuggested ? 'bg-yellow-50 text-yellow-800' : 'text-gray-700'
-                }`}
-                onClick={() => {
-                  onMoveToFolder(folder.id)
-                  onClose()
-                }}
-              >
-                {isSuggested && <Star className="w-3 h-3 text-yellow-500" />}
-                <span className="text-base">{folder.icon || '📁'}</span>
-                <span className="flex-1">{folder.name}</span>
-              </button>
-            )
-          })}
+          {/* Folder Sections */}
+          {searchTerm ? (
+            // Show flat filtered list when searching
+            <div className="max-h-48 overflow-y-auto">
+              {filteredFolders.map(folder => {
+                const isSuggested = suggestedFolder?.id === folder.id
+                return (
+                  <button
+                    key={folder.id}
+                    className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 ${
+                      isSuggested ? 'bg-yellow-50 text-yellow-800' : 'text-gray-700'
+                    }`}
+                    onClick={() => {
+                      onMoveToFolder(folder.id)
+                      onClose()
+                    }}
+                  >
+                    {isSuggested && <Star className="w-3 h-3 text-yellow-500" />}
+                    <span className="text-base">{folder.icon || '📁'}</span>
+                    <span className="flex-1">{folder.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            // Show categorized sections when not searching
+            <div className="max-h-48 overflow-y-auto">
+              {renderFolderSection('Auto-Created', categorizedFolders.autoCreated, 'autoCreated', '🤖')}
+              {renderFolderSection('Personal', categorizedFolders.personal, 'personal', '👤')}
+              {renderFolderSection('Archive', categorizedFolders.archive, 'archive', '📦')}
+            </div>
+          )}
+
+          {/* Create New Folder */}
+          <button
+            className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700 border-t border-gray-200"
+            onClick={() => {
+              onCreateFolder()
+              onClose()
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            <span>Create New Notebook...</span>
+          </button>
         </div>
-      ) : (
-        // Show categorized sections when not searching
-        <div className="max-h-48 overflow-y-auto">
-          {renderFolderSection('Auto-Created', categorizedFolders.autoCreated, 'autoCreated', '🤖')}
-          {renderFolderSection('Personal', categorizedFolders.personal, 'personal', '👤')}
-          {renderFolderSection('Archive', categorizedFolders.archive, 'archive', '📦')}
-        </div>
       )}
-
-      {/* Create New Folder */}
-      <div className="border-t border-gray-100 mt-1">
-        <button
-          className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700"
-          onClick={() => {
-            onCreateFolder()
-            onClose()
-          }}
-        >
-          <Plus className="w-4 h-4" />
-          <span>Create New Notebook...</span>
-        </button>
-      </div>
 
       <div className="border-t border-gray-100 my-1"></div>
 
-      {/* Other Actions */}
+      {/* Perform Tasks Section */}
+      <div className="px-3 py-1 text-xs font-medium text-gray-500 uppercase tracking-wide">
+        Perform Tasks
+      </div>
       <button
         className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-gray-700"
         onClick={() => {
