@@ -16,6 +16,7 @@ import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
 import { getAutoTags } from '../lib/autoTagger'
 import { getVoiceTags } from '../lib/voiceTagger'
+import { suggestNotebook, getNotebookTemplates } from '../lib/notebookSuggestions'
 
 
 interface DashboardProps {
@@ -376,12 +377,22 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       const cleanParentId = parentId ? sanitizeUUID(parentId) : null
       
       if (!validateFolderName(cleanName)) {
-        throw new Error('Folder name must be 1-100 characters and contain no special characters')
+        throw new Error('Notebook name must be 1-100 characters and contain no special characters')
       }
       
+      // Create notebook with enhanced properties
       const { data, error } = await supabase
         .from('folders')
-        .insert({ name: cleanName, user_id: user.id, parent_id: cleanParentId })
+        .insert({ 
+          name: cleanName, 
+          user_id: user.id, 
+          parent_id: cleanParentId,
+          color: '#6366f1',
+          icon: '📁',
+          auto_tags: [],
+          is_smart: false,
+          sort_order: folders.length
+        })
         .select()
         .single()
 
@@ -389,7 +400,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
       setFolders([...folders, data])
     } catch (error) {
-      console.error('Error creating folder:', error)
+      console.error('Error creating notebook:', error)
       throw error
     }
   }
@@ -579,19 +590,44 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     try {
       const cleanTitle = sanitizeString(newCaptureData.title || 'Untitled Capture', 200)
       const cleanContent = sanitizeString(newCaptureData.content || '', 50000)
-      const cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
+      let cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
       
-      // Auto-tag based on source URL
+      // Get smart notebook suggestions if no folder specified
+      if (!cleanFolderId && hasActiveProAccess(profile)) {
+        try {
+          const suggestions = await suggestNotebook(cleanContent, newCaptureData.source_url)
+          if (suggestions.suggestions.length > 0 && suggestions.confidence > 0.7) {
+            // Find matching folder by name
+            const suggestedFolder = folders.find(f => 
+              f.name.toLowerCase().includes(suggestions.suggestions[0].notebook_name.toLowerCase())
+            )
+            if (suggestedFolder) {
+              cleanFolderId = suggestedFolder.id
+            }
+          }
+        } catch (error) {
+          console.warn('Smart suggestion failed:', error)
+        }
+      }
+      
+      // Auto-tag based on source URL and content
       const autoTags = getAutoTags(newCaptureData.source_url)
+      const smartTags = hasActiveProAccess(profile) ? 
+        (await suggestNotebook(cleanContent, newCaptureData.source_url)).autoTags : []
       
       const userTags = (newCaptureData.tags || []).map(tag => sanitizeString(tag, 50))
-      const allTags = [...new Set([...autoTags, ...userTags])].slice(0, 20)
+      const allTags = [...new Set([...autoTags, ...smartTags, ...userTags])].slice(0, 20)
       
       if (!validateCaptureTitle(cleanTitle) || !validateCaptureContent(cleanContent)) {
         throw new Error('Invalid capture data')
       }
       
-      console.log('Creating capture with data:', { title: cleanTitle, content: cleanContent.slice(0, 100) + '...' })
+      console.log('Creating capture with data:', { 
+        title: cleanTitle, 
+        content: cleanContent.slice(0, 100) + '...',
+        folder_id: cleanFolderId,
+        tags: allTags
+      })
       
       const { data, error } = await supabase
         .from('captures')
@@ -608,15 +644,12 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       console.log('Supabase response:', { data, error })
       if (error) throw error
 
-      // Real-time subscription will handle adding the capture
-      // setCaptures([data, ...captures]) - removed to prevent duplicates
-
       // Update tags
       const tags = new Set<string>()
       captures.forEach(capture => {
         capture.tags?.forEach(tag => tags.add(tag))
       })
-      newCaptureData.tags?.forEach(tag => tags.add(tag))
+      allTags.forEach(tag => tags.add(tag))
       setAllTags(Array.from(tags).sort())
 
       // Recalculate folder counts
@@ -626,7 +659,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       setIsNewCaptureModalOpen(false)
 
       // Reload profile to update OCR counts if this was an OCR capture
-      if (newCaptureData.tags?.includes('ocr')) {
+      if (allTags.includes('ocr')) {
         await loadUserProfile()
       }
 

@@ -71,28 +71,90 @@ export interface Database {
           id: string
           user_id: string
           name: string
+          parent_id: string | null
+          color: string
+          icon: string
+          description: string | null
+          template: string | null
+          auto_tags: string[]
+          is_smart: boolean
+          smart_rules: any | null
+          sort_order: number
           created_at: string | null
           updated_at: string | null
-          parent_id: string | null
           is_public: boolean | null
         }
         Insert: {
           id?: string
           user_id: string
           name: string
+          parent_id?: string | null
+          color?: string
+          icon?: string
+          description?: string | null
+          template?: string | null
+          auto_tags?: string[]
+          is_smart?: boolean
+          smart_rules?: any | null
+          sort_order?: number
           created_at?: string | null
           updated_at?: string | null
-          parent_id?: string | null
           is_public?: boolean | null
         }
         Update: {
           id?: string
           user_id?: string
           name?: string
+          parent_id?: string | null
+          color?: string
+          icon?: string
+          description?: string | null
+          template?: string | null
+          auto_tags?: string[]
+          is_smart?: boolean
+          smart_rules?: any | null
+          sort_order?: number
           created_at?: string | null
           updated_at?: string | null
-          parent_id?: string | null
           is_public?: boolean | null
+        }
+      }
+      notebook_templates: {
+        Row: {
+          id: string
+          name: string
+          description: string | null
+          icon: string
+          color: string
+          template: string
+          auto_tags: string[]
+          is_system: boolean
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          description?: string | null
+          icon?: string
+          color?: string
+          template: string
+          auto_tags?: string[]
+          is_system?: boolean
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          description?: string | null
+          icon?: string
+          color?: string
+          template?: string
+          auto_tags?: string[]
+          is_system?: boolean
+          created_at?: string | null
+          updated_at?: string | null
         }
       }
       captures: {
@@ -152,5 +214,12 @@ export interface Database {
 export type Capture = Database['public']['Tables']['captures']['Row']
 export type Folder = Database['public']['Tables']['folders']['Row'] & { children?: Folder[] }
 export type Profile = Database['public']['Tables']['profiles']['Row']
+export type NotebookTemplate = Database['public']['Tables']['notebook_templates']['Row']
 
 export type UserPlan = 'free' | 'pro'
+
+export interface NotebookSuggestion {
+  notebook_id: string
+  notebook_name: string
+  confidence: number
+}
