@@ -20,6 +20,8 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const recognitionRef = useRef<any>(null);
   const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const accumulatedTextRef = useRef('');
+  const lastResultRef = useRef('');
+  const silenceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     // Delay initialization for PWA
@@ -48,6 +50,11 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current.maxAlternatives = 1;
 
       recognitionRef.current.onresult = (event: any) => {
+        // Clear silence timeout since we got results
+        if (silenceTimeoutRef.current) {
+          clearTimeout(silenceTimeoutRef.current);
+        }
+        
         let finalTranscript = '';
         let interimTranscript = '';
         
@@ -62,17 +69,34 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         }
         
         // Add new final text to accumulated text
-        if (finalTranscript.trim()) {
-          const newText = finalTranscript.trim();
-          if (!accumulatedTextRef.current.includes(newText)) {
-            accumulatedTextRef.current += (accumulatedTextRef.current ? ' ' : '') + newText;
-          }
+        if (finalTranscript.trim() && finalTranscript !== lastResultRef.current) {
+          lastResultRef.current = finalTranscript;
+          accumulatedTextRef.current += (accumulatedTextRef.current ? ' ' : '') + finalTranscript.trim();
         }
         
-        // Send current accumulated + interim text for live preview
+        // Send current accumulated + interim text
         const currentText = accumulatedTextRef.current + (interimTranscript ? ' ' + interimTranscript : '');
         if (currentText.trim()) {
           onTranscription(currentText.trim());
+        }
+        
+        // Set timeout to restart if no more speech
+        if (checkMobile() && isRecording) {
+          silenceTimeoutRef.current = setTimeout(() => {
+            if (isRecording && recognitionRef.current) {
+              console.log('Restarting due to silence timeout');
+              try {
+                recognitionRef.current.stop();
+                setTimeout(() => {
+                  if (isRecording && recognitionRef.current) {
+                    recognitionRef.current.start();
+                  }
+                }, 100);
+              } catch (error) {
+                console.error('Error restarting after silence:', error);
+              }
+            }
+          }, 3000); // Restart after 3 seconds of silence
         }
       };
 
@@ -115,19 +139,29 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       recognitionRef.current.onend = () => {
         console.log('Speech recognition ended, isRecording:', isRecording);
-        // For mobile, restart immediately to maintain continuous recording
+        // Aggressive restart for mobile
         if (isRecording) {
-          console.log('Restarting recognition to continue...');
+          console.log('Restarting recognition immediately...');
           setTimeout(() => {
             if (isRecording && recognitionRef.current) {
               try {
                 recognitionRef.current.start();
               } catch (error) {
                 console.error('Error restarting:', error);
-                setIsRecording(false);
+                // Try one more time after longer delay
+                setTimeout(() => {
+                  if (isRecording && recognitionRef.current) {
+                    try {
+                      recognitionRef.current.start();
+                    } catch (e) {
+                      console.error('Final restart failed:', e);
+                      setIsRecording(false);
+                    }
+                  }
+                }, 500);
               }
             }
-          }, 50); // Shorter delay for mobile
+          }, 10); // Very short delay
         }
       };
 
@@ -223,10 +257,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const stopRecording = () => {
     setIsRecording(false);
     
-    // Clear any restart timeout
+    // Clear all timeouts
     if (restartTimeoutRef.current) {
       clearTimeout(restartTimeoutRef.current);
       restartTimeoutRef.current = null;
+    }
+    if (silenceTimeoutRef.current) {
+      clearTimeout(silenceTimeoutRef.current);
+      silenceTimeoutRef.current = null;
     }
     
     if (recognitionRef.current) {
