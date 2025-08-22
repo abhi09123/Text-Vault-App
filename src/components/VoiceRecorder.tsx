@@ -45,11 +45,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       }
 
       recognitionRef.current.onresult = (event: any) => {
+        console.log('Speech recognition result:', event);
         let finalTranscript = '';
         let interimTranscript = '';
         
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript;
+          console.log('Transcript:', transcript, 'isFinal:', event.results[i].isFinal);
           if (event.results[i].isFinal) {
             finalTranscript += transcript;
             finalTranscriptRef.current += transcript;
@@ -58,8 +60,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           }
         }
         
+        // Send both final and interim results
         if (finalTranscript) {
+          console.log('Sending final transcript:', finalTranscript);
           onTranscription(finalTranscript);
+        } else if (interimTranscript) {
+          console.log('Interim transcript:', interimTranscript);
+          // For testing, also send interim results
+          onTranscription(interimTranscript);
         }
       };
 
@@ -113,7 +121,15 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       };
 
       recognitionRef.current.onstart = () => {
-        console.log('Speech recognition started');
+        console.log('Speech recognition started successfully');
+      };
+      
+      recognitionRef.current.onspeechstart = () => {
+        console.log('Speech detected');
+      };
+      
+      recognitionRef.current.onspeechend = () => {
+        console.log('Speech ended');
       };
     }
 
