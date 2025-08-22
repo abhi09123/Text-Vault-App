@@ -28,12 +28,15 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
              (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform));
     };
     setIsMobile(checkMobile());
+    console.log('Is mobile:', checkMobile());
 
     // Check if speech recognition is supported
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    console.log('SpeechRecognition available:', !!SpeechRecognition);
     setIsSupported(!!SpeechRecognition);
 
     if (SpeechRecognition) {
+      console.log('Setting up speech recognition...');
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
@@ -164,31 +167,34 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   };
 
   const startRecording = async () => {
+    console.log('startRecording called, isProUser:', isProUser);
+    
     if (!isProUser) {
+      console.log('Not pro user, calling onUpgradeClick');
       onUpgradeClick?.();
       return;
     }
     
     if (!recognitionRef.current) {
+      console.log('No recognition ref available');
       onError('Speech recognition not available');
       return;
     }
     
     // Prevent multiple starts
     if (isRecording) {
+      console.log('Already recording, returning');
       return;
     }
     
     try {
+      console.log('Starting speech recognition...');
       finalTranscriptRef.current = '';
       setIsRecording(true);
       
-      // Small delay to ensure state is set
-      setTimeout(() => {
-        if (recognitionRef.current && isRecording) {
-          recognitionRef.current.start();
-        }
-      }, 100);
+      // Start immediately instead of timeout
+      recognitionRef.current.start();
+      console.log('Recognition start() called');
     } catch (error) {
       console.error('Failed to start recording:', error);
       onError('Failed to start recording. Please try again.');
