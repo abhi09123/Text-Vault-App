@@ -130,6 +130,17 @@ async function handleSharedContent(request) {
     
     console.log('📝 Shared data received:', sharedData);
     
+    // Validate that we have actual content
+    if (!sharedData.text && !sharedData.title) {
+      console.warn('⚠️ No text content in shared data');
+      // Redirect with error parameter
+      const baseUrl = new URL(request.url).origin;
+      const errorUrl = new URL('/capture', baseUrl);
+      errorUrl.searchParams.set('shared', 'true');
+      errorUrl.searchParams.set('error', 'no-content');
+      return Response.redirect(errorUrl.toString(), 302);
+    }
+
     // Store shared data in cache for retrieval by the app
     const cache = await caches.open('shared-data-v1');
     const dataKey = '/shared-data-' + Date.now();
@@ -142,23 +153,21 @@ async function handleSharedContent(request) {
     
     console.log('💾 Data stored in cache with key:', dataKey);
     
-    // For React SPA, we need to redirect to the root and let React handle routing
-    // The React app will detect the shared=true parameter and route accordingly
+    // Direct redirect to capture page
     const baseUrl = new URL(request.url).origin;
-    const captureUrl = new URL('/', baseUrl);
+    const captureUrl = new URL('/capture', baseUrl);
     captureUrl.searchParams.set('shared', 'true');
-    captureUrl.searchParams.set('redirect', 'capture');
     
     console.log('🔀 Redirecting to:', captureUrl.toString());
     
     return Response.redirect(captureUrl.toString(), 302);
   } catch (error) {
     console.error('❌ Error handling shared content:', error);
-    // Fallback to root page
+    // Fallback with URL parameters
     const baseUrl = new URL(request.url).origin;
-    const fallbackUrl = new URL('/', baseUrl);
+    const fallbackUrl = new URL('/capture', baseUrl);
     fallbackUrl.searchParams.set('shared', 'true');
-    fallbackUrl.searchParams.set('redirect', 'capture');
+    fallbackUrl.searchParams.set('error', 'cache-failed');
     return Response.redirect(fallbackUrl.toString(), 302);
   }
 }

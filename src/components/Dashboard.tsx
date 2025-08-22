@@ -108,8 +108,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           console.log('Real-time capture change:', payload)
           if (payload.eventType === 'INSERT') {
             setCaptures(prev => [payload.new as Capture, ...prev])
-            // Also refresh counts and tags
-            calculateFolderCounts()
+            // Force refresh folders to show auto-created notebooks
+            setTimeout(() => {
+              fetchFolders()
+              calculateFolderCounts()
+            }, 1000)
             const newCapture = payload.new as Capture
             if (newCapture.tags) {
               setAllTags(prev => {
@@ -138,9 +141,9 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         (payload) => {
           console.log('Real-time folder change:', payload)
           if (payload.eventType === 'INSERT') {
-            setFolders(prev => [...prev, payload.new as Folder])
+            setFolders(prev => [...prev, payload.new as Folder].sort((a, b) => a.name.localeCompare(b.name)))
           } else if (payload.eventType === 'UPDATE') {
-            setFolders(prev => prev.map(f => f.id === payload.new.id ? payload.new as Folder : f))
+            setFolders(prev => prev.map(f => f.id === payload.new.id ? payload.new as Folder : f).sort((a, b) => a.name.localeCompare(b.name)))
           } else if (payload.eventType === 'DELETE') {
             setFolders(prev => prev.filter(f => f.id !== payload.old.id))
           }

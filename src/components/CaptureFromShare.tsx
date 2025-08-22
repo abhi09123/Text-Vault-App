@@ -36,7 +36,18 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
     loadFolders();
     
     if (isShared) {
+      // Add timeout to prevent infinite loading
+      const timeout = setTimeout(() => {
+        if (isLoading) {
+          console.warn('Loading timeout, showing manual form');
+          setIsLoading(false);
+          setError('Loading timeout. Please enter content manually or try sharing again.');
+        }
+      }, 10000); // 10 second timeout
+      
       loadSharedDataAndAutoSave();
+      
+      return () => clearTimeout(timeout);
     } else {
       setIsLoading(false);
     }
@@ -120,8 +131,11 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
 
   const loadSharedDataAndAutoSave = async () => {
     try {
+      console.log('Loading shared data...');
       const data = await getSharedData();
-      if (data) {
+      console.log('Shared data result:', data);
+      
+      if (data && data.text) {
         setSharedData(data);
         setContent(data.text);
         setTitle(data.title || generateTitleFromUrl(data.url));
@@ -132,9 +146,37 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
             autoSaveSharedContent(data);
           }
         }, 500);
+      } else {
+        console.warn('No shared data found, checking URL params...');
+        // Fallback: check URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const textParam = urlParams.get('text');
+        const titleParam = urlParams.get('title');
+        const urlParam = urlParams.get('url');
+        
+        if (textParam) {
+          const fallbackData = {
+            text: decodeURIComponent(textParam),
+            title: titleParam ? decodeURIComponent(titleParam) : '',
+            url: urlParam ? decodeURIComponent(urlParam) : '',
+            timestamp: new Date().toISOString()
+          };
+          
+          setSharedData(fallbackData);
+          setContent(fallbackData.text);
+          setTitle(fallbackData.title || generateTitleFromUrl(fallbackData.url));
+          
+          setTimeout(() => {
+            autoSaveSharedContent(fallbackData);
+          }, 500);
+        } else {
+          setError('No shared content found. Please try sharing again.');
+          setIsLoading(false);
+        }
       }
     } catch (error) {
       console.error('Error loading shared data:', error);
+      setError('Failed to load shared content. Please try again.');
       setIsLoading(false);
     }
   };
@@ -574,6 +616,15 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
           <p className="text-gray-600">{isSaving ? 'Saving to Text Vault...' : 'Loading shared content...'}</p>
+          <button
+            onClick={() => {
+              setIsLoading(false);
+              setError('Loading timeout. Please enter content manually.');
+            }}
+            className="mt-4 px-4 py-2 text-sm text-gray-600 hover:text-gray-800 underline"
+          >
+            Skip loading
+          </button>
         </div>
       </div>
     );
