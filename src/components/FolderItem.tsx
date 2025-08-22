@@ -241,7 +241,7 @@ export function FolderItem({
           level={1}
         />
       )}
-      {isCreatingSubfolder && (
+      {!collapsed && isCreatingSubfolder && (
         <div className="ml-5 mt-2">
           <input
             type="text"
