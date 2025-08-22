@@ -174,7 +174,30 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              {!isEditing && !isCreating ? (
+              {isCreating || isEditing ? (
+                canEdit ? (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                    >
+                      <Save className="w-4 h-4" />
+                      {saving ? (isCreating ? 'Creating...' : 'Saving...') : (isCreating ? 'Create' : 'Save')}
+                    </button>
+                    <button
+                      onClick={handleCancel}
+                      className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    Editing requires Pro plan
+                  </div>
+                )
+              ) : (
                 canEdit ? (
                   <button
                     onClick={() => setIsEditing(true)}
@@ -197,24 +220,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                     </button>
                   </div>
                 )
-              ) : canEdit && isEditing ? (
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
-                  >
-                    <Save className="w-4 h-4" />
-                    {saving ? (isCreating ? 'Creating...' : 'Saving...') : (isCreating ? 'Create' : 'Save')}
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : null}
+              )}
               <button
                 onClick={onClose}
                 className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 rounded-lg transition-colors"

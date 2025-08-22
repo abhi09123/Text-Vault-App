@@ -22,21 +22,23 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const finalTranscriptRef = useRef('');
 
   useEffect(() => {
-    // Check if we're on mobile
-    const checkMobile = () => {
-      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-             (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform));
-    };
-    setIsMobile(checkMobile());
-    console.log('Is mobile:', checkMobile());
+    // Delay initialization for PWA
+    const initializeRecognition = () => {
+      // Check if we're on mobile
+      const checkMobile = () => {
+        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+               (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform));
+      };
+      setIsMobile(checkMobile());
+      console.log('Is mobile:', checkMobile());
 
-    // Check if speech recognition is supported
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    console.log('SpeechRecognition available:', !!SpeechRecognition);
-    setIsSupported(!!SpeechRecognition);
+      // Check if speech recognition is supported
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      console.log('SpeechRecognition available:', !!SpeechRecognition);
+      setIsSupported(!!SpeechRecognition);
 
-    if (SpeechRecognition) {
-      console.log('Setting up speech recognition...');
+      if (SpeechRecognition) {
+        console.log('Setting up speech recognition...');
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
@@ -50,22 +52,20 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current.onresult = (event: any) => {
         console.log('Speech recognition result:', event);
         let finalTranscript = '';
-        let interimTranscript = '';
         
+        // Only process final results to prevent duplication
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          console.log('Transcript:', transcript, 'isFinal:', event.results[i].isFinal);
           if (event.results[i].isFinal) {
+            const transcript = event.results[i][0].transcript;
+            console.log('Final transcript:', transcript);
             finalTranscript += transcript;
-            finalTranscriptRef.current += transcript;
-          } else {
-            interimTranscript += transcript;
           }
         }
         
-        // Only send final results to avoid duplication
-        if (finalTranscript) {
-          console.log('Sending final transcript:', finalTranscript);
+        // Only send if we have final transcript and haven't sent it before
+        if (finalTranscript && finalTranscript !== finalTranscriptRef.current) {
+          finalTranscriptRef.current = finalTranscript;
+          console.log('Sending new final transcript:', finalTranscript);
           onTranscription(finalTranscript);
         }
       };
@@ -138,6 +138,18 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current.onspeechend = () => {
         console.log('Speech ended');
       };
+      }
+    };
+
+    // Initialize immediately for desktop, with delay for mobile PWA
+    if (typeof window !== 'undefined') {
+      if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+        // Mobile PWA - delay initialization
+        setTimeout(initializeRecognition, 1000);
+      } else {
+        // Desktop - immediate initialization
+        initializeRecognition();
+      }
     }
 
     return () => {
