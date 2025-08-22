@@ -162,14 +162,14 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   }
 
   return (
-    <div className="fixed inset-0 bg-white z-50">
+    <div className="fixed inset-0 bg-white dark:bg-gray-900 z-50">
       <div className="flex flex-col h-full">
         {/* Header */}
-        <header className="flex-shrink-0 bg-gray-50 border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
+        <header className="flex-shrink-0 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <FileText className="w-6 h-6 text-indigo-600" />
-              <h2 className="text-xl font-semibold text-gray-900">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
                 {isCreating ? 'New Capture' : 'Capture Details'}
               </h2>
             </div>
@@ -217,7 +217,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               ) : null}
               <button
                 onClick={onClose}
-                className="p-2 text-gray-500 hover:text-gray-800 rounded-lg transition-colors"
+                className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -239,7 +239,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   placeholder="Enter title..."
                 />
               ) : (
-                <h3 className="text-3xl font-bold text-gray-900">
+                <h3 className="text-3xl font-bold text-gray-900 dark:text-white">
                   {capture?.title || 'Untitled Capture'}
                 </h3>
               )}
@@ -249,12 +249,12 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               {isProUser && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notebook</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notebook</label>
                   {isEditing ? (
                     <select
                       value={editedFolderId || ''}
                       onChange={(e) => setEditedFolderId(e.target.value || null)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     >
                       <option value="">No Notebook</option>
                       {folders.map(folder => (
@@ -278,7 +278,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                 </div>
               )}
               <div>
-                <label className={`block text-sm font-medium mb-2 ${isProUser ? 'text-gray-700' : 'text-gray-400'}`}>
+                <label className={`block text-sm font-medium mb-2 ${isProUser ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400'}`}>
                   Tags {!isProUser && '(Pro feature)'}
                 </label>
                 {isEditing ? (
@@ -287,7 +287,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                     value={editedTags}
                     onChange={(e) => setEditedTags(e.target.value)}
                     disabled={!isProUser}
-                    className={`w-full px-4 py-2 border rounded-lg ${isProUser ? 'border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500' : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'}`}
+                    className={`w-full px-4 py-2 border rounded-lg ${isProUser ? 'border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500' : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'}`}
                     placeholder={isProUser ? "Enter tags separated by commas..." : "Tags available in Pro plan"}
                   />
                 ) : (
@@ -340,7 +340,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   />
                 </div>
               ) : (
-                <div ref={captureContentRef} className="text-lg text-gray-800 leading-relaxed min-h-[200px] p-4 border border-gray-200 rounded-lg bg-gray-50 prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(capture?.content || 'No content') }} />
+                <div ref={captureContentRef} className="text-lg text-gray-800 dark:text-gray-200 leading-relaxed min-h-[200px] p-4 border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 prose prose-lg max-w-none dark:prose-invert" dangerouslySetInnerHTML={{ __html: renderMarkdown(capture?.content || 'No content') }} />
               )}
             </div>
 

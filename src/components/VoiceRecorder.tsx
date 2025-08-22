@@ -78,15 +78,36 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           return;
         }
         
-        onError(`Speech recognition error: ${event.error}`);
+        // More user-friendly error messages
+        let errorMessage = 'Speech recognition error';
+        switch (event.error) {
+          case 'not-allowed':
+            errorMessage = 'Microphone access denied. Please allow microphone permission.';
+            break;
+          case 'no-speech':
+            errorMessage = 'No speech detected. Please try speaking again.';
+            break;
+          case 'audio-capture':
+            errorMessage = 'No microphone found. Please check your microphone.';
+            break;
+          case 'network':
+            errorMessage = 'Network error. Please check your internet connection.';
+            break;
+          default:
+            errorMessage = `Speech recognition error: ${event.error}`;
+        }
+        
+        onError(errorMessage);
         setIsRecording(false);
       };
 
       recognitionRef.current.onend = () => {
-        // On mobile, automatically restart if we're still supposed to be recording
+        console.log('Speech recognition ended, isRecording:', isRecording);
+        // Only restart on mobile if we're still supposed to be recording
         if (checkMobile() && isRecording) {
           restartRecognition();
-        } else {
+        } else if (!checkMobile()) {
+          // On desktop, don't auto-restart
           setIsRecording(false);
         }
       };
@@ -104,7 +125,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         clearTimeout(restartTimeoutRef.current);
       }
     };
-  }, [onTranscription, onError, isRecording]);
+  }, [onTranscription, onError]);
 
   const restartRecognition = () => {
     if (!isRecording || !recognitionRef.current) return;
@@ -126,18 +147,32 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     }, 100);
   };
 
-  const startRecording = () => {
+  const startRecording = async () => {
     if (!isProUser) {
       onUpgradeClick?.();
       return;
     }
     
-    if (!recognitionRef.current) return;
+    if (!recognitionRef.current) {
+      onError('Speech recognition not available');
+      return;
+    }
+    
+    // Prevent multiple starts
+    if (isRecording) {
+      return;
+    }
     
     try {
       finalTranscriptRef.current = '';
       setIsRecording(true);
-      recognitionRef.current.start();
+      
+      // Small delay to ensure state is set
+      setTimeout(() => {
+        if (recognitionRef.current && isRecording) {
+          recognitionRef.current.start();
+        }
+      }, 100);
     } catch (error) {
       console.error('Failed to start recording:', error);
       onError('Failed to start recording. Please try again.');

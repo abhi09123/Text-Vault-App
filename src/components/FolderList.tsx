@@ -57,9 +57,9 @@ export function FolderList({
   }
 
   return (
-    <div className="w-80 bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-fit">
+    <div className="w-80 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-fit">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-indigo-600" />
           Notebooks
           {userPlan === 'free' && (
@@ -94,7 +94,7 @@ export function FolderList({
         } ${
           selectedFolderId === null
             ? 'bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200 shadow-sm'
-            : 'hover:bg-gray-50 hover:shadow-sm text-gray-700'
+            : 'hover:bg-gray-50 dark:hover:bg-gray-700 hover:shadow-sm text-gray-700 dark:text-gray-300'
         }`}
       >
         <div className="flex items-center gap-3">
@@ -165,8 +165,8 @@ export function FolderList({
           <div className="w-16 h-16 bg-gradient-to-r from-yellow-100 to-yellow-200 rounded-full flex items-center justify-center mx-auto mb-4">
             <Lock className="w-8 h-8 text-yellow-600" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Smart Notebooks are a Pro Feature</h3>
-          <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Smart Notebooks are a Pro Feature</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">
             Organize captures with nested notebooks, templates, and AI-powered categorization.
           </p>
           <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-4 mb-4">
@@ -192,7 +192,7 @@ export function FolderList({
       )}
 
       {userPlan === 'pro' && folders.length === 0 && !isCreating && (
-        <div className="text-center py-8 text-gray-500">
+        <div className="text-center py-8 text-gray-500 dark:text-gray-400">
           <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
           <p className="text-sm">No notebooks yet</p>
           <p className="text-xs mt-1">Click "New" to create your first notebook</p>
