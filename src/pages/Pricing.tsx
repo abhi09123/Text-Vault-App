@@ -542,6 +542,31 @@ export function Pricing({ user }: PricingProps) {
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
             Choose a plan that fits your research and note-taking needs.
           </p>
+          
+          {/* Account Status - Shows when logged in */}
+          {user && (
+            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg max-w-md mx-auto">
+              <p className="text-sm text-blue-800">
+                👤 Logged in as: {user.email}
+              </p>
+              <p className="text-sm text-blue-600">
+                User ID: {user.id}
+              </p>
+              {userProfile && (
+                <p className="text-sm text-blue-600">
+                  Current Plan: {userProfile.plan || 'free'}
+                </p>
+              )}
+            </div>
+          )}
+          
+          {!user && (
+            <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg max-w-md mx-auto">
+              <p className="text-sm text-gray-600">
+                ⚠️ Not logged in - Please log in to upgrade
+              </p>
+            </div>
+          )}
 
 
           {currencyError && (
