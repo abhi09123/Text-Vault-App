@@ -633,7 +633,7 @@ export function Pricing({ user }: PricingProps) {
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>🎤 Voice notes & speech-to-text recording</span>
+                <span>🎤 Voice notes & speech-to-text recording (desktop only)</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
@@ -651,18 +651,7 @@ export function Pricing({ user }: PricingProps) {
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
                 <span>🏷️ Smart auto-tagging</span>
               </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>🎤 Voice notes & speech-to-text</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>📚 Smart Notebooks with auto-organization</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
-                <span>🔍 Advanced search with filters & tags</span>
-              </li>
+
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
                 <span>300 monthly OCR extractions (mobile + desktop)</span>

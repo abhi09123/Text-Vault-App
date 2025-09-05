@@ -20,6 +20,7 @@ import { ContactUs } from './pages/ContactUs'
 import { PaymentSuccess } from './pages/PaymentSuccess'
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
+import { HelpPage } from './pages/HelpPage'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { User } from '@supabase/supabase-js'
@@ -277,6 +278,9 @@ function App() {
         
         {/* Support Page */}
         <Route path="/support" element={<SupportPage />} />
+        
+        {/* Help Page */}
+        <Route path="/help" element={<HelpPage user={user} />} />
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />

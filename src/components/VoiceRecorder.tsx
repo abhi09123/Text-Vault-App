@@ -18,10 +18,10 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const [isSupported, setIsSupported] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const recognitionRef = useRef<any>(null);
-  const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const accumulatedTextRef = useRef('');
-  const isRestartingRef = useRef(false);
-  const shouldRestartRef = useRef(false);
+  const sessionActiveRef = useRef(false);
+  const restartCountRef = useRef(0);
+  const maxRestartsRef = useRef(50);
 
   useEffect(() => {
     // Delay initialization for PWA
@@ -50,6 +50,8 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       recognitionRef.current.maxAlternatives = 1;
 
       recognitionRef.current.onresult = (event: any) => {
+        if (!sessionActiveRef.current) return;
+        
         let finalTranscript = '';
         let interimTranscript = '';
         
@@ -73,11 +75,22 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       };
 
       recognitionRef.current.onerror = (event: any) => {
+        if (!sessionActiveRef.current) return;
+        
         console.error('Speech recognition error:', event.error);
         
-        if (event.error === 'aborted' || event.error === 'no-speech') {
-          if (shouldRestartRef.current && !isRestartingRef.current) {
-            restartRecognition();
+        if ((event.error === 'aborted' || event.error === 'no-speech') && sessionActiveRef.current) {
+          if (restartCountRef.current < maxRestartsRef.current) {
+            setTimeout(() => {
+              if (sessionActiveRef.current && recognitionRef.current) {
+                try {
+                  recognitionRef.current.start();
+                  restartCountRef.current++;
+                } catch (e) {
+                  console.error('Restart failed:', e);
+                }
+              }
+            }, 50);
           }
           return;
         }
@@ -98,14 +111,22 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         }
         
         onError(errorMessage);
+        sessionActiveRef.current = false;
         setIsRecording(false);
-        shouldRestartRef.current = false;
       };
 
       recognitionRef.current.onend = () => {
-        console.log('Speech recognition ended, shouldRestart:', shouldRestartRef.current);
-        if (shouldRestartRef.current && !isRestartingRef.current) {
-          restartRecognition();
+        if (sessionActiveRef.current && restartCountRef.current < maxRestartsRef.current) {
+          setTimeout(() => {
+            if (sessionActiveRef.current && recognitionRef.current) {
+              try {
+                recognitionRef.current.start();
+                restartCountRef.current++;
+              } catch (e) {
+                console.error('Auto-restart failed:', e);
+              }
+            }
+          }, 50);
         }
       };
 
@@ -135,38 +156,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     }
 
     return () => {
+      sessionActiveRef.current = false;
       if (recognitionRef.current) {
         recognitionRef.current.stop();
-      }
-      if (restartTimeoutRef.current) {
-        clearTimeout(restartTimeoutRef.current);
       }
     };
   }, []);  // Remove dependencies to prevent re-initialization
 
-  const restartRecognition = () => {
-    if (!shouldRestartRef.current || isRestartingRef.current || !recognitionRef.current) return;
-    
-    isRestartingRef.current = true;
-    
-    if (restartTimeoutRef.current) {
-      clearTimeout(restartTimeoutRef.current);
-    }
-    
-    restartTimeoutRef.current = setTimeout(() => {
-      if (shouldRestartRef.current && recognitionRef.current) {
-        try {
-          recognitionRef.current.start();
-          console.log('Recognition restarted');
-        } catch (error) {
-          console.error('Error restarting recognition:', error);
-          shouldRestartRef.current = false;
-          setIsRecording(false);
-        }
-      }
-      isRestartingRef.current = false;
-    }, isMobile ? 100 : 50);
-  };
+
 
   const startRecording = async () => {
     console.log('startRecording called, isProUser:', isProUser);
@@ -190,30 +187,23 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     }
     
     try {
-      console.log('Starting speech recognition...');
       accumulatedTextRef.current = '';
-      shouldRestartRef.current = true;
-      isRestartingRef.current = false;
+      sessionActiveRef.current = true;
+      restartCountRef.current = 0;
       setIsRecording(true);
       
       recognitionRef.current.start();
-      console.log('Recognition start() called');
     } catch (error) {
       console.error('Failed to start recording:', error);
       onError('Failed to start recording. Please try again.');
       setIsRecording(false);
-      shouldRestartRef.current = false;
+      sessionActiveRef.current = false;
     }
   };
 
   const stopRecording = () => {
-    shouldRestartRef.current = false;
+    sessionActiveRef.current = false;
     setIsRecording(false);
-    
-    if (restartTimeoutRef.current) {
-      clearTimeout(restartTimeoutRef.current);
-      restartTimeoutRef.current = null;
-    }
     
     if (recognitionRef.current) {
       recognitionRef.current.stop();
@@ -224,10 +214,10 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     }
   };
 
-  if (!isSupported) {
+  if (!isSupported || isMobile) {
     return (
       <div className="text-sm text-gray-500 p-2 bg-gray-50 rounded">
-        Voice recording not supported in this browser
+        {isMobile ? 'Voice recording not available on mobile' : 'Voice recording not supported in this browser'}
       </div>
     );
   }
@@ -245,7 +235,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
               ? 'bg-blue-500 text-white hover:bg-blue-600'
               : 'bg-gray-300 text-gray-500 cursor-pointer hover:bg-gray-400'
           }`}
-          title={isRecording ? 'Stop recording' : isProUser ? `Start voice recording${isMobile ? ' (tap and hold recommended)' : ''}` : 'Voice recording (Pro feature)'}
+          title={isRecording ? 'Stop recording' : isProUser ? 'Start voice recording' : 'Voice recording (Pro feature)'}
         >
           {isRecording ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
         </button>

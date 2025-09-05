@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FileText, Home, LayoutDashboard, LogIn, DollarSign, Mail } from 'lucide-react'
+import { FileText, Home, LayoutDashboard, LogIn, DollarSign, Mail, HelpCircle } from 'lucide-react'
 import { User } from '@supabase/supabase-js'
 
 interface AppHeaderProps {
@@ -71,6 +71,14 @@ export function AppHeader({
             >
               <DollarSign className="w-4 h-4" />
               Pricing
+            </Link>
+            
+            <Link 
+              to="/help" 
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors"
+            >
+              <HelpCircle className="w-4 h-4" />
+              Help
             </Link>
             
             <Link 
