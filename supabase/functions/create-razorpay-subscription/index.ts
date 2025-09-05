@@ -32,14 +32,14 @@ serve(async (req) => {
       throw new Error('User not found')
     }
 
-    // Updated plan IDs
+    // Plan IDs
     const PLAN_IDS = {
-      monthly: 'plan_RDwywGCc9ITd0Z',
-      yearly: 'plan_R1HDxeLrHGw560'
+      monthly: 'plan_RDxT2T9Olng49i', // ₹25 monthly plan
+      yearly: 'plan_R1HDxeLrHGw560'   // ₹1500 yearly plan
     }
     
     const planId = PLAN_IDS[billingCycle]
-    const amount = billingCycle === 'yearly' ? 150000 : 100
+    const amount = billingCycle === 'yearly' ? 150000 : 2500
     
     const authString = `${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`
     const encodedAuth = btoa(authString)
@@ -65,8 +65,16 @@ serve(async (req) => {
     })
 
     if (!subscriptionResponse.ok) {
-      const error = await subscriptionResponse.text()
-      throw new Error(`Subscription creation failed: ${error}`)
+      const errorText = await subscriptionResponse.text()
+      console.error('Razorpay API Error:', {
+        status: subscriptionResponse.status,
+        statusText: subscriptionResponse.statusText,
+        error: errorText,
+        planId,
+        billingCycle,
+        amount
+      })
+      throw new Error(`Subscription creation failed (${subscriptionResponse.status}): ${errorText}`)
     }
 
     const subscription = await subscriptionResponse.json()
