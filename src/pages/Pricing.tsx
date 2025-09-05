@@ -424,12 +424,23 @@ export function Pricing({ user }: PricingProps) {
 
       console.log('🔍 Backend Response:', { data, error })
       
-      if (data?.success && data?.subscriptionId) {
+      if (error) {
+        console.error('❌ Supabase function error:', error)
+        throw new Error(error.message || 'Function call failed')
+      }
+      
+      if (!data) {
+        console.error('❌ No data received from backend')
+        throw new Error('No response from backend')
+      }
+      
+      if (data.success && data.subscriptionId && data.shortUrl) {
+        console.log('✅ Redirecting to:', data.shortUrl)
         // Redirect to Razorpay subscription page
         window.location.href = data.shortUrl
       } else {
-        console.error('❌ Invalid response from backend:', { data, error })
-        throw new Error(data?.error || error?.message || 'Failed to create Razorpay subscription')
+        console.error('❌ Invalid response structure:', data)
+        throw new Error(data?.error || 'Failed to create subscription')
       }
     } catch (error: any) {
       console.error('🚨 Razorpay subscription error:', {
