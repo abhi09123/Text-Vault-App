@@ -137,7 +137,7 @@ export function Pricing({ user }: PricingProps) {
             setIsIndianUser(true)
             setLocalCurrencyCode('INR')
             setLocalCurrencySymbol('₹')
-            setConvertedMonthlyPrice(300)
+            setConvertedMonthlyPrice(1)
             setConvertedYearlyPrice(1500)
             console.log('Set Indian pricing: ₹300/₹1500')
           } else {
@@ -205,7 +205,7 @@ export function Pricing({ user }: PricingProps) {
           setIsIndianUser(true)
           setLocalCurrencyCode('INR')
           setLocalCurrencySymbol('₹')
-          setConvertedMonthlyPrice(300)  // Fixed ₹300 for monthly
+          setConvertedMonthlyPrice(1)  // Fixed ₹1 for monthly testing
           setConvertedYearlyPrice(1500)  // Fixed ₹1500 for yearly
           setIsLoadingCurrency(false)
           console.log('Set Indian pricing: ₹300/₹1500')
@@ -382,21 +382,30 @@ export function Pricing({ user }: PricingProps) {
 
   const handleRazorpayUpgrade = async (billingCycle: 'monthly' | 'yearly' = selectedBillingCycle) => {
     // Check if user is logged in
+    console.log('🔍 Razorpay Upgrade Debug:', {
+      user: user,
+      userId: user?.id,
+      userEmail: user?.email,
+      billingCycle
+    })
+    
     if (!user) {
+      console.error('❌ No user found, redirecting to auth')
       navigate('/auth')
       return
     }
 
     setIsProcessingRazorpay(true)
     try {
-      console.log('Creating Razorpay subscription for:', { billingCycle, userId: user.id })
+      console.log('Creating Razorpay subscription for:', { billingCycle, userId: user.id, userEmail: user.email })
       
       // Create Razorpay subscription with redirect URL
       const { data, error } = await supabase.functions.invoke('create-razorpay-subscription', {
         body: {
           billingCycle: billingCycle,
           userId: user.id,
-          redirectUrl: `${window.location.origin}/dashboard`
+          userEmail: user.email,
+          redirectUrl: `${window.location.origin}/razorpay/success?userId=${user.id}&email=${encodeURIComponent(user.email || '')}`
         }
       })
 

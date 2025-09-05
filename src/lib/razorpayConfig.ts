@@ -18,7 +18,13 @@ export const razorpayConfig = {
   
   // Test amounts (in paise)
   testAmounts: {
-    monthly: 2900, // ₹29
-    yearly: 29900  // ₹299
+    monthly: 100, // ₹1
+    yearly: 150000  // ₹1500
+  },
+  
+  // Plan IDs for subscriptions
+  planIds: {
+    monthly: 'plan_RDwywGCc9ITd0Z', // ₹1 monthly plan
+    yearly: 'plan_xxxxxxxxxxxxx'     // ₹1500 yearly plan (update when created)
   }
 }
