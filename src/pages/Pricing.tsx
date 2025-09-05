@@ -432,7 +432,7 @@ export function Pricing({ user }: PricingProps) {
           description: `Pro Plan - ${billingCycle}`,
           order_id: data.orderId,
           prefill: {
-            email: data.userEmail
+            email: user.email // Use current user's email
           },
           handler: function(response: any) {
             // Redirect to success page

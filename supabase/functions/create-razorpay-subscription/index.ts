@@ -17,8 +17,21 @@ serve(async (req) => {
   try {
     const { billingCycle, userId, userEmail, redirectUrl } = await req.json()
     
+    console.log('🔍 Function Input:', { billingCycle, userId, userEmail, redirectUrl })
+    console.log('🔍 Environment Check:', { 
+      hasKeyId: !!RAZORPAY_KEY_ID, 
+      hasKeySecret: !!RAZORPAY_KEY_SECRET,
+      keyIdLength: RAZORPAY_KEY_ID?.length,
+      supabaseUrl: !!Deno.env.get('SUPABASE_URL'),
+      serviceRoleKey: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    })
+    
     if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
       throw new Error('Razorpay credentials not configured')
+    }
+    
+    if (!billingCycle || !userId) {
+      throw new Error('Missing required parameters: billingCycle or userId')
     }
     
     const supabaseClient = createClient(
