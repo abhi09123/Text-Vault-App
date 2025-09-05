@@ -34,12 +34,14 @@ export function RazorpaySuccess({ user }: RazorpaySuccessProps) {
         // Get payment details from URL
         const paymentId = searchParams.get('razorpay_payment_id')
         const subscriptionId = searchParams.get('razorpay_subscription_id')
+        const signature = searchParams.get('razorpay_signature')
         const urlUserId = searchParams.get('userId')
         const urlEmail = searchParams.get('email')
         
         console.log('💳 Payment Details:', {
           paymentId,
           subscriptionId,
+          signature,
           urlUserId,
           urlEmail,
           currentUserId: user.id,
@@ -55,28 +57,49 @@ export function RazorpaySuccess({ user }: RazorpaySuccessProps) {
           throw new Error('No payment information found')
         }
 
-        // Directly activate Pro plan
-        const now = new Date()
-        const expiresAt = new Date(now)
-        expiresAt.setFullYear(expiresAt.getFullYear() + 1) // 1 year
-
-        const { error } = await supabase
-          .from('profiles')
-          .upsert({
-            id: user.id,
-            plan: 'pro',
-            payment_status: 'active',
-            is_active: true,
-            sub_started_at: now.toISOString(),
-            sub_expires_at: expiresAt.toISOString(),
-            billing_cycle: searchParams.get('billingCycle') || 'monthly',
-            payu_sub_id: subscriptionId || paymentId,
-            updated_at: now.toISOString()
+        // Verify payment with Razorpay
+        if (paymentId && subscriptionId && signature) {
+          const { data: verifyData, error: verifyError } = await supabase.functions.invoke('verify-razorpay-payment', {
+            body: {
+              razorpay_subscription_id: subscriptionId,
+              razorpay_payment_id: paymentId,
+              razorpay_signature: signature
+            }
           })
 
-        if (error) throw error
+          if (verifyError) {
+            throw new Error(`Payment verification failed: ${verifyError.message}`)
+          }
 
-        setMessage('✅ Payment successful! Pro plan activated.')
+          if (!verifyData?.success) {
+            throw new Error('Payment verification failed')
+          }
+
+          setMessage('✅ Payment successful! Pro plan activated.')
+        } else {
+          // Fallback: Directly activate Pro plan (less secure)
+          const now = new Date()
+          const expiresAt = new Date(now)
+          expiresAt.setFullYear(expiresAt.getFullYear() + 1) // 1 year
+
+          const { error } = await supabase
+            .from('profiles')
+            .upsert({
+              id: user.id,
+              plan: 'pro',
+              payment_status: 'active',
+              is_active: true,
+              sub_started_at: now.toISOString(),
+              sub_expires_at: expiresAt.toISOString(),
+              billing_cycle: searchParams.get('billingCycle') || 'monthly',
+              payu_sub_id: subscriptionId || paymentId,
+              updated_at: now.toISOString()
+            })
+
+          if (error) throw error
+
+          setMessage('✅ Payment successful! Pro plan activated.')
+        }
         
         // Redirect to dashboard after 2 seconds
         setTimeout(() => {

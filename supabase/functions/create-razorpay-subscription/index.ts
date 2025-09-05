@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { billingCycle, userId, userEmail } = await req.json()
+    const { billingCycle, userId, userEmail, redirectUrl } = await req.json()
     
     const keyId = Deno.env.get('RAZORPAY_KEY_ID')
     const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')
@@ -48,6 +48,7 @@ serve(async (req) => {
         plan_id: planId,
         customer_notify: 1,
         total_count: billingCycle === 'yearly' ? 5 : 12, // 5 years or 12 months
+        redirect_url: redirectUrl,
         notes: {
           user_id: userId,
           email: userEmail,

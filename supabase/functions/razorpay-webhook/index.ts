@@ -55,7 +55,7 @@ serve(async (req) => {
       const subscriptionId = subscription.id
       const planId = subscription.plan_id
       const status = subscription.status
-      const userId = subscription.notes?.user_id
+      let userId = subscription.notes?.user_id
       const billingCycle = subscription.notes?.billing_cycle || 'monthly'
       
       console.log('Subscription event:', { subscriptionId, planId, status, userId, billingCycle })
@@ -92,13 +92,18 @@ serve(async (req) => {
       // Update subscription record
       await supabaseClient
         .from('subscriptions')
-        .update({
+        .upsert({
+          user_id: userId,
+          razorpay_subscription_id: subscriptionId,
+          razorpay_plan_id: planId,
           status: status,
+          billing_cycle: billingCycle,
+          amount: planId === 'plan_R1HDxeLrHGw560' ? 150000 : 2500, // ₹1500 or ₹25 in paise
+          currency: 'INR',
           current_start: now.toISOString(),
           current_end: expiresAt.toISOString(),
           updated_at: now.toISOString()
         })
-        .eq('razorpay_subscription_id', subscriptionId)
 
       // Activate Pro plan
       const { error } = await supabaseClient

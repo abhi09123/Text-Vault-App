@@ -55,16 +55,22 @@ serve(async (req) => {
       throw new Error('Invalid payment signature')
     }
 
+    // Update user profile to activate Pro plan
+    const now = new Date()
+    const expiresAt = new Date(now)
+    expiresAt.setFullYear(expiresAt.getFullYear() + 1) // 1 year
+
     const { error: updateError } = await supabaseClient
-      .from('user_subscriptions')
+      .from('profiles')
       .upsert({
-        user_id: user.id,
-        plan_type: 'pro',
-        status: 'active',
-        razorpay_subscription_id,
-        razorpay_payment_id,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        id: user.id,
+        plan: 'pro',
+        payment_status: 'active',
+        is_active: true,
+        sub_started_at: now.toISOString(),
+        sub_expires_at: expiresAt.toISOString(),
+        payu_sub_id: razorpay_subscription_id || razorpay_payment_id,
+        updated_at: now.toISOString()
       })
 
     if (updateError) {
