@@ -422,6 +422,8 @@ export function Pricing({ user }: PricingProps) {
         throw new Error(error.message || 'Failed to create order')
       }
 
+      console.log('🔍 Backend Response:', { data, error })
+      
       if (data?.success && data?.orderId) {
         // Open Razorpay checkout
         const options = {
@@ -448,7 +450,8 @@ export function Pricing({ user }: PricingProps) {
         const rzp = new (window as any).Razorpay(options)
         rzp.open()
       } else {
-        throw new Error('Failed to create Razorpay order')
+        console.error('❌ Invalid response from backend:', { data, error })
+        throw new Error(data?.error || error?.message || 'Failed to create Razorpay order')
       }
     } catch (error: any) {
       console.error('🚨 Razorpay subscription error:', {
