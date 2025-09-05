@@ -28,19 +28,30 @@ export const activateProPlan = async (userId: string, billingCycle: 'monthly' | 
 
 export const handleRazorpaySuccess = async (response: any, userId: string, billingCycle: 'monthly' | 'yearly', userEmail: string) => {
   try {
-    // Store subscription ID in profile for webhook lookup
     const subscriptionId = response.razorpay_subscription_id || response.razorpay_payment_id
     
+    // Directly activate Pro plan since Razorpay webhooks may be unreliable
+    const now = new Date()
+    const expiresAt = new Date(now)
+    if (billingCycle === 'yearly') {
+      expiresAt.setFullYear(expiresAt.getFullYear() + 1)
+    } else {
+      expiresAt.setMonth(expiresAt.getMonth() + 1)
+    }
+
     await supabase
       .from('profiles')
       .upsert({
         id: userId,
+        plan: 'pro',
+        payment_status: 'active',
+        is_active: true,
+        sub_started_at: now.toISOString(),
+        sub_expires_at: expiresAt.toISOString(),
+        billing_cycle: billingCycle,
         payu_sub_id: subscriptionId,
-        updated_at: new Date().toISOString()
+        updated_at: now.toISOString()
       })
-
-    // The webhook will handle the actual Pro activation
-    // This ensures consistency across all payment methods
     
     return { success: true, subscription_id: subscriptionId }
   } catch (error) {

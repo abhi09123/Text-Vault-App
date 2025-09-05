@@ -391,11 +391,12 @@ export function Pricing({ user }: PricingProps) {
     try {
       console.log('Creating Razorpay subscription for:', { billingCycle, userId: user.id })
       
-      // Create Razorpay subscription
+      // Create Razorpay subscription with redirect URL
       const { data, error } = await supabase.functions.invoke('create-razorpay-subscription', {
         body: {
           billingCycle: billingCycle,
-          userId: user.id
+          userId: user.id,
+          redirectUrl: `${window.location.origin}/dashboard`
         }
       })
 
