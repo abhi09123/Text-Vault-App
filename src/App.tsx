@@ -17,8 +17,8 @@ import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
 import { PublicCapturePage } from './pages/PublicCapturePage'
 import { SupportPage } from './pages/SupportPage'
 import { ContactUs } from './pages/ContactUs'
-import { PaymentSuccess } from './pages/PaymentSuccess'
-import { RazorpaySuccess } from './pages/RazorpaySuccess'
+
+
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
@@ -278,11 +278,9 @@ function App() {
         {/* Pricing Page */}
         <Route path="/pricing" element={<Pricing user={user} />} />
         
-        {/* Payment Success Page */}
-        <Route path="/payment/success" element={<PaymentSuccess user={user} />} />
+
         
-        {/* Razorpay Success Page */}
-        <Route path="/razorpay/success" element={<RazorpaySuccess user={user} />} />
+
         
         {/* Support Page */}
         <Route path="/support" element={<SupportPage />} />
