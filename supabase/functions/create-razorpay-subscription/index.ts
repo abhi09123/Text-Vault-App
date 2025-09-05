@@ -44,63 +44,49 @@ serve(async (req) => {
     const authString = `${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`
     const encodedAuth = btoa(authString)
 
-    // Create subscription
-    const subscriptionResponse = await fetch('https://api.razorpay.com/v1/subscriptions', {
+    // Create order for standard checkout
+    const orderResponse = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
       headers: {
         'Authorization': `Basic ${encodedAuth}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        plan_id: planId,
-        customer_notify: 1,
-        quantity: 1,
-        total_count: billingCycle === 'yearly' ? 10 : 60,
-        notify_info: {
-          notify_email: userEmail || user.user.email,
-          notify_phone: null
-        },
+        amount: amount,
+        currency: 'INR',
+        receipt: `receipt_${userId}_${Date.now()}`,
         notes: {
           user_id: userId,
           email: userEmail || user.user.email,
           billing_cycle: billingCycle,
-          redirect_url: redirectUrl
+          plan_id: planId
         }
       })
     })
 
-    if (!subscriptionResponse.ok) {
-      const errorText = await subscriptionResponse.text()
+    if (!orderResponse.ok) {
+      const errorText = await orderResponse.text()
       console.error('Razorpay API Error:', {
-        status: subscriptionResponse.status,
-        statusText: subscriptionResponse.statusText,
+        status: orderResponse.status,
+        statusText: orderResponse.statusText,
         error: errorText,
         planId,
         billingCycle,
         amount
       })
-      throw new Error(`Subscription creation failed (${subscriptionResponse.status}): ${errorText}`)
+      throw new Error(`Order creation failed (${orderResponse.status}): ${errorText}`)
     }
 
-    const subscription = await subscriptionResponse.json()
-
-    // Store subscription in database
-    await supabaseClient
-      .from('subscriptions')
-      .insert({
-        user_id: userId,
-        razorpay_subscription_id: subscription.id,
-        razorpay_plan_id: planId,
-        status: subscription.status,
-        billing_cycle: billingCycle,
-        amount: amount,
-        currency: 'INR'
-      })
+    const order = await orderResponse.json()
 
     return new Response(JSON.stringify({
       success: true,
-      subscriptionId: subscription.id,
-      shortUrl: subscription.short_url || `https://rzp.io/i/${subscription.id}`
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      keyId: RAZORPAY_KEY_ID,
+      userEmail: userEmail || user.user.email,
+      redirectUrl: redirectUrl
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200

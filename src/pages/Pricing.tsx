@@ -407,7 +407,7 @@ export function Pricing({ user }: PricingProps) {
     try {
       console.log('Creating Razorpay subscription for:', { billingCycle, userId: user.id, userEmail: user.email })
       
-      // Create Razorpay subscription with redirect URL
+      // Create Razorpay order
       const { data, error } = await supabase.functions.invoke('create-razorpay-subscription', {
         body: {
           billingCycle: billingCycle,
@@ -418,15 +418,37 @@ export function Pricing({ user }: PricingProps) {
       })
 
       if (error) {
-        console.error('Razorpay subscription creation error:', error)
-        throw new Error(error.message || 'Failed to create subscription')
+        console.error('Razorpay order creation error:', error)
+        throw new Error(error.message || 'Failed to create order')
       }
 
-      if (data?.success && data?.shortUrl) {
-        // Redirect to Razorpay subscription page
-        window.location.href = data.shortUrl
+      if (data?.success && data?.orderId) {
+        // Open Razorpay checkout
+        const options = {
+          key: data.keyId,
+          amount: data.amount,
+          currency: data.currency,
+          name: 'Text Vault Pro',
+          description: `Pro Plan - ${billingCycle}`,
+          order_id: data.orderId,
+          prefill: {
+            email: data.userEmail
+          },
+          handler: function(response: any) {
+            // Redirect to success page
+            window.location.href = `${data.redirectUrl}&razorpay_payment_id=${response.razorpay_payment_id}&razorpay_order_id=${response.razorpay_order_id}&razorpay_signature=${response.razorpay_signature}`
+          },
+          modal: {
+            ondismiss: function() {
+              setIsProcessingRazorpay(false)
+            }
+          }
+        }
+        
+        const rzp = new (window as any).Razorpay(options)
+        rzp.open()
       } else {
-        throw new Error('Failed to create Razorpay subscription')
+        throw new Error('Failed to create Razorpay order')
       }
     } catch (error: any) {
       console.error('🚨 Razorpay subscription error:', {
