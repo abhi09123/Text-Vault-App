@@ -424,34 +424,12 @@ export function Pricing({ user }: PricingProps) {
 
       console.log('🔍 Backend Response:', { data, error })
       
-      if (data?.success && data?.orderId) {
-        // Open Razorpay checkout
-        const options = {
-          key: data.keyId,
-          amount: data.amount,
-          currency: data.currency,
-          name: 'Text Vault Pro',
-          description: `Pro Plan - ${billingCycle}`,
-          order_id: data.orderId,
-          prefill: {
-            email: user.email // Use current user's email
-          },
-          handler: function(response: any) {
-            // Redirect to success page
-            window.location.href = `${data.redirectUrl}&razorpay_payment_id=${response.razorpay_payment_id}&razorpay_order_id=${response.razorpay_order_id}&razorpay_signature=${response.razorpay_signature}`
-          },
-          modal: {
-            ondismiss: function() {
-              setIsProcessingRazorpay(false)
-            }
-          }
-        }
-        
-        const rzp = new (window as any).Razorpay(options)
-        rzp.open()
+      if (data?.success && data?.subscriptionId) {
+        // Redirect to Razorpay subscription page
+        window.location.href = data.shortUrl
       } else {
         console.error('❌ Invalid response from backend:', { data, error })
-        throw new Error(data?.error || error?.message || 'Failed to create Razorpay order')
+        throw new Error(data?.error || error?.message || 'Failed to create Razorpay subscription')
       }
     } catch (error: any) {
       console.error('🚨 Razorpay subscription error:', {

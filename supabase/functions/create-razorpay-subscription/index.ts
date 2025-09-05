@@ -11,9 +11,8 @@ serve(async (req) => {
   }
 
   try {
-    const { billingCycle, userId } = await req.json()
+    const { billingCycle, userId, userEmail } = await req.json()
     
-    // Check environment variables
     const keyId = Deno.env.get('RAZORPAY_KEY_ID')
     const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')
     
@@ -25,35 +24,52 @@ serve(async (req) => {
       throw new Error('Missing parameters')
     }
 
-    // Simple order creation without Supabase calls
-    const amount = billingCycle === 'yearly' ? 150000 : 2500
+    // ONLY Razorpay subscription - no orders
+    const planIds = {
+      monthly: 'plan_RDxT2T9Olng49i', // ₹25 monthly
+      yearly: 'plan_R1HDxeLrHGw560'   // ₹1500 yearly
+    }
+    
+    const planId = planIds[billingCycle]
+    if (!planId) {
+      throw new Error('Invalid billing cycle')
+    }
+    
     const auth = btoa(`${keyId}:${keySecret}`)
     
-    const orderResponse = await fetch('https://api.razorpay.com/v1/orders', {
+    // Create recurring subscription
+    const subscriptionResponse = await fetch('https://api.razorpay.com/v1/subscriptions', {
       method: 'POST',
       headers: {
         'Authorization': `Basic ${auth}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        amount,
-        currency: 'INR',
-        receipt: `receipt_${Date.now()}`
+        plan_id: planId,
+        customer_notify: 1,
+        total_count: billingCycle === 'yearly' ? 5 : 12, // 5 years or 12 months
+        notes: {
+          user_id: userId,
+          email: userEmail,
+          billing_cycle: billingCycle,
+          app: 'text-vault'
+        }
       })
     })
 
-    if (!orderResponse.ok) {
-      throw new Error(`Razorpay error: ${orderResponse.status}`)
+    if (!subscriptionResponse.ok) {
+      const errorText = await subscriptionResponse.text()
+      throw new Error(`Subscription failed: ${subscriptionResponse.status} - ${errorText}`)
     }
 
-    const order = await orderResponse.json()
+    const subscription = await subscriptionResponse.json()
 
     return new Response(JSON.stringify({
       success: true,
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency,
-      keyId
+      subscriptionId: subscription.id,
+      shortUrl: subscription.short_url || `https://rzp.io/i/${subscription.id}`,
+      status: subscription.status,
+      planId: subscription.plan_id
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
