@@ -6,169 +6,109 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// Use environment variables for security
-const RAZORPAY_KEY_ID = Deno.env.get('RAZORPAY_KEY_ID')
-const RAZORPAY_KEY_SECRET = Deno.env.get('RAZORPAY_KEY_SECRET')
-
-interface CreateOrderRequest {
-  amount: number // Amount in paise
-  currency: string
-  billingCycle: 'monthly' | 'yearly'
-  userId: string
-}
-
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
 
   try {
-    console.log('Razorpay order creation request received')
+    const { planType } = await req.json()
     
-    // Validate environment variables
-    if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
-      console.error('Missing Razorpay credentials in environment variables')
-      throw new Error('Razorpay configuration error. Please contact support.')
-    }
-    
-    const { amount, currency, billingCycle, userId }: CreateOrderRequest = await req.json()
-    console.log('Request data:', { amount, currency, billingCycle, userId })
-
-    if (!amount || !currency || !billingCycle || !userId) {
-      throw new Error('Missing required fields: amount, currency, billingCycle, userId')
+    // Get auth header
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      throw new Error('No authorization header')
     }
 
-    if (!['monthly', 'yearly'].includes(billingCycle)) {
-      throw new Error('Invalid billing cycle. Must be "monthly" or "yearly"')
-    }
-
-    if (currency !== 'INR') {
-      throw new Error('Razorpay only supports INR currency')
-    }
-
-    // Initialize Supabase client
+    // Create Supabase client
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
     )
 
-    // Get user details
-    const { data: user, error: userError } = await supabaseClient.auth.admin.getUserById(userId)
+    // Get user
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser()
     if (userError || !user) {
-      throw new Error('User not found')
+      throw new Error('User not authenticated')
     }
 
-    // Create Razorpay order
-    console.log('Creating Razorpay order...')
+    // Razorpay credentials
+    const keyId = Deno.env.get('RAZORPAY_KEY_ID')
+    const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')
     
-    const orderData = {
-      amount: amount, // Amount in paise
-      currency: currency,
-      receipt: `rcpt_${Date.now().toString().slice(-8)}`, // Keep under 40 chars
-      notes: {
-        user_id: userId,
-        billing_cycle: billingCycle,
-        email: user.user.email
+    if (!keyId || !keySecret) {
+      throw new Error('Razorpay credentials not configured')
+    }
+
+    // Plan configuration with updated plan ID
+    const planConfig = {
+      monthly: {
+        planId: 'plan_RDwywGCc9ITd0Z', // Updated plan ID for ₹1
+        amount: 100, // ₹1 in paise
+        currency: 'INR'
       }
     }
 
-    const authString = `${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`
-    const encodedAuth = btoa(authString)
+    const config = planConfig[planType as keyof typeof planConfig]
+    if (!config) {
+      throw new Error('Invalid plan type')
+    }
+
+    // Create Razorpay subscription
+    const subscriptionData = {
+      plan_id: config.planId,
+      customer_notify: 1,
+      total_count: 12, // 12 months
+      notes: {
+        user_id: user.id,
+        plan_type: planType
+      }
+    }
+
+    const auth = btoa(`${keyId}:${keySecret}`)
     
-    const orderResponse = await fetch('https://api.razorpay.com/v1/orders', {
+    const response = await fetch('https://api.razorpay.com/v1/subscriptions', {
       method: 'POST',
       headers: {
-        'Authorization': `Basic ${encodedAuth}`,
-        'Content-Type': 'application/json'
+        'Authorization': `Basic ${auth}`,
+        'Content-Type': 'application/json',
       },
-      body: JSON.stringify(orderData)
+      body: JSON.stringify(subscriptionData)
     })
 
-    if (!orderResponse.ok) {
-      const errorText = await orderResponse.text()
-      console.error('Razorpay order creation error:', {
-        status: orderResponse.status,
-        statusText: orderResponse.statusText,
-        error: errorText
-      })
-      
-      // Parse Razorpay error for better user feedback
-      let userFriendlyError = 'Payment order creation failed. Please try again.'
-      try {
-        const errorData = JSON.parse(errorText)
-        if (errorData.error && errorData.error.description) {
-          userFriendlyError = errorData.error.description
-        }
-      } catch (parseError) {
-        console.error('Could not parse Razorpay error response:', parseError)
-      }
-      
-      throw new Error(userFriendlyError)
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error('Razorpay API error:', response.status, errorText)
+      throw new Error(`Razorpay API error: ${response.status}`)
     }
 
-    const order = await orderResponse.json()
-    console.log('Razorpay order created successfully:', order.id)
-
-    // Store order details in database for verification later
-    const { error: dbError } = await supabaseClient
-      .from('razorpay_orders')
-      .insert({
-        order_id: order.id,
-        user_id: userId,
-        amount: amount,
-        currency: currency,
-        billing_cycle: billingCycle,
-        status: 'created',
-        created_at: new Date().toISOString()
-      })
-
-    if (dbError) {
-      console.error('Database error storing order:', dbError)
-      // Don't fail the request, just log the error
-    }
+    const subscription = await response.json()
 
     return new Response(
       JSON.stringify({
-        success: true,
-        orderId: order.id,
-        amount: order.amount,
-        currency: order.currency
+        subscriptionId: subscription.id,
+        planId: subscription.plan_id,
+        status: subscription.status,
+        keyId: keyId
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200
-      }
+        status: 200,
+      },
     )
 
   } catch (error) {
-    console.error('Razorpay order creation error:', {
-      message: error.message,
-      stack: error.stack,
-      timestamp: new Date().toISOString()
-    })
-
-    // Determine appropriate HTTP status code
-    let statusCode = 500
-    if (error.message.includes('Missing required fields') || 
-        error.message.includes('Invalid billing cycle') ||
-        error.message.includes('Razorpay only supports INR')) {
-      statusCode = 400
-    } else if (error.message.includes('User not found')) {
-      statusCode = 404
-    } else if (error.message.includes('Razorpay configuration error')) {
-      statusCode = 503
-    }
-
+    console.error('Error creating Razorpay order:', error)
     return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message,
-        timestamp: new Date().toISOString()
+      JSON.stringify({ 
+        error: error.message || 'Failed to create order',
+        details: error.toString()
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: statusCode
-      }
+        status: 400,
+      },
     )
   }
 })

@@ -32,14 +32,14 @@ serve(async (req) => {
       throw new Error('User not found')
     }
 
-    // Use existing plan IDs
+    // Updated plan IDs
     const PLAN_IDS = {
-      monthly: 'plan_R1HEFo9AZKMPa0',
+      monthly: 'plan_RDwywGCc9ITd0Z',
       yearly: 'plan_R1HDxeLrHGw560'
     }
     
     const planId = PLAN_IDS[billingCycle]
-    const amount = billingCycle === 'yearly' ? 150000 : 30000
+    const amount = billingCycle === 'yearly' ? 150000 : 100
     
     const authString = `${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`
     const encodedAuth = btoa(authString)

@@ -395,6 +395,14 @@ export function Pricing({ user }: PricingProps) {
       return
     }
 
+    // TEST MODE: Skip backend and go directly to success page
+    const isTestMode = window.location.search.includes('test=true')
+    if (isTestMode) {
+      console.log('🧪 TEST MODE: Bypassing backend, going to success page')
+      window.location.href = `/razorpay/success?userId=${user.id}&email=${encodeURIComponent(user.email || '')}&test=true`
+      return
+    }
+
     setIsProcessingRazorpay(true)
     try {
       console.log('Creating Razorpay subscription for:', { billingCycle, userId: user.id, userEmail: user.email })
@@ -421,8 +429,26 @@ export function Pricing({ user }: PricingProps) {
         throw new Error('Failed to create Razorpay subscription')
       }
     } catch (error: any) {
-      console.error('Razorpay subscription error:', error)
-      alert(`Subscription Error: ${error.message || 'Failed to create subscription. Please try again.'}`)
+      console.error('🚨 Razorpay subscription error:', {
+        error: error,
+        message: error.message,
+        stack: error.stack,
+        data: data,
+        timestamp: new Date().toISOString()
+      })
+      
+      let userMessage = 'Payment setup failed. '
+      if (error.message?.includes('User not found')) {
+        userMessage += 'Please log out and log back in.'
+      } else if (error.message?.includes('credentials')) {
+        userMessage += 'Payment service configuration error.'
+      } else if (error.message?.includes('plan')) {
+        userMessage += 'Invalid plan selected.'
+      } else {
+        userMessage += `Error: ${error.message || 'Unknown error'}`
+      }
+      
+      alert(`❌ ${userMessage}\n\nCheck browser console for details.`)
     } finally {
       setIsProcessingRazorpay(false)
     }
