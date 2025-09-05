@@ -31,6 +31,13 @@ serve(async (req) => {
     if (userError || !user) {
       throw new Error('User not found')
     }
+    
+    console.log('🔍 Email Debug:', {
+      userEmailFromRequest: userEmail,
+      userEmailFromDB: user.user.email,
+      userId: userId,
+      finalEmail: userEmail || user.user.email
+    })
 
     // Plan IDs
     const PLAN_IDS = {
@@ -59,7 +66,8 @@ serve(async (req) => {
           user_id: userId,
           email: userEmail || user.user.email,
           billing_cycle: billingCycle,
-          plan_id: planId
+          plan_id: planId,
+          debug_email_source: userEmail ? 'request' : 'database'
         }
       })
     })
