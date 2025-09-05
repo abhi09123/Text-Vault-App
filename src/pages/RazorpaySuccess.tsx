@@ -69,7 +69,7 @@ export function RazorpaySuccess({ user }: RazorpaySuccessProps) {
             is_active: true,
             sub_started_at: now.toISOString(),
             sub_expires_at: expiresAt.toISOString(),
-            billing_cycle: 'yearly',
+            billing_cycle: searchParams.get('billingCycle') || 'monthly',
             payu_sub_id: subscriptionId || paymentId,
             updated_at: now.toISOString()
           })

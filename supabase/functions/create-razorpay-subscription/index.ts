@@ -15,7 +15,7 @@ serve(async (req) => {
   }
 
   try {
-    const { billingCycle, userId } = await req.json()
+    const { billingCycle, userId, userEmail, redirectUrl } = await req.json()
     
     if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
       throw new Error('Razorpay credentials not configured')
@@ -56,10 +56,15 @@ serve(async (req) => {
         customer_notify: 1,
         quantity: 1,
         total_count: billingCycle === 'yearly' ? 10 : 60,
+        notify_info: {
+          notify_email: userEmail || user.user.email,
+          notify_phone: null
+        },
         notes: {
           user_id: userId,
-          email: user.user.email,
-          billing_cycle: billingCycle
+          email: userEmail || user.user.email,
+          billing_cycle: billingCycle,
+          redirect_url: redirectUrl
         }
       })
     })

@@ -413,7 +413,7 @@ export function Pricing({ user }: PricingProps) {
           billingCycle: billingCycle,
           userId: user.id,
           userEmail: user.email,
-          redirectUrl: `${window.location.origin}/razorpay/success?userId=${user.id}&email=${encodeURIComponent(user.email || '')}`
+          redirectUrl: `${window.location.origin}/razorpay/success?userId=${user.id}&email=${encodeURIComponent(user.email || '')}&billingCycle=${billingCycle}`
         }
       })
 
