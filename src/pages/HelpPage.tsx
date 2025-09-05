@@ -42,7 +42,12 @@ export function HelpPage({ user }: HelpPageProps) {
     {
       category: 'Getting Started',
       question: 'How do I start capturing text?',
-      answer: 'Simply select any text on a website and click the floating capture button, or use the dashboard to manually add captures. Pro users can also use voice recording (desktop only) and OCR from images.'
+      answer: 'First install the Chrome extension from Chrome Web Store. Then create an account and login to both the extension and dashboard. Select any text on a website, click the floating widget that appears, and save the capture. All captures are saved in your personal dashboard.'
+    },
+    {
+      category: 'Getting Started',
+      question: 'Do I need a Chrome extension to capture text?',
+      answer: 'Yes! The Chrome extension is required for capturing text from websites. Install it from the Chrome Web Store, login with your account, and you can start capturing text from any website using the floating widget that appears when you select text.'
     },
     {
       category: 'Getting Started',
@@ -155,37 +160,45 @@ export function HelpPage({ user }: HelpPageProps) {
             Quick Start Guide
           </h2>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
             <div className="text-center">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-indigo-600 font-bold">1</span>
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Sign Up</h3>
-              <p className="text-sm text-gray-600">Create your free account to start capturing text</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Install Extension</h3>
+              <p className="text-sm text-gray-600">Install the Chrome extension from Chrome Web Store</p>
             </div>
             
             <div className="text-center">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-indigo-600 font-bold">2</span>
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Capture</h3>
-              <p className="text-sm text-gray-600">Select text on any website and click the capture button</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Create Account</h3>
+              <p className="text-sm text-gray-600">Sign up and login to both extension and dashboard</p>
             </div>
             
             <div className="text-center">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-indigo-600 font-bold">3</span>
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Organize</h3>
-              <p className="text-sm text-gray-600">Let Smart Notebooks auto-organize your captures</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Select & Capture</h3>
+              <p className="text-sm text-gray-600">Select text on any website, click the floating widget, save to your dashboard</p>
             </div>
             
             <div className="text-center">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-indigo-600 font-bold">4</span>
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Search</h3>
-              <p className="text-sm text-gray-600">Find any capture instantly with powerful search</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Auto-Organize</h3>
+              <p className="text-sm text-gray-600">Smart Notebooks automatically organize your captures</p>
+            </div>
+            
+            <div className="text-center">
+              <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-indigo-600 font-bold">5</span>
+              </div>
+              <h3 className="font-semibold text-gray-900 mb-2">Search & Access</h3>
+              <p className="text-sm text-gray-600">Find any capture instantly in your dashboard</p>
             </div>
           </div>
         </div>
@@ -200,7 +213,7 @@ export function HelpPage({ user }: HelpPageProps) {
                 <Monitor className="w-5 h-5 text-indigo-600 mt-1 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-gray-900">Desktop Features</h3>
-                  <p className="text-sm text-gray-600">Text capture, voice recording, OCR upload, advanced search</p>
+                  <p className="text-sm text-gray-600">Chrome extension for text capture, voice recording, OCR upload, advanced search</p>
                 </div>
               </div>
               

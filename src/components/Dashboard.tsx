@@ -11,8 +11,7 @@ import { CameraOCR } from './CameraOCR'
 import { DesktopOCR } from './DesktopOCR'
 
 import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
-import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff, Moon, Sun } from 'lucide-react'
-import { useTheme } from '../contexts/ThemeContext'
+import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff, HelpCircle } from 'lucide-react'
 import { AdvancedSearch } from './AdvancedSearch'
 import { User as SupabaseUser } from '@supabase/supabase-js'
 import { sanitizeString, sanitizeUUID, validateFolderName, validateCaptureTitle, validateCaptureContent } from '../lib/validation'
@@ -27,7 +26,6 @@ interface DashboardProps {
 }
 
 export function Dashboard({ user, onSignOut }: DashboardProps) {
-  const { isDark, toggleTheme } = useTheme()
   const [captures, setCaptures] = useState<Capture[]>([])
   const [folders, setFolders] = useState<Folder[]>([])
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -960,17 +958,17 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+      <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
               </div>
-              <h1 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white hidden sm:block">Text Vault Dashboard</h1>
-              <h1 className="text-lg font-semibold text-gray-900 dark:text-white sm:hidden">Text Vault</h1>
+              <h1 className="text-lg sm:text-xl font-semibold text-gray-900 hidden sm:block">Text Vault Dashboard</h1>
+              <h1 className="text-lg font-semibold text-gray-900 sm:hidden">Text Vault</h1>
 
             </div>
             
@@ -1002,6 +1000,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 </Link>
                 
                 <Link 
+                  to="/help" 
+                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  Help
+                </Link>
+                
+                <Link 
                   to="/support" 
                   className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
                 >
@@ -1015,13 +1021,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 <User className="w-4 h-4" />
                 <span className="hidden md:inline">{user.email}</span>
               </div>
-              <button
-                onClick={toggleTheme}
-                className="p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors"
-                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
+
               <button
                 onClick={() => setShowPlanDetailsModal(true)}
                 className="hidden sm:flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
@@ -1184,8 +1184,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             
             {/* Current Folder Header */}
             <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{getSelectedFolderName()}</h2>
-              <p className="text-gray-600 dark:text-gray-300">
+              <h2 className="text-2xl font-bold text-gray-900">{getSelectedFolderName()}</h2>
+              <p className="text-gray-600">
                 {totalCapturesCount} capture{totalCapturesCount !== 1 ? 's' : ''}
                 {selectedFolderId && ' in this folder'}
                 {searchTerm && ` matching "${searchTerm}"`}
@@ -1194,38 +1194,38 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 
             {/* Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center">
-                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600" />
                   </div>
                   <div>
-                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.total}</p>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Total Captures</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.total}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">Total Captures</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-green-600 dark:text-green-400" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
                   </div>
                   <div>
-                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.thisWeek}</p>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">This Week</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.thisWeek}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">This Week</p>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
-                    <TagIcon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600 dark:text-purple-400" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <TagIcon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
                   </div>
                   <div>
-                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{stats.totalTags}</p>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Unique Tags</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.totalTags}</p>
+                    <p className="text-xs sm:text-sm text-gray-600">Unique Tags</p>
                   </div>
                 </div>
               </div>

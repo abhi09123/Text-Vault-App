@@ -6,7 +6,7 @@ import { Dashboard } from './components/Dashboard'
 import { CaptureFromShare } from './components/CaptureFromShare'
 import { InstallPrompt } from './components/InstallPrompt'
 import { PWADebug } from './components/PWADebug'
-import { MobileDebug } from './components/MobileDebug'
+
 import { LandingPage } from './pages/LandingPage'
 import { LogoutAndRedirect } from './pages/LogoutAndRedirect'
 import { Pricing } from './pages/Pricing'
@@ -22,7 +22,7 @@ import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { ThemeProvider } from './contexts/ThemeContext'
+
 import { User } from '@supabase/supabase-js'
 
 // Protected Route Component
@@ -226,12 +226,10 @@ function App() {
   }
 
   return (
-    <ThemeProvider>
-      <ErrorBoundary>
-        <Router>
+    <ErrorBoundary>
+      <Router>
         <InstallPrompt />
         <PWADebug />
-        <MobileDebug />
         <Routes>
         {/* Landing Page - redirect to dashboard if authenticated */}
         <Route
@@ -303,8 +301,7 @@ function App() {
         </Routes>
       </Router>
     </ErrorBoundary>
-  </ThemeProvider>
-)
+  )
 }
 
 export default App
