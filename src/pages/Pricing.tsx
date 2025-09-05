@@ -447,7 +447,6 @@ export function Pricing({ user }: PricingProps) {
         error: error,
         message: error.message,
         stack: error.stack,
-        data: data,
         timestamp: new Date().toISOString()
       })
       
