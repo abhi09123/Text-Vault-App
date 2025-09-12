@@ -115,6 +115,39 @@ export function Pricing({ user }: PricingProps) {
     }
   }
 
+  const handlePaddleUpgrade = async (billingCycle: 'monthly' | 'yearly') => {
+    if (!user) {
+      navigate('/auth')
+      return
+    }
+
+    setIsProcessingPayment(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
+        body: {
+          billingCycle,
+          userId: user.id,
+          userEmail: user.email
+        }
+      })
+
+      if (error) {
+        throw new Error(error.message || 'Failed to create checkout')
+      }
+
+      if (data?.success && data?.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+      } else {
+        throw new Error('Failed to create Paddle checkout')
+      }
+    } catch (error: any) {
+      console.error('Paddle checkout error:', error)
+      alert(`Payment Error: ${error.message}`)
+    } finally {
+      setIsProcessingPayment(false)
+    }
+  }
+
   const handleLoginToUpgrade = () => {
     navigate('/auth')
   }
@@ -291,9 +324,19 @@ export function Pricing({ user }: PricingProps) {
                   </button>
                 ) : null}
                 
-                <div className="w-full py-3 px-4 bg-gray-100 text-gray-500 rounded-lg font-semibold text-center">
-                  Payment Gateway Temporarily Disabled
-                </div>
+                <button
+                  onClick={() => handlePaddleUpgrade(selectedBillingCycle)}
+                  disabled={isProcessingPayment}
+                  className="w-full py-3 px-4 bg-white text-indigo-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isProcessingPayment ? (
+                    'Processing...'
+                  ) : (
+                    <>
+                      {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Or Upgrade to Pro' : 'Upgrade to Pro'} ({selectedBillingCycle === 'yearly' ? 'Yearly' : 'Monthly'})
+                    </>
+                  )}
+                </button>
               </div>
             ) : (
               <button
@@ -314,10 +357,20 @@ export function Pricing({ user }: PricingProps) {
             Join thousands of users who are already saving time with Text Vault App
           </p>
           {user ? (
-            <div className="inline-flex items-center gap-2 px-8 py-3 bg-gray-400 text-white rounded-lg font-semibold cursor-not-allowed">
-              <Crown className="w-5 h-5" />
-              Payment Gateway Disabled
-            </div>
+            <button
+              onClick={() => handlePaddleUpgrade('yearly')}
+              disabled={isProcessingPayment}
+              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isProcessingPayment ? (
+                'Processing Payment...'
+              ) : (
+                <>
+                  <Crown className="w-5 h-5" />
+                  {userProfile?.plan === 'free' && userProfile?.trial_used !== true ? 'Start Free Trial or ' : ''}Upgrade to Pro (Yearly - Save 58%)
+                </>
+              )}
+            </button>
           ) : (
             <button
               onClick={handleLoginToUpgrade}
