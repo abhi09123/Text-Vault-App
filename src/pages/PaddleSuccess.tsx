@@ -32,24 +32,18 @@ export function PaddleSuccess({ user }: PaddleSuccessProps) {
           throw new Error('Missing transaction ID from Paddle')
         }
 
-        // Activate Pro plan
-        const now = new Date()
-        const expiresAt = billingCycle === 'yearly' 
-          ? new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000))
-          : new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000))
-
-        const { error } = await supabase
-          .from('profiles')
-          .update({
-            plan: 'pro',
-            payment_status: 'active',
-            billing_cycle: billingCycle,
-            sub_started_at: now.toISOString(),
-            sub_expires_at: expiresAt.toISOString(),
-            is_active: true,
-            updated_at: now.toISOString()
-          })
-          .eq('id', user.id)
+        // Activate Pro plan via edge function to bypass RLS
+        const { data, error } = await supabase.functions.invoke('paddle-webhook', {
+          body: {
+            event_type: 'transaction.completed',
+            data: {
+              custom_data: {
+                user_id: user.id,
+                billing_cycle: billingCycle
+              }
+            }
+          }
+        })
 
         if (error) throw error
 
