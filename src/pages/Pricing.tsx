@@ -124,50 +124,27 @@ export function Pricing({ user }: PricingProps) {
 
     setIsProcessingPayment(true)
     try {
-      // Load Paddle Billing SDK
-      if (!(window as any).Paddle) {
-        const script = document.createElement('script')
-        script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js'
-        document.head.appendChild(script)
-        await new Promise(resolve => script.onload = resolve)
+      const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
+        body: {
+          billingCycle,
+          userId: user.id,
+          userEmail: user.email
+        }
+      })
+
+      if (error) {
+        throw new Error(error.message || 'Failed to create checkout')
       }
 
-      // Initialize Paddle Billing
-      ;(window as any).Paddle.Environment.set('sandbox')
-      ;(window as any).Paddle.Setup({ 
-        seller: 37855,
-        eventCallback: (data: any) => {
-          if (data.event === 'Checkout.Complete') {
-            window.location.href = 'https://textvault.app/paddle/success'
-          }
-          if (data.event === 'Checkout.Close') {
-            setIsProcessingPayment(false)
-          }
-        }
-      })
-
-      // Get price ID based on billing cycle
-      const priceId = billingCycle === 'monthly' 
-        ? 'pri_01k4yf85cheqzyffe6mn8gcca5'
-        : 'pri_01k4yfbz5weh62fedtwbaf006p'
-      
-      ;(window as any).Paddle.Checkout.open({
-        items: [{
-          priceId: priceId,
-          quantity: 1
-        }],
-        customer: {
-          email: user.email
-        },
-        customData: {
-          user_id: user.id,
-          billing_cycle: billingCycle
-        }
-      })
-
+      if (data?.success && data?.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+      } else {
+        throw new Error('Failed to create Paddle checkout')
+      }
     } catch (error: any) {
-      console.error('Paddle error:', error)
+      console.error('Paddle checkout error:', error)
       alert(`Payment Error: ${error.message}`)
+    } finally {
       setIsProcessingPayment(false)
     }
   }

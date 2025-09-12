@@ -12,30 +12,53 @@ serve(async (req) => {
 
   try {
     const { billingCycle, userId, userEmail } = await req.json()
-    console.log('Request data:', { billingCycle, userId, userEmail })
     
     if (!billingCycle || !userId || !userEmail) {
       throw new Error('Missing required parameters')
     }
 
-    // For sandbox testing - return mock checkout URL
-    const mockCheckoutUrl = `https://sandbox-checkout.paddle.com/checkout?vendor=sandbox&product=test_${billingCycle}&email=${encodeURIComponent(userEmail)}&passthrough=${encodeURIComponent(JSON.stringify({ user_id: userId, billing_cycle: billingCycle }))}&success_url=${encodeURIComponent('https://textvault.app/paddle/success')}`
+    const paddleApiKey = 'pdl_sdbx_apikey_01jt3bpm61fltrr8ammc13579t_4d3M3f7Lx2kzgPqrBwnXhP_A4c'
+    const priceId = billingCycle === 'monthly' 
+      ? 'pri_01k4yf85cheqzyffe6mn8gcca5'
+      : 'pri_01k4yfbz5weh62fedtwbaf006p'
 
-    const result = {
-      data: {
-        checkout: {
-          url: mockCheckoutUrl
-        },
-        id: `txn_sandbox_${Date.now()}`
-      }
+    // Create transaction using Paddle Billing API
+    const transactionData = {
+      items: [{
+        price_id: priceId,
+        quantity: 1
+      }],
+      customer: {
+        email: userEmail
+      },
+      custom_data: {
+        user_id: userId,
+        billing_cycle: billingCycle
+      },
+      collection_mode: 'automatic'
     }
 
-    console.log('Returning checkout URL:', result.data.checkout.url)
+    const response = await fetch('https://sandbox-api.paddle.com/transactions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${paddleApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(transactionData)
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error('Paddle API error:', response.status, errorText)
+      throw new Error(`Paddle API error: ${response.status}`)
+    }
+
+    const transaction = await response.json()
 
     return new Response(JSON.stringify({
       success: true,
-      checkoutUrl: result.data.checkout.url,
-      transactionId: result.data.id
+      checkoutUrl: transaction.data.checkout.url,
+      transactionId: transaction.data.id
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
