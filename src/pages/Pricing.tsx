@@ -137,9 +137,13 @@ export function Pricing({ user }: PricingProps) {
       ;(window as any).Paddle.Setup({ seller: 37855 }) // Your Paddle Seller ID
 
       // Open checkout
+      const priceId = billingCycle === 'monthly' 
+        ? 'pri_01k4yf85cheqzyffe6mn8gcca5' // Monthly
+        : 'pri_01k4yfbz5weh62fedtwbaf006p' // Yearly
+      
       ;(window as any).Paddle.Checkout.open({
         items: [{
-          priceId: 'pri_01k4yf85cheqzyffe6mn8gcca5', // Your Price ID
+          priceId: priceId,
           quantity: 1
         }],
         customer: {
