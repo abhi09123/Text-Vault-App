@@ -19,13 +19,13 @@ serve(async (req) => {
       throw new Error('Missing required parameters')
     }
 
-    // For testing - create a mock payment page that auto-redirects to success
-    const mockPaymentUrl = `data:text/html,<html><body><h2>Mock Payment - ${billingCycle} Plan</h2><p>Email: ${userEmail}</p><p>Amount: $${billingCycle === 'yearly' ? '15' : '3'}</p><button onclick="window.location.href='http://localhost:3000/paddle/success?user_id=${userId}&billing_cycle=${billingCycle}'">Complete Payment</button></body></html>`
+    // For testing - redirect directly to success page
+    const successUrl = `http://localhost:3000/paddle/success?user_id=${userId}&billing_cycle=${billingCycle}&transaction_id=txn_mock_${Date.now()}`
 
     const result = {
       data: {
         checkout: {
-          url: mockPaymentUrl
+          url: successUrl
         },
         id: `txn_mock_${Date.now()}`
       }
