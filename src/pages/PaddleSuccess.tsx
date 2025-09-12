@@ -22,12 +22,14 @@ export function PaddleSuccess({ user }: PaddleSuccessProps) {
       }
 
       try {
-        // Get transaction details from URL params
-        const transactionId = searchParams.get('transaction_id')
-        const billingCycle = searchParams.get('billing_cycle') || 'monthly'
+        // Get transaction details from URL params (Paddle uses _ptxn)
+        const transactionId = searchParams.get('_ptxn') || searchParams.get('transaction_id')
+        const billingCycle = searchParams.get('billing_cycle') || 'yearly' // Default to yearly
+
+        console.log('Paddle success params:', { transactionId, billingCycle, allParams: Object.fromEntries(searchParams) })
 
         if (!transactionId) {
-          throw new Error('Missing transaction ID')
+          throw new Error('Missing transaction ID from Paddle')
         }
 
         // Activate Pro plan

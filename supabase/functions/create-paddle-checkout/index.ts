@@ -44,13 +44,7 @@ serve(async (req) => {
         user_id: userId,
         billing_cycle: billingCycle
       },
-      collection_mode: 'automatic',
-      checkout: {
-        settings: {
-          success_url: `${req.headers.get('origin') || 'https://textvault.app'}/paddle-success`,
-          cancel_url: `${req.headers.get('origin') || 'https://textvault.app'}/pricing`
-        }
-      }
+      collection_mode: 'automatic'
     }
 
     const response = await fetch(sandboxEndpoint, {
