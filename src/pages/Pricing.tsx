@@ -125,6 +125,8 @@ export function Pricing({ user }: PricingProps) {
 
     setIsProcessingPayment(true)
     try {
+      console.log('Starting Paddle checkout for:', { billingCycle, userId: user.id, userEmail: user.email })
+      
       const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
         body: {
           billingCycle,
@@ -133,14 +135,19 @@ export function Pricing({ user }: PricingProps) {
         }
       })
 
+      console.log('Supabase function response:', { data, error })
+
       if (error) {
+        console.error('Supabase function error:', error)
         throw new Error(error.message || 'Failed to create checkout')
       }
 
       if (data?.success && data?.checkoutUrl) {
+        console.log('Redirecting to Paddle checkout:', data.checkoutUrl)
         window.location.href = data.checkoutUrl
       } else {
-        throw new Error('Failed to create Paddle checkout')
+        console.error('Invalid response from checkout function:', data)
+        throw new Error(data?.error || 'Failed to create Paddle checkout')
       }
     } catch (error: any) {
       console.error('Paddle checkout error:', error)
