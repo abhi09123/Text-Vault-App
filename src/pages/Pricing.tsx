@@ -124,52 +124,50 @@ export function Pricing({ user }: PricingProps) {
 
     setIsProcessingPayment(true)
     try {
-      // Load Paddle.js v4 (Billing)
+      // Load Paddle Billing SDK
       if (!(window as any).Paddle) {
         const script = document.createElement('script')
-        script.src = 'https://cdn.paddle.com/paddle/paddle.js'
+        script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js'
         document.head.appendChild(script)
-        await new Promise((resolve, reject) => {
-          script.onload = resolve
-          script.onerror = reject
-        })
+        await new Promise(resolve => script.onload = resolve)
       }
 
       // Initialize Paddle Billing
-      await (window as any).Paddle.Initialize({
-        environment: 'sandbox',
-        seller: 37855
+      ;(window as any).Paddle.Environment.set('sandbox')
+      ;(window as any).Paddle.Setup({ 
+        seller: 37855,
+        eventCallback: (data: any) => {
+          if (data.event === 'Checkout.Complete') {
+            window.location.href = 'https://textvault.app/paddle/success'
+          }
+          if (data.event === 'Checkout.Close') {
+            setIsProcessingPayment(false)
+          }
+        }
       })
 
-      // Open checkout
+      // Get price ID based on billing cycle
       const priceId = billingCycle === 'monthly' 
         ? 'pri_01k4yf85cheqzyffe6mn8gcca5'
         : 'pri_01k4yfbz5weh62fedtwbaf006p'
       
-      const checkout = await (window as any).Paddle.Checkout.open({
-        items: [{ priceId, quantity: 1 }],
-        customer: { email: user.email },
+      ;(window as any).Paddle.Checkout.open({
+        items: [{
+          priceId: priceId,
+          quantity: 1
+        }],
+        customer: {
+          email: user.email
+        },
         customData: {
           user_id: user.id,
           billing_cycle: billingCycle
-        },
-        settings: {
-          successUrl: 'https://textvault.app/paddle/success'
         }
-      })
-
-      // Handle checkout events
-      checkout.on('checkout.completed', () => {
-        window.location.href = 'https://textvault.app/paddle/success'
-      })
-
-      checkout.on('checkout.closed', () => {
-        setIsProcessingPayment(false)
       })
 
     } catch (error: any) {
       console.error('Paddle error:', error)
-      alert(`Payment Error: ${error.message || 'Failed to initialize payment'}`)
+      alert(`Payment Error: ${error.message}`)
       setIsProcessingPayment(false)
     }
   }
