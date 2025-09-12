@@ -38,19 +38,44 @@ export function PaddleSuccess({ user }: PaddleSuccessProps) {
           ? new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000))
           : new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000))
 
-        const { error } = await supabase
+        // Try to update first, then insert if not exists
+        let { error } = await supabase
           .from('profiles')
-          .upsert({
-            id: user.id,
+          .update({
             plan: 'pro',
             payment_status: 'active',
             billing_cycle: billingCycle,
             sub_started_at: now.toISOString(),
             sub_expires_at: expiresAt.toISOString(),
             is_active: true,
-            created_at: now.toISOString(),
+            payment_provider: 'paddle',
             updated_at: now.toISOString()
           })
+          .eq('id', user.id)
+
+        // If update failed (profile doesn't exist), create it
+        if (error && error.code === 'PGRST116') {
+          const { error: insertError } = await supabase
+            .from('profiles')
+            .insert({
+              id: user.id,
+              plan: 'pro',
+              payment_status: 'active',
+              billing_cycle: billingCycle,
+              sub_started_at: now.toISOString(),
+              sub_expires_at: expiresAt.toISOString(),
+              is_active: true,
+              payment_provider: 'paddle',
+              messages_count: 0,
+              daily_messages_count: 0,
+              monthly_ocr_count: 0,
+              ocr_count: 0,
+              daily_ocr_count: 0,
+              trial_used: false,
+              trial_warning_sent: false
+            })
+          error = insertError
+        }
 
         if (error) throw error
 
