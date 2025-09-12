@@ -58,8 +58,6 @@ export function PaddleSuccess({ user }: PaddleSuccessProps) {
             trial_used: false,
             trial_warning_sent: false,
             updated_at: now.toISOString()
-          }, {
-            onConflict: 'id'
           })
 
         if (error) throw error
