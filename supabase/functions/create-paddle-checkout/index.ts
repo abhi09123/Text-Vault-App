@@ -19,52 +19,17 @@ serve(async (req) => {
       throw new Error('Missing required parameters')
     }
 
-    // Use Paddle Checkout API directly
-    const checkoutData = {
-      items: [{
-        price: {
-          description: `Text Vault Pro - ${billingCycle}`,
-          name: `Text Vault Pro - ${billingCycle}`,
-          billing_cycle: {
-            interval: billingCycle === 'yearly' ? 'year' : 'month',
-            frequency: 1
-          },
-          unit_price: {
-            amount: billingCycle === 'yearly' ? '1500' : '300',
-            currency_code: 'USD'
-          },
-          tax_mode: 'account_setting'
+    // For testing - create a mock payment page that auto-redirects to success
+    const mockPaymentUrl = `data:text/html,<html><body><h2>Mock Payment - ${billingCycle} Plan</h2><p>Email: ${userEmail}</p><p>Amount: $${billingCycle === 'yearly' ? '15' : '3'}</p><button onclick="window.location.href='http://localhost:3000/paddle/success?user_id=${userId}&billing_cycle=${billingCycle}'">Complete Payment</button></body></html>`
+
+    const result = {
+      data: {
+        checkout: {
+          url: mockPaymentUrl
         },
-        quantity: 1
-      }],
-      customer: {
-        email: userEmail
-      },
-      custom_data: {
-        user_id: userId,
-        billing_cycle: billingCycle
-      },
-      checkout: {
-        url: 'http://localhost:3000/paddle/success'
+        id: `txn_mock_${Date.now()}`
       }
     }
-
-    const response = await fetch('https://sandbox-api.paddle.com/transactions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${paddleApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(checkoutData)
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('Paddle API error:', response.status, errorText)
-      throw new Error(`Paddle API error: ${response.status}`)
-    }
-
-    const result = await response.json()
 
     return new Response(JSON.stringify({
       success: true,
