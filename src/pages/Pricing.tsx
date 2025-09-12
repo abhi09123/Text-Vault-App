@@ -124,27 +124,41 @@ export function Pricing({ user }: PricingProps) {
 
     setIsProcessingPayment(true)
     try {
-      const { data, error } = await supabase.functions.invoke('create-paddle-checkout', {
-        body: {
-          billingCycle,
-          userId: user.id,
-          userEmail: user.email
+      // Load Paddle.js dynamically
+      if (!(window as any).Paddle) {
+        const script = document.createElement('script')
+        script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js'
+        document.head.appendChild(script)
+        await new Promise(resolve => script.onload = resolve)
+      }
+
+      // Initialize Paddle in sandbox mode
+      ;(window as any).Paddle.Environment.set('sandbox')
+      ;(window as any).Paddle.Setup({ seller: 37855 }) // Your Paddle Seller ID
+
+      // Open checkout
+      ;(window as any).Paddle.Checkout.open({
+        items: [{
+          priceId: 'pri_01k4yf85cheqzyffe6mn8gcca5', // Your Price ID
+          quantity: 1
+        }],
+        customer: {
+          email: user.email
+        },
+        customData: {
+          user_id: user.id,
+          billing_cycle: billingCycle
+        },
+        successCallback: () => {
+          window.location.href = 'https://textvault.app/paddle/success'
+        },
+        closeCallback: () => {
+          setIsProcessingPayment(false)
         }
       })
-
-      if (error) {
-        throw new Error(error.message || 'Failed to create checkout')
-      }
-
-      if (data?.success && data?.checkoutUrl) {
-        window.location.href = data.checkoutUrl
-      } else {
-        throw new Error('Failed to create Paddle checkout')
-      }
     } catch (error: any) {
       console.error('Paddle checkout error:', error)
       alert(`Payment Error: ${error.message}`)
-    } finally {
       setIsProcessingPayment(false)
     }
   }
