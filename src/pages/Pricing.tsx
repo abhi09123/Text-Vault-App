@@ -17,6 +17,7 @@ export function Pricing({ user }: PricingProps) {
   const [isProfileLoading, setIsProfileLoading] = useState(true)
   const [isActivatingTrial, setIsActivatingTrial] = useState(false)
   const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+
   const navigate = useNavigate()
 
   // Load user profile when user changes

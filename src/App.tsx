@@ -17,12 +17,12 @@ import { DataDeletionPolicy } from './pages/DataDeletionPolicy'
 import { PublicCapturePage } from './pages/PublicCapturePage'
 import { SupportPage } from './pages/SupportPage'
 import { ContactUs } from './pages/ContactUs'
-
+import { PaddleSuccess } from './pages/PaddleSuccess'
 
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
-import { PaddleSuccess } from './pages/PaddleSuccess'
+
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 import { User } from '@supabase/supabase-js'
@@ -289,11 +289,13 @@ function App() {
         {/* Help Page */}
         <Route path="/help" element={<HelpPage user={user} />} />
         
-        {/* Paddle Success Page */}
-        <Route path="/paddle/success" element={<PaddleSuccess user={user} />} />
+
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />
+        
+        {/* Paddle Success Page */}
+        <Route path="/paddle/success" element={<PaddleSuccess user={user} />} />
         
         {/* Admin Page */}
         <Route path="/admin" element={<AdminPage />} />

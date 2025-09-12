@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, paddle-signature',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
 serve(async (req) => {
@@ -12,64 +12,47 @@ serve(async (req) => {
   }
 
   try {
-    const body = await req.text()
-    const signature = req.headers.get('paddle-signature')
-    
-    // Verify webhook signature (optional but recommended)
-    const webhookSecret = Deno.env.get('PADDLE_WEBHOOK_SECRET')
-    if (webhookSecret && signature) {
-      // Add signature verification logic here if needed
-    }
+    const payload = await req.json()
+    console.log('Paddle webhook received:', payload.event_type)
 
-    const event = JSON.parse(body)
-    console.log('Paddle webhook received:', event.event_type)
-
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
-
-    // Handle successful payment
-    if (event.event_type === 'transaction.completed') {
-      const transaction = event.data
+    // Step 5: Handle sandbox webhook events
+    if (payload.event_type === 'transaction.completed') {
+      const transaction = payload.data
       const customData = transaction.custom_data
-      const userId = customData?.user_id
-      const billingCycle = customData?.billing_cycle || 'monthly'
+      
+      if (customData?.user_id) {
+        // Initialize Supabase client
+        const supabase = createClient(
+          Deno.env.get('SUPABASE_URL') ?? '',
+          Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+        )
 
-      if (!userId) {
-        console.error('No user ID in webhook data')
-        return new Response('No user ID', { status: 400 })
+        // Activate Pro plan
+        const now = new Date()
+        const expiresAt = customData.billing_cycle === 'yearly' 
+          ? new Date(now.getTime() + (365 * 24 * 60 * 60 * 1000))
+          : new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000))
+
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            plan: 'pro',
+            payment_status: 'active',
+            billing_cycle: customData.billing_cycle,
+            sub_started_at: now.toISOString(),
+            sub_expires_at: expiresAt.toISOString(),
+            is_active: true,
+            updated_at: now.toISOString()
+          })
+          .eq('id', customData.user_id)
+
+        if (error) {
+          console.error('Error updating profile:', error)
+          throw error
+        }
+
+        console.log('Pro plan activated for user:', customData.user_id)
       }
-
-      // Activate Pro plan
-      const now = new Date()
-      const expiresAt = new Date(now)
-      if (billingCycle === 'yearly') {
-        expiresAt.setFullYear(expiresAt.getFullYear() + 1)
-      } else {
-        expiresAt.setMonth(expiresAt.getMonth() + 1)
-      }
-
-      const { error } = await supabaseClient
-        .from('profiles')
-        .upsert({
-          id: userId,
-          plan: 'pro',
-          payment_status: 'active',
-          is_active: true,
-          sub_started_at: now.toISOString(),
-          sub_expires_at: expiresAt.toISOString(),
-          billing_cycle: billingCycle,
-          payu_sub_id: transaction.id,
-          updated_at: now.toISOString()
-        })
-
-      if (error) {
-        console.error('Error updating profile:', error)
-        throw error
-      }
-
-      console.log(`Pro plan activated for user: ${userId}`)
     }
 
     return new Response(JSON.stringify({ success: true }), {
@@ -77,10 +60,13 @@ serve(async (req) => {
     })
 
   } catch (error) {
-    console.error('Webhook error:', error)
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error('Webhook error:', error.message)
+    return new Response(JSON.stringify({
+      success: false,
+      error: error.message
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400
+      status: 500
     })
   }
 })

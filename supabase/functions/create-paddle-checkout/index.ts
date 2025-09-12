@@ -11,44 +11,71 @@ serve(async (req) => {
   }
 
   try {
-    console.log('🚀 Starting checkout process')
     const { billingCycle, userId, userEmail } = await req.json()
-    console.log('📝 Request data:', { billingCycle, userId, userEmail })
     
     if (!billingCycle || !userId || !userEmail) {
       throw new Error('Missing required parameters')
     }
 
-    // For now, return a direct Paddle checkout URL to bypass API issues
-    const priceId = billingCycle === 'monthly' 
-      ? 'pri_01k4yf85cheqzyffe6mn8gcca5'
-      : 'pri_01k4yfbz5weh62fedtwbaf006p'
-
-    // Return success page directly for testing
-    const checkoutUrl = `https://textvault.app/paddle/success?user_id=${userId}&billing_cycle=${billingCycle}&transaction_id=txn_test_${Date.now()}`
-
-    console.log('✅ Generated checkout URL')
+    // Step 2: Use Sandbox API Key
+    const sandboxApiKey = 'pdl_sdbx_apikey_01k4ymknze8v39vyck2ew04tgx_QZGHMeN7qY5wm3R8rYnnwP_Ae1'
     
+    // Step 3: Use Sandbox Endpoint
+    const sandboxEndpoint = 'https://sandbox-api.paddle.com/transactions'
+    
+    // Use your actual sandbox price IDs
+    const priceId = billingCycle === 'monthly' 
+      ? 'pri_01k4ymp68j0e6xdvhrkfzkhgkt' // Monthly
+      : 'pri_01k4ymq4hvdw53hz7kf5b5kpjk' // Yearly
+
+    const transactionData = {
+      items: [{
+        price_id: priceId,
+        quantity: 1
+      }],
+      customer: {
+        email: userEmail
+      },
+      custom_data: {
+        user_id: userId,
+        billing_cycle: billingCycle
+      },
+      collection_mode: 'automatic'
+    }
+
+    const response = await fetch(sandboxEndpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${sandboxApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(transactionData)
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error('Paddle API error:', response.status, errorText)
+      throw new Error(`Paddle API error: ${response.status}`)
+    }
+
+    const transaction = await response.json()
+
     return new Response(JSON.stringify({
       success: true,
-      checkoutUrl: checkoutUrl,
-      transactionId: `txn_direct_${Date.now()}`
+      checkoutUrl: transaction.data.checkout.url,
+      transactionId: transaction.data.id
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
   } catch (error) {
-    console.error('❌ Checkout error:', error.message, error.stack)
+    console.error('Checkout error:', error.message)
     return new Response(JSON.stringify({
       success: false,
-      error: error.message,
-      debug: {
-        timestamp: new Date().toISOString(),
-        function: 'create-paddle-checkout'
-      }
+      error: error.message
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 200
+      status: 500
     })
   }
 })
