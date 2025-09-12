@@ -40,16 +40,17 @@ export function PaddleSuccess({ user }: PaddleSuccessProps) {
 
         const { error } = await supabase
           .from('profiles')
-          .update({
+          .upsert({
+            id: user.id,
             plan: 'pro',
             payment_status: 'active',
             billing_cycle: billingCycle,
             sub_started_at: now.toISOString(),
             sub_expires_at: expiresAt.toISOString(),
             is_active: true,
+            created_at: now.toISOString(),
             updated_at: now.toISOString()
           })
-          .eq('id', user.id)
 
         if (error) throw error
 
