@@ -19,17 +19,50 @@ serve(async (req) => {
       throw new Error('Missing required parameters')
     }
 
-    // For testing - redirect directly to success page
-    const successUrl = `http://localhost:3000/paddle/success?user_id=${userId}&billing_cycle=${billingCycle}&transaction_id=txn_mock_${Date.now()}`
-
-    const result = {
-      data: {
-        checkout: {
-          url: successUrl
+    // Create checkout using Paddle Billing API
+    const checkoutData = {
+      items: [{
+        price: {
+          description: `Text Vault Pro ${billingCycle}`,
+          name: `Text Vault Pro ${billingCycle}`,
+          unit_price: {
+            amount: billingCycle === 'yearly' ? '1500' : '300',
+            currency_code: 'USD'
+          },
+          billing_cycle: {
+            interval: billingCycle === 'yearly' ? 'year' : 'month',
+            frequency: 1
+          }
         },
-        id: `txn_mock_${Date.now()}`
+        quantity: 1
+      }],
+      customer: {
+        email: userEmail
+      },
+      custom_data: {
+        user_id: userId,
+        billing_cycle: billingCycle
+      },
+      checkout: {
+        url: 'https://textvault.app/paddle/success'
       }
     }
+
+    const response = await fetch('https://sandbox-api.paddle.com/transactions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${paddleApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(checkoutData)
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(`Paddle API error: ${response.status} - ${errorText}`)
+    }
+
+    const result = await response.json()
 
     return new Response(JSON.stringify({
       success: true,
