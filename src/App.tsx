@@ -295,7 +295,7 @@ function App() {
         <Route path="/contact" element={<ContactUs />} />
         
         {/* Paddle Success Page */}
-        <Route path="/paddle/success" element={<PaddleSuccess user={user} />} />
+        <Route path="/paddle-success" element={<PaddleSuccess user={user} />} />
         
         {/* Admin Page */}
         <Route path="/admin" element={<AdminPage />} />
