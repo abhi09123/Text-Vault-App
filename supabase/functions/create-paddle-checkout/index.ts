@@ -24,7 +24,8 @@ serve(async (req) => {
       ? 'pri_01k4yf85cheqzyffe6mn8gcca5'
       : 'pri_01k4yfbz5weh62fedtwbaf006p'
 
-    const checkoutUrl = `https://checkout.paddle.com/checkout?seller=37855&items[0][price_id]=${priceId}&items[0][quantity]=1&customer_email=${encodeURIComponent(userEmail)}&custom_data[user_id]=${userId}&custom_data[billing_cycle]=${billingCycle}&success_url=${encodeURIComponent('https://textvault.app/paddle/success')}`
+    // Return success page directly for testing
+    const checkoutUrl = `https://textvault.app/paddle/success?user_id=${userId}&billing_cycle=${billingCycle}&transaction_id=txn_test_${Date.now()}`
 
     console.log('✅ Generated checkout URL')
     
