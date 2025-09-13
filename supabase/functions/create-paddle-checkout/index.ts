@@ -23,12 +23,12 @@ serve(async (req) => {
       throw new Error('PADDLE_API_KEY environment variable not set')
     }
     
-    // Sandbox endpoint
-    const sandboxEndpoint = 'https://sandbox-api.paddle.com/transactions'
+    // Live Paddle API endpoint
+    const paddleEndpoint = 'https://api.paddle.com/transactions'
     
-    // Price IDs from environment or fallback to hardcoded
-    const monthlyPriceId = Deno.env.get('PADDLE_MONTHLY_PRICE_ID') || 'pri_01k4ymp68j0e6xdvhrkfzkhgkt'
-    const yearlyPriceId = Deno.env.get('PADDLE_YEARLY_PRICE_ID') || 'pri_01k4ymq4hvdw53hz7kf5b5kpjk'
+    // Live Price IDs from environment or fallback to hardcoded
+    const monthlyPriceId = Deno.env.get('PADDLE_MONTHLY_PRICE_ID') || 'pri_01k335172p5hh5xygxynpse5g9'
+    const yearlyPriceId = Deno.env.get('PADDLE_YEARLY_PRICE_ID') || 'pri_01k334yw5cfhjc7qs8mm98kmkc'
     
     const priceId = billingCycle === 'monthly' ? monthlyPriceId : yearlyPriceId
 
@@ -47,7 +47,7 @@ serve(async (req) => {
       collection_mode: 'automatic'
     }
 
-    const response = await fetch(sandboxEndpoint, {
+    const response = await fetch(paddleEndpoint, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${paddleApiKey}`,
