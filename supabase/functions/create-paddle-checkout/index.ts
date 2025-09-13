@@ -32,6 +32,13 @@ serve(async (req) => {
     
     const priceId = billingCycle === 'monthly' ? monthlyPriceId : yearlyPriceId
 
+    // Debug logging
+    console.log('🔍 DEBUG INFO:')
+    console.log('API Key starts with:', paddleApiKey.substring(0, 20) + '...')
+    console.log('Endpoint:', paddleEndpoint)
+    console.log('Price ID:', priceId)
+    console.log('Billing Cycle:', billingCycle)
+
     const transactionData = {
       items: [{
         price_id: priceId,
