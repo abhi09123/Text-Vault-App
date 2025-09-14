@@ -200,7 +200,7 @@ export function LandingPage({ user }: LandingPageProps) {
                   <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
                 </h1>
                 <p className="text-lg sm:text-xl text-gray-600 mb-6 leading-relaxed">
-                  Download ChatGPT chats or content from any website as PDFs. One-click widget works anywhere on the web.
+                  Save ChatGPT chats or any website content to your personal dashboard, or download them instantly as PDFs. One-click widget works anywhere on the web.
                 </p>
                 
                 <div className="w-full mb-8">
