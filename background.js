@@ -102,6 +102,11 @@ class BackgroundService {
           sendResponse(setResult);
           break;
         
+        case 'downloadPDF':
+          const pdfResult = await this.trackPDFDownload();
+          sendResponse(pdfResult);
+          break;
+        
         default:
           sendResponse({ error: 'Unknown action' });
       }
@@ -514,6 +519,8 @@ class BackgroundService {
               messages_count: 0,
               daily_messages_count: 0,
               last_message_date: new Date().toISOString().split('T')[0],
+              daily_pdf_count: 0,
+              last_pdf_date: new Date().toISOString().split('T')[0],
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString()
             })
@@ -733,6 +740,81 @@ class BackgroundService {
       return { success: true };
     } catch (error) {
       console.error('Error setting clipboard settings:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  async trackPDFDownload() {
+    try {
+      const session = await chrome.storage.local.get(['session']);
+      if (!session.session || !session.session.access_token) {
+        return { success: false, error: 'Not authenticated', sessionExpired: true };
+      }
+
+      // Get user profile to check PDF limits
+      const profileResponse = await this.getUserProfile();
+      if (!profileResponse.success) {
+        return profileResponse;
+      }
+
+      const profile = profileResponse.profile;
+      const today = new Date().toISOString().split('T')[0];
+      const dailyPdfCount = profile.last_pdf_date === today ? (profile.daily_pdf_count || 0) : 0;
+      
+      // Check PDF limits
+      if (!this.hasActiveProAccess(profile)) {
+        if (dailyPdfCount >= 2) {
+          return { 
+            success: false, 
+            error: 'Daily PDF limit reached (2 per day). Upgrade to Pro for 600 PDFs per day.',
+            planLimit: true
+          };
+        }
+      } else {
+        if (dailyPdfCount >= 600) {
+          return { 
+            success: false, 
+            error: 'Daily PDF limit reached (600 per day). Try again tomorrow.',
+            planLimit: true
+          };
+        }
+      }
+
+      // Update PDF count
+      const newCount = dailyPdfCount + 1;
+      const updateData = {
+        daily_pdf_count: newCount,
+        last_pdf_date: today,
+        updated_at: new Date().toISOString()
+      };
+
+      const response = await fetch(`${this.supabaseUrl}/rest/v1/profiles?id=eq.${session.session.user.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': this.supabaseKey,
+          'Authorization': `Bearer ${session.session.access_token}`,
+          'X-CSRF-Token': crypto.randomUUID()
+        },
+        body: JSON.stringify(updateData)
+      });
+
+      if (response.ok) {
+        const remaining = this.hasActiveProAccess(profile) ? (600 - newCount) : (2 - newCount);
+        return { 
+          success: true, 
+          remaining: remaining,
+          isPro: this.hasActiveProAccess(profile)
+        };
+      } else {
+        if (this.isAuthError(response)) {
+          await this.handleAuthError();
+          return { success: false, error: 'Your session has expired. Please log in again.', sessionExpired: true };
+        }
+        return { success: false, error: 'Failed to track PDF download' };
+      }
+    } catch (error) {
+      console.error('Track PDF download error:', error);
       return { success: false, error: error.message };
     }
   }
