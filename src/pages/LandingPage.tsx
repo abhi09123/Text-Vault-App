@@ -256,14 +256,17 @@ export function LandingPage({ user }: LandingPageProps) {
                 )}
               </div>
               
-              <a
-                href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
-              >
-                Get the Extension
-              </a>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <a
+                  href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
+                >
+                  Get the Extension
+                </a>
+                {!user && <div className="flex-1"></div>}
+              </div>
             </div>
 
             {/* Right Column - Video Space */}
