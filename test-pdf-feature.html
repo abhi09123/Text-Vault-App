@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test PDF Feature</title>
+</head>
+<body>
+    <h1>Test PDF Download Feature</h1>
+    <textarea id="content" placeholder="Enter test content">This is a test content for PDF generation.</textarea>
+    <br><br>
+    <input id="tags" placeholder="test, pdf, feature" value="test, pdf, feature">
+    <br><br>
+    <button onclick="testPDFDownload()">Test PDF Download</button>
+
+    <script>
+        function testPDFDownload() {
+            const content = document.getElementById('content').value.trim();
+            const tags = document.getElementById('tags').value.split(',').map(tag => tag.trim()).filter(tag => tag);
+            
+            if (!content) {
+                alert('Please enter some content');
+                return;
+            }
+            
+            try {
+                const title = 'Test PDF Feature';
+                const timestamp = new Date().toLocaleString();
+                
+                // Create HTML content for PDF
+                const htmlContent = `
+                  <!DOCTYPE html>
+                  <html>
+                  <head>
+                    <meta charset="utf-8">
+                    <title>Text Vault Capture</title>
+                    <style>
+                      body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+                      .header { border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+                      .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+                      .meta { font-size: 12px; color: #666; margin-bottom: 5px; }
+                      .content { margin-top: 20px; white-space: pre-wrap; }
+                      .tags { margin-top: 10px; }
+                      .tag { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; margin-right: 5px; font-size: 11px; }
+                    </style>
+                  </head>
+                  <body>
+                    <div class="header">
+                      <div class="title">📄 Text Vault Capture</div>
+                      <div class="meta">Source: ${window.location.href}</div>
+                      <div class="meta">Date: ${timestamp}</div>
+                      ${tags.length > 0 ? `<div class="tags">Tags: ${tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>` : ''}
+                    </div>
+                    <div class="content">${content.replace(/\n/g, '<br>')}</div>
+                  </body>
+                  </html>
+                `;
+                
+                // Create blob and download
+                const blob = new Blob([htmlContent], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                
+                // Create download link
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${title.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.html`;
+                a.style.display = 'none';
+                
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                
+                URL.revokeObjectURL(url);
+                
+                alert('Document downloaded! 📄 (HTML format - can be printed to PDF)');
+                
+            } catch (error) {
+                console.error('Error generating document:', error);
+                alert('Failed to generate document. Please try again.');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -39,42 +39,18 @@ serve(async (req) => {
     console.log('Price ID:', priceId)
     console.log('Billing Cycle:', billingCycle)
 
-    const transactionData = {
-      items: [{
-        price_id: priceId,
-        quantity: 1
-      }],
-      customer: {
-        email: userEmail
-      },
-      custom_data: {
-        user_id: userId,
-        billing_cycle: billingCycle
-      },
-      collection_mode: 'automatic'
-    }
-
-    const response = await fetch(paddleEndpoint, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${paddleApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(transactionData)
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('Paddle API error:', response.status, errorText)
-      throw new Error(`Paddle API error: ${response.status}`)
-    }
-
-    const transaction = await response.json()
+    // Use hosted checkout URL instead of API transaction
+    const hostedCheckoutUrl = 'https://pay.paddle.io/hsc_01k34arw3c3vym27kqbqs6zf1d_qhr3ya1wek1xjnjw8fqamq6xr1j6d3ej'
+    
+    console.log('✅ Using Hosted Checkout:')
+    console.log('Checkout URL:', hostedCheckoutUrl)
+    console.log('User ID:', userId)
+    console.log('Billing Cycle:', billingCycle)
 
     return new Response(JSON.stringify({
       success: true,
-      checkoutUrl: transaction.data.checkout.url,
-      transactionId: transaction.data.id
+      checkoutUrl: hostedCheckoutUrl,
+      transactionId: 'hosted_checkout'
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })

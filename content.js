@@ -216,6 +216,10 @@
           transition: all 0.2s;
         }
 
+        #pdf-btn {
+          flex: 0.8;
+        }
+
         .btn-primary {
           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
           color: white;
@@ -679,6 +683,7 @@
           </div>
           <div class="button-group">
             <button class="btn btn-primary" id="save-btn">Save Capture</button>
+            <button class="btn btn-secondary" id="pdf-btn">📄 PDF</button>
             <button class="btn btn-secondary" id="cancel-btn">Cancel</button>
           </div>
         </div>
@@ -700,6 +705,7 @@
       
       const cancelBtn = this.shadow.querySelector('#cancel-btn');
       const saveBtn = this.shadow.querySelector('#save-btn');
+      const pdfBtn = this.shadow.querySelector('#pdf-btn');
       const tagsInput = this.shadow.querySelector('#tags-input');
       const loginLink = this.shadow.querySelector('#login-link');
       const voiceBtn = this.shadow.querySelector('#voice-btn');
@@ -710,6 +716,7 @@
       closeBtn?.addEventListener('click', () => this.hideWidget());
       cancelBtn?.addEventListener('click', () => this.hideWidget());
       saveBtn?.addEventListener('click', () => this.saveContent());
+      pdfBtn?.addEventListener('click', () => this.downloadPDF());
       loginLink?.addEventListener('click', (e) => {
         e.preventDefault();
         this.openPopup();
@@ -1576,6 +1583,144 @@
       } catch {
         return [];
       }
+    }
+
+    async downloadPDF() {
+      const contentInput = this.shadow.querySelector('#content-input');
+      const tagsInput = this.shadow.querySelector('#tags-input');
+      
+      const content = contentInput.value.trim();
+      if (!content) {
+        this.showError('Please enter some content to generate PDF');
+        return;
+      }
+      
+      try {
+        // Load jsPDF dynamically
+        if (!window.jsPDF) {
+          await this.loadJsPDF();
+        }
+        
+        const { jsPDF } = window;
+        const doc = new jsPDF();
+        
+        // PDF styling
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 20;
+        const maxWidth = pageWidth - (margin * 2);
+        
+        // Header
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text('Text Vault Capture', margin, 25);
+        
+        // Metadata
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(100);
+        
+        let yPos = 35;
+        doc.text(`Source: ${window.location.href}`, margin, yPos);
+        yPos += 6;
+        doc.text(`Date: ${new Date().toLocaleString()}`, margin, yPos);
+        
+        const tags = tagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
+        if (tags.length > 0) {
+          yPos += 6;
+          doc.text(`Tags: ${tags.join(', ')}`, margin, yPos);
+        }
+        
+        // Separator line
+        yPos += 10;
+        doc.setDrawColor(200);
+        doc.line(margin, yPos, pageWidth - margin, yPos);
+        
+        // Content - Clean and format text
+        yPos += 15;
+        doc.setFontSize(11);
+        doc.setTextColor(0);
+        
+        const cleanedContent = this.cleanTextForPDF(content);
+        const lines = doc.splitTextToSize(cleanedContent, maxWidth);
+        
+        for (let i = 0; i < lines.length; i++) {
+          if (yPos > 270) { // Near bottom of page
+            doc.addPage();
+            yPos = 25;
+          }
+          doc.text(lines[i], margin, yPos);
+          yPos += 5.5;
+        }
+        
+        // Generate filename
+        const title = document.title || 'capture';
+        const timestamp = new Date().toISOString().slice(0, 10);
+        const filename = `${title.replace(/[^a-zA-Z0-9]/g, '_')}_${timestamp}.pdf`;
+        
+        // Download
+        doc.save(filename);
+        
+        this.showSuccessMessage('PDF downloaded! 📄');
+        
+      } catch (error) {
+        console.error('Error generating PDF:', error);
+        this.showError('Failed to generate PDF. Please try again.');
+      }
+    }
+    
+    cleanTextForPDF(text) {
+      if (!text) return '';
+      
+      // If it's HTML content, convert to clean text
+      if (text.includes('<') && text.includes('>')) {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = text;
+        
+        // Convert HTML elements to readable text
+        const paragraphs = tempDiv.querySelectorAll('p');
+        paragraphs.forEach(p => {
+          p.innerHTML = p.innerHTML + '\n\n';
+        });
+        
+        const lists = tempDiv.querySelectorAll('ol, ul');
+        lists.forEach(list => {
+          const items = list.querySelectorAll('li');
+          items.forEach((item, index) => {
+            const prefix = list.tagName === 'OL' ? `${index + 1}. ` : '• ';
+            item.innerHTML = prefix + item.innerHTML + '\n';
+          });
+        });
+        
+        const bolds = tempDiv.querySelectorAll('strong, b');
+        bolds.forEach(bold => {
+          bold.innerHTML = bold.innerHTML.toUpperCase();
+        });
+        
+        text = tempDiv.textContent || tempDiv.innerText || '';
+      }
+      
+      // Clean up excessive whitespace and formatting
+      return text
+        .replace(/\s+/g, ' ')           // Multiple spaces to single space
+        .replace(/\n\s*\n\s*\n/g, '\n\n') // Multiple line breaks to double
+        .replace(/^\s+|\s+$/gm, '')     // Trim each line
+        .replace(/\n{3,}/g, '\n\n')     // Max 2 consecutive line breaks
+        .trim();
+    }
+    
+    async loadJsPDF() {
+      return new Promise((resolve, reject) => {
+        if (window.jsPDF) {
+          resolve();
+          return;
+        }
+        
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Failed to load jsPDF'));
+        document.head.appendChild(script);
+      });
     }
 
     cleanHtml(html) {
