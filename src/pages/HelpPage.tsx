@@ -270,6 +270,14 @@ export function HelpPage({ user }: HelpPageProps) {
               <div className="flex items-start gap-3">
                 <Download className="w-5 h-5 text-indigo-600 mt-1 flex-shrink-0" />
                 <div>
+                  <h3 className="font-semibold text-gray-900">PDF Downloads</h3>
+                  <p className="text-sm text-gray-600">Download ChatGPT chats or content from any website as clean, formatted PDFs</p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <Download className="w-5 h-5 text-indigo-600 mt-1 flex-shrink-0" />
+                <div>
                   <h3 className="font-semibold text-gray-900">Export (Pro)</h3>
                   <p className="text-sm text-gray-600">Export captures as PDF, Text, or JSON files</p>
                 </div>
