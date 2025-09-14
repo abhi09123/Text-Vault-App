@@ -199,9 +199,42 @@ export function LandingPage({ user }: LandingPageProps) {
                   Stop Copying & Pasting.
                   <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
                 </h1>
-                <p className="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed">
-                  Research overload? Organize highlights from any page. Create your own personal dashboard with saved content from any website.
+                <p className="text-lg sm:text-xl text-gray-600 mb-6 leading-relaxed">
+                  Download ChatGPT chats or content from any website as PDFs. One-click widget works anywhere on the web.
                 </p>
+                
+                {/* Key Features Highlight */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-sm">
+                  <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-2 border border-gray-200">
+                    <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-orange-500 rounded-lg flex items-center justify-center">
+                      <span className="text-white text-lg">📄</span>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900">PDF Downloads</p>
+                      <p className="text-gray-600">Export any content as PDF</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-2 border border-gray-200">
+                    <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+                      <span className="text-white text-lg">🎤</span>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900">Voice + OCR</p>
+                      <p className="text-gray-600">Speak or scan to capture</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-2 border border-gray-200">
+                    <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center">
+                      <span className="text-white text-lg">⚡</span>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900">One-Click Widget</p>
+                      <p className="text-gray-600">Works on any website</p>
+                    </div>
+                  </div>
+                </div>
               </div>
               
               <div className="flex flex-col sm:flex-row gap-4 mb-8">
@@ -288,27 +321,27 @@ export function LandingPage({ user }: LandingPageProps) {
                   <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
                     <Globe className="w-6 h-6 text-blue-600" />
                   </div>
-                  <h4 className="font-semibold text-gray-900 mb-2">Universal Text Capture</h4>
-                  <p className="text-sm text-gray-600 mb-3">Works on any website including ChatGPT, Twitter, GitHub, research papers, and documentation.</p>
-                  <p className="text-xs text-blue-600 font-medium">✓ Solves: Losing valuable ChatGPT responses and web content</p>
+                  <h4 className="font-semibold text-gray-900 mb-2">📄 PDF Downloads</h4>
+                  <p className="text-sm text-gray-600 mb-3">Download ChatGPT chats or content from any website as clean, formatted PDFs. 2/day free, 600/day Pro.</p>
+                  <p className="text-xs text-blue-600 font-medium">✓ Solves: Need to save and share web content professionally</p>
                 </div>
 
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                   <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
                     <Share2 className="w-6 h-6 text-green-600" />
                   </div>
-                  <h4 className="font-semibold text-gray-900 mb-2">Mobile Share Target</h4>
-                  <p className="text-sm text-gray-600 mb-3">Select any text on mobile → Share → Text Vault. Instantly save to your dashboard.</p>
-                  <p className="text-xs text-green-600 font-medium">✓ Solves: Tedious copy-paste workflow on mobile devices</p>
+                  <h4 className="font-semibold text-gray-900 mb-2">⚡ One-Click Widget</h4>
+                  <p className="text-sm text-gray-600 mb-3">Universal floating widget works anywhere on the web. ChatGPT, Twitter, GitHub, research papers - capture from any site.</p>
+                  <p className="text-xs text-green-600 font-medium">✓ Solves: Losing valuable ChatGPT responses and web content</p>
                 </div>
 
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                   <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
                     <Upload className="w-6 h-6 text-purple-600" />
                   </div>
-                  <h4 className="font-semibold text-gray-900 mb-2">OCR Text Extraction</h4>
-                  <p className="text-sm text-gray-600 mb-3">Upload images from gallery (mobile) or drag & drop (desktop) to extract text from screenshots and documents.</p>
-                  <p className="text-xs text-purple-600 font-medium">✓ Solves: Manual retyping of text from images and PDFs</p>
+                  <h4 className="font-semibold text-gray-900 mb-2">🎤 Voice + OCR Capture</h4>
+                  <p className="text-sm text-gray-600 mb-3">Save spoken notes with speech-to-text AND extract text from images. Voice recording + camera OCR in one platform.</p>
+                  <p className="text-xs text-purple-600 font-medium">✓ Solves: Manual typing and retyping from images/audio</p>
                 </div>
 
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">

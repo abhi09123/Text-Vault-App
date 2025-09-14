@@ -305,6 +305,10 @@ export function Pricing({ user }: PricingProps) {
               </li>
               <li className="flex items-center gap-3">
                 <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+                <span>📱 Mobile Share Target (share from any app)</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
                 <span>📚 Smart Notebooks with auto-organization</span>
               </li>
               <li className="flex items-center gap-3">
