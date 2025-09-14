@@ -203,6 +203,17 @@ export function LandingPage({ user }: LandingPageProps) {
                   Download ChatGPT chats or content from any website as PDFs. One-click widget works anywhere on the web.
                 </p>
                 
+                <div className="w-full mb-8">
+                  <a
+                    href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
+                  >
+                    Get the Extension
+                  </a>
+                </div>
+                
                 {/* Key Features Highlight */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 text-sm">
                   <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-2 border border-gray-200">
@@ -256,16 +267,7 @@ export function LandingPage({ user }: LandingPageProps) {
                 )}
               </div>
               
-              <div className="w-full">
-                <a
-                  href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
-                >
-                  Get the Extension
-                </a>
-              </div>
+
             </div>
 
             {/* Right Column - Video Space */}
