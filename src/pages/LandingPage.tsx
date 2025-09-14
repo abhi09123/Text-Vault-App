@@ -260,7 +260,7 @@ export function LandingPage({ user }: LandingPageProps) {
                 href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 shadow-md hover:shadow-lg font-semibold text-base sm:text-lg border border-gray-200"
+                className="w-full inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
               >
                 Get the Extension
               </a>
