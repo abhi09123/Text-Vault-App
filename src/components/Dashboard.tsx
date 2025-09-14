@@ -999,6 +999,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   Pricing
                 </Link>
                 
+                <a
+                  href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-md hover:from-blue-700 hover:to-blue-800 transition-all duration-200 text-sm font-medium"
+                >
+                  Get Extension
+                </a>
+                
                 <Link 
                   to="/help" 
                   className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
