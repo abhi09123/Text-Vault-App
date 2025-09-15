@@ -199,9 +199,13 @@ export function LandingPage({ user }: LandingPageProps) {
                   Stop Copying & Pasting.
                   <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
                 </h1>
-                <p className="text-lg sm:text-xl text-gray-600 mb-6 leading-relaxed">
+                <p className="text-lg sm:text-xl text-gray-600 mb-4 leading-relaxed">
                   Save ChatGPT chats or any website content to your personal dashboard, or download them instantly as PDFs. One-click widget works anywhere on the web.
                 </p>
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold mb-6">
+                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                  Always free
+                </div>
                 
                 <div className="w-full mb-8">
                   <a
@@ -262,7 +266,7 @@ export function LandingPage({ user }: LandingPageProps) {
                     className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
                   >
                     <Gift className="w-5 h-5" />
-                    Start 7-Day Free Trial
+                    Start 7-Day Pro Trial Free
                   </Link>
                 )}
               </div>
@@ -494,7 +498,7 @@ export function LandingPage({ user }: LandingPageProps) {
             to="/auth"
             className="inline-flex items-center gap-2 px-8 py-4 bg-white text-indigo-600 rounded-xl hover:bg-gray-50 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
           >
-            {user ? 'Go to Dashboard' : 'Start 7-Day Free Trial'}
+            {user ? 'Go to Dashboard' : 'Start 7-Day Pro Trial Free'}
             <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
