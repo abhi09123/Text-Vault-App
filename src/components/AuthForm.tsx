@@ -148,7 +148,7 @@ Once you click the confirmation link in the email, you'll be able to log in to b
       <AppHeader />
       
       <div className="flex items-center justify-center p-4 pt-20">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md mx-auto">
           <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
             <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-6 text-center">
               <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
