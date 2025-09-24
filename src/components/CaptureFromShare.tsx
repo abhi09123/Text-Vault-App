@@ -132,6 +132,38 @@ export function CaptureFromShare({ user }: CaptureFromShareProps) {
   const loadSharedDataAndAutoSave = async () => {
     try {
       console.log('Loading shared data...');
+      
+      // First check sessionStorage for Android shared data
+      const sessionText = sessionStorage.getItem('sharedText') || sessionStorage.getItem('androidSharedText');
+      const sessionTitle = sessionStorage.getItem('sharedTitle') || sessionStorage.getItem('androidSharedTitle');
+      
+      if (sessionText) {
+        console.log('Found shared data in sessionStorage');
+        const data = {
+          text: sessionText,
+          title: sessionTitle || '',
+          url: '',
+          timestamp: new Date().toISOString()
+        };
+        
+        setSharedData(data);
+        setContent(data.text);
+        setTitle(data.title || 'Shared Content');
+        
+        // Clear sessionStorage
+        sessionStorage.removeItem('sharedText');
+        sessionStorage.removeItem('sharedTitle');
+        
+        // Auto-save after loading shared data
+        setTimeout(() => {
+          if (data.text.trim()) {
+            autoSaveSharedContent(data);
+          }
+        }, 500);
+        return;
+      }
+      
+      // Fallback to Web Share API
       const data = await getSharedData();
       console.log('Shared data result:', data);
       

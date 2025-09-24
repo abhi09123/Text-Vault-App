@@ -105,10 +105,9 @@ export function CaptureCard({ capture, folders, onDelete, onUpdateFolder, onClic
         </div>
 
         <div className="mb-4">
-          <div 
-            className="text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-4 prose prose-sm max-w-none dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: renderMarkdown(capture.content) }}
-          />
+          <p className="text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-3">
+            {capture.content.replace(/<[^>]*>/g, '').replace(/&[^;]+;/g, ' ').trim().substring(0, 150)}{capture.content.replace(/<[^>]*>/g, '').length > 150 ? '...' : ''}
+          </p>
         </div>
 
         {capture.tags && capture.tags.length > 0 && (

@@ -278,28 +278,22 @@ export function LandingPage({ user }: LandingPageProps) {
             <div className="relative">
               <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 sm:p-8">
                 <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl h-64 sm:h-80 lg:h-96 flex items-center justify-center relative overflow-hidden">
-                  {/* Video placeholder - replace with actual video */}
-                  <div className="text-center">
-                    <div className="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
-                      <svg className="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z"/>
-                      </svg>
-                    </div>
-                    <p className="text-gray-700 font-semibold text-lg mb-2">Watch Text Vault in Action</p>
-                    <p className="text-sm text-gray-500">See how easy it is to capture and organize content</p>
-                  </div>
-                  
-                  {/* Optional: Add actual video element */}
-                  {/*
                   <video
-                    className="w-full h-full object-cover rounded-lg"
-                    poster="/path-to-video-thumbnail.jpg"
+                    className="w-full h-full object-cover rounded-xl"
                     controls
+                    preload="metadata"
                   >
-                    <source src="/path-to-your-demo-video.mp4" type="video/mp4" />
-                    Your browser does not support the video tag.
+                    <source src="/demo-video.mp4" type="video/mp4" />
+                    <div className="text-center">
+                      <div className="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                        <svg className="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M8 5v14l11-7z"/>
+                        </svg>
+                      </div>
+                      <p className="text-gray-700 font-semibold text-lg mb-2">Watch Text Vault in Action</p>
+                      <p className="text-sm text-gray-500">Your browser does not support the video tag.</p>
+                    </div>
                   </video>
-                  */}
                 </div>
               </div>
               

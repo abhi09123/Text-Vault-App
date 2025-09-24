@@ -96,6 +96,19 @@ function App() {
     const urlParams = new URLSearchParams(window.location.search)
     const isShared = urlParams.get('shared') === 'true'
     const redirectTo = urlParams.get('redirect')
+    const sharedText = urlParams.get('text')
+    const sharedTitle = urlParams.get('title')
+    
+    // Handle Android share intent
+    if (isShared && sharedText) {
+      // Store shared data in sessionStorage for the capture page
+      sessionStorage.setItem('sharedText', sharedText)
+      if (sharedTitle) {
+        sessionStorage.setItem('sharedTitle', sharedTitle)
+      }
+      // Clear URL parameters
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
     
     if (isShared && redirectTo === 'capture') {
       // Clear the URL parameters and redirect to capture page
@@ -127,7 +140,7 @@ function App() {
         setNetworkError(false)
         
         // Handle shared content redirect after auth check
-        if (isShared && redirectTo === 'capture') {
+        if (isShared && (redirectTo === 'capture' || sharedText)) {
           if (session?.user) {
             // User is logged in, redirect to capture page
             window.location.href = '/capture?shared=true'
@@ -158,7 +171,7 @@ function App() {
         setLoading(false)
         
         // Handle shared content redirect for unauthenticated users
-        if (isShared && redirectTo === 'capture') {
+        if (isShared && (redirectTo === 'capture' || sharedText)) {
           window.location.href = '/auth?returnTo=capture&shared=true'
         }
       })
@@ -235,10 +248,11 @@ function App() {
 
   return (
     <ErrorBoundary>
-      <Router>
-        <InstallPrompt />
-        <PWADebug />
-        <Routes>
+      <div className="min-h-screen w-full max-w-full overflow-x-hidden">
+        <Router>
+          <InstallPrompt />
+          <PWADebug />
+          <Routes>
         {/* Landing Page - redirect to dashboard if authenticated */}
         <Route
           path="/"
@@ -312,8 +326,9 @@ function App() {
         
         {/* Catch all - redirect to landing page */}
         <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Router>
+          </Routes>
+        </Router>
+      </div>
     </ErrorBoundary>
   )
 }
