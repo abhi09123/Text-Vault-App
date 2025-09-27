@@ -196,7 +196,7 @@ export function LandingPage({ user }: LandingPageProps) {
                   Lose ChatGPT responses? Save them instantly.
                 </div>
                 <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-                  Stop Copying & Pasting.
+                  From ChatGPT to Any Website.
                   <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
                 </h1>
                 <p className="text-lg sm:text-xl text-gray-600 mb-4 leading-relaxed">
