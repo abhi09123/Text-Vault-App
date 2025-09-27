@@ -282,8 +282,9 @@ export function LandingPage({ user }: LandingPageProps) {
                     className="w-full h-full object-cover rounded-xl"
                     controls
                     preload="metadata"
+                    poster="/ChatGPT chat organizer exporter.jpg"
                   >
-                    <source src="/demo-video.mp4" type="video/mp4" />
+                    <source src="/ChatGPT chat organizer exporter.mp4" type="video/mp4" />
                     <div className="text-center">
                       <div className="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
                         <svg className="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
