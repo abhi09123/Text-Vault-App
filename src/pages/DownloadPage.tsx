@@ -110,42 +110,81 @@ export function DownloadPage() {
           </div>
         </div>
 
-        {/* Installation Steps */}
+        {/* Detailed Installation Steps */}
         <div className="mt-12 bg-gray-50 rounded-2xl p-8">
-          <h3 className="text-xl font-semibold text-gray-900 mb-6 text-center">
-            Quick Installation Steps
+          <h3 className="text-2xl font-semibold text-gray-900 mb-8 text-center">
+            How to Install the Extension
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center">
-              <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">
+          
+          <div className="max-w-4xl mx-auto space-y-8">
+            {/* Step 1 */}
+            <div className="flex items-start gap-4">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
                 1
               </div>
-              <h4 className="font-semibold text-gray-900 mb-2">Download</h4>
-              <p className="text-sm text-gray-600">Download and extract the .zip file</p>
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">Download the Extension</h4>
+                <p className="text-gray-600">First, download the ZIP file of the extension to your computer.</p>
+              </div>
             </div>
             
-            <div className="text-center">
-              <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">
+            {/* Step 2 */}
+            <div className="flex items-start gap-4">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
                 2
               </div>
-              <h4 className="font-semibold text-gray-900 mb-2">Enable Dev Mode</h4>
-              <p className="text-sm text-gray-600">Go to chrome://extensions and enable Developer mode</p>
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">Extract the ZIP File</h4>
+                <p className="text-gray-600 mb-2">Right-click the downloaded ZIP and choose <strong>Extract All</strong> (or use any unzip tool).</p>
+                <p className="text-gray-600">This will create a folder with the extension files inside.</p>
+              </div>
             </div>
             
-            <div className="text-center">
-              <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">
+            {/* Step 3 */}
+            <div className="flex items-start gap-4">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
                 3
               </div>
-              <h4 className="font-semibold text-gray-900 mb-2">Load Extension</h4>
-              <p className="text-sm text-gray-600">Click "Load unpacked" and select the extracted folder</p>
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">Open Chrome Extensions Manager</h4>
+                <p className="text-gray-600 mb-2">In Chrome, click the three dots (⋮) at the top-right corner.</p>
+                <p className="text-gray-600">Go to <strong>Extensions → Manage Extensions</strong>.</p>
+              </div>
             </div>
             
-            <div className="text-center">
-              <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 font-bold">
+            {/* Step 4 */}
+            <div className="flex items-start gap-4">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
                 4
               </div>
-              <h4 className="font-semibold text-gray-900 mb-2">Start Using</h4>
-              <p className="text-sm text-gray-600">Pin the extension and start capturing text!</p>
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">Enable Developer Mode</h4>
+                <p className="text-gray-600">On the top-right corner of the Extensions page, toggle <strong>Developer mode ON</strong>.</p>
+              </div>
+            </div>
+            
+            {/* Step 5 */}
+            <div className="flex items-start gap-4">
+              <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
+                5
+              </div>
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">Load the Extension</h4>
+                <p className="text-gray-600 mb-2">Click the <strong>Load unpacked</strong> button.</p>
+                <p className="text-gray-600">In the file picker, select the extracted folder (not the ZIP file).</p>
+              </div>
+            </div>
+            
+            {/* Step 6 */}
+            <div className="flex items-start gap-4">
+              <div className="w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
+                6
+              </div>
+              <div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">Extension Installed 🎉</h4>
+                <p className="text-gray-600 mb-2">Once loaded, you'll see your extension appear in the Extensions list.</p>
+                <p className="text-gray-600">Pin it to the toolbar for quick access by clicking the puzzle icon 🧩 and selecting <strong>Pin</strong>.</p>
+              </div>
             </div>
           </div>
         </div>
