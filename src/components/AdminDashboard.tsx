@@ -18,20 +18,34 @@ export function AdminDashboard() {
 
   const loadAdminData = async () => {
     try {
-      // Get user stats
-      const { data: profiles } = await supabase.from('profiles').select('*')
-      const { data: captures } = await supabase.from('captures').select('id')
-      const { data: payments } = await supabase.from('payments').select('*')
+      // Get auth users first
+      const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers()
+      if (authError) throw authError
+
+      // Get profiles data
+      const { data: profiles, error: profilesError } = await supabase.from('profiles').select('*')
+      if (profilesError) throw profilesError
+
+      // Get captures count
+      const { count: capturesCount, error: capturesError } = await supabase
+        .from('captures')
+        .select('*', { count: 'exact', head: true })
+      if (capturesError) throw capturesError
+
+      // Calculate stats
+      const totalUsers = authUsers.users.length
+      const proUsers = profiles?.filter(p => p.plan === 'pro').length || 0
+      const totalCaptures = capturesCount || 0
+      const totalPayments = profiles?.filter(p => p.payment_status === 'active').length || 0
 
       setStats({
-        totalUsers: profiles?.length || 0,
-        proUsers: profiles?.filter(p => p.plan === 'pro').length || 0,
-        totalCaptures: captures?.length || 0,
-        totalPayments: payments?.length || 0
+        totalUsers,
+        proUsers,
+        totalCaptures,
+        totalPayments
       })
 
-      // Get user details with auth data
-      const { data: authUsers } = await supabase.auth.admin.listUsers()
+      // Combine auth users with profiles
       const usersWithProfiles = authUsers.users.map(user => {
         const profile = profiles?.find(p => p.id === user.id)
         return { ...user, profile }
