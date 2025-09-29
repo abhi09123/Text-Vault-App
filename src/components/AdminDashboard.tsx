@@ -18,25 +18,29 @@ export function AdminDashboard() {
 
   const loadAdminData = async () => {
     try {
+      console.log('Loading admin data...')
+      
       // Get auth users first
       const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers()
-      if (authError) throw authError
-
+      console.log('Auth users:', authUsers, 'Error:', authError)
+      
       // Get profiles data
       const { data: profiles, error: profilesError } = await supabase.from('profiles').select('*')
-      if (profilesError) throw profilesError
+      console.log('Profiles:', profiles, 'Error:', profilesError)
 
       // Get captures count
       const { count: capturesCount, error: capturesError } = await supabase
         .from('captures')
         .select('*', { count: 'exact', head: true })
-      if (capturesError) throw capturesError
+      console.log('Captures count:', capturesCount, 'Error:', capturesError)
 
       // Calculate stats
-      const totalUsers = authUsers.users.length
+      const totalUsers = authUsers?.users?.length || 0
       const proUsers = profiles?.filter(p => p.plan === 'pro').length || 0
       const totalCaptures = capturesCount || 0
       const totalPayments = profiles?.filter(p => p.payment_status === 'active').length || 0
+
+      console.log('Calculated stats:', { totalUsers, proUsers, totalCaptures, totalPayments })
 
       setStats({
         totalUsers,
@@ -46,11 +50,12 @@ export function AdminDashboard() {
       })
 
       // Combine auth users with profiles
-      const usersWithProfiles = authUsers.users.map(user => {
+      const usersWithProfiles = authUsers?.users?.map(user => {
         const profile = profiles?.find(p => p.id === user.id)
         return { ...user, profile }
-      })
+      }) || []
       
+      console.log('Users with profiles:', usersWithProfiles)
       setUsers(usersWithProfiles)
     } catch (error) {
       console.error('Admin data load error:', error)
