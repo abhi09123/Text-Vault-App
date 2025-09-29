@@ -22,6 +22,7 @@ import { PaddleSuccess } from './pages/PaddleSuccess'
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
+import { DownloadPage } from './pages/DownloadPage'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 
@@ -303,7 +304,8 @@ function App() {
         {/* Help Page */}
         <Route path="/help" element={<HelpPage user={user} />} />
         
-
+        {/* Download Page */}
+        <Route path="/download" element={<DownloadPage />} />
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />
