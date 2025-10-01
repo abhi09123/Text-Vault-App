@@ -88,6 +88,22 @@
     <priority>0.4</priority>
   </url>
   
+  <!-- Product Pages -->
+  <url>
+    <loc>https://textvault.app/download</loc>
+    <lastmod>2025-01-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
+  <!-- Blog Pages -->
+  <url>
+    <loc>https://textvault.app/blog/export-chatgpt-conversations</loc>
+    <lastmod>2025-01-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
   <!-- Payment & Success Pages -->
   <url>
     <loc>https://textvault.app/paddle-success</loc>
