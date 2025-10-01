@@ -18,45 +18,23 @@ export function AdminDashboard() {
 
   const loadAdminData = async () => {
     try {
-      console.log('Loading admin data...')
-      
-      // Get auth users first
-      const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers()
-      console.log('Auth users:', authUsers, 'Error:', authError)
-      
-      // Get profiles data
-      const { data: profiles, error: profilesError } = await supabase.from('profiles').select('*')
-      console.log('Profiles:', profiles, 'Error:', profilesError)
-
-      // Get captures count
-      const { count: capturesCount, error: capturesError } = await supabase
-        .from('captures')
-        .select('*', { count: 'exact', head: true })
-      console.log('Captures count:', capturesCount, 'Error:', capturesError)
-
-      // Calculate stats
-      const totalUsers = authUsers?.users?.length || 0
-      const proUsers = profiles?.filter(p => p.plan === 'pro').length || 0
-      const totalCaptures = capturesCount || 0
-      const totalPayments = profiles?.filter(p => p.payment_status === 'active').length || 0
-
-      console.log('Calculated stats:', { totalUsers, proUsers, totalCaptures, totalPayments })
-
-      setStats({
-        totalUsers,
-        proUsers,
-        totalCaptures,
-        totalPayments
+      // Call admin stats Edge Function
+      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/admin-stats`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${supabase.supabaseKey}`,
+          'Content-Type': 'application/json'
+        }
       })
-
-      // Combine auth users with profiles
-      const usersWithProfiles = authUsers?.users?.map(user => {
-        const profile = profiles?.find(p => p.id === user.id)
-        return { ...user, profile }
-      }) || []
       
-      console.log('Users with profiles:', usersWithProfiles)
-      setUsers(usersWithProfiles)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      
+      const data = await response.json()
+      
+      setStats(data.stats)
+      setUsers(data.users)
     } catch (error) {
       console.error('Admin data load error:', error)
     } finally {
@@ -65,20 +43,22 @@ export function AdminDashboard() {
   }
 
   const activateProPlan = async (userId: string) => {
-    const now = new Date()
-    const expiresAt = new Date(now.getTime() + 30*24*60*60*1000)
-    
-    await supabase.from('profiles').upsert({
-      id: userId,
-      plan: 'pro',
-      payment_status: 'active',
-      is_active: true,
-      sub_started_at: now.toISOString(),
-      sub_expires_at: expiresAt.toISOString(),
-      billing_cycle: 'monthly'
-    })
-    
-    loadAdminData()
+    try {
+      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/admin-actions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${supabase.supabaseKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'activatePro', userId })
+      })
+      
+      if (!response.ok) throw new Error('Failed to activate pro')
+      
+      loadAdminData()
+    } catch (error) {
+      console.error('Activate pro error:', error)
+    }
   }
 
   const deleteUser = async (userId: string, email: string) => {
@@ -87,9 +67,16 @@ export function AdminDashboard() {
     }
     
     try {
-      // Delete from auth (cascades to profiles, captures, folders, etc.)
-      const { error } = await supabase.auth.admin.deleteUser(userId)
-      if (error) throw error
+      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/admin-actions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${supabase.supabaseKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'deleteUser', userId })
+      })
+      
+      if (!response.ok) throw new Error('Failed to delete user')
       
       alert('User deleted successfully')
       loadAdminData()

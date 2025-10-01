@@ -23,6 +23,7 @@ import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
 import { DownloadPage } from './pages/DownloadPage'
+import { BlogPost } from './pages/BlogPost'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 
@@ -306,6 +307,9 @@ function App() {
         
         {/* Download Page */}
         <Route path="/download" element={<DownloadPage />} />
+        
+        {/* Blog Post */}
+        <Route path="/blog/export-chatgpt-conversations" element={<BlogPost />} />
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />
