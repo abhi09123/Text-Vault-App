@@ -478,6 +478,33 @@ export function LandingPage({ user }: LandingPageProps) {
         </div>
       </section>
 
+      {/* Blog Article Strip */}
+      <section className="py-16 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                <FileText className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">Featured Guide</span>
+                <h3 className="text-2xl font-bold text-gray-900">How to Export ChatGPT Conversations Easily</h3>
+              </div>
+            </div>
+            <p className="text-gray-600 mb-6 leading-relaxed">
+              Learn the step-by-step methods to save and organize your ChatGPT chats. Never lose valuable AI insights again with our comprehensive guide.
+            </p>
+            <Link
+              to="/blog/export-chatgpt-conversations"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 font-semibold"
+            >
+              Read Article
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-indigo-600 to-purple-600">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
