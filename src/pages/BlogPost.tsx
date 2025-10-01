@@ -84,7 +84,7 @@ export function BlogPost() {
           <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-8">
             <ul className="space-y-2 text-green-800">
               <li>✅ Works for ChatGPT, Claude, Bard, Perplexity, and any other AI chat tool.</li>
-              <li>✅ Save unlimited chats for free.</li>
+              <li>✅ Save unlimited chats.</li>
               <li>✅ Export 2 PDFs per day (free plan) or up to 600 PDFs per day (Pro plan).</li>
             </ul>
           </div>
