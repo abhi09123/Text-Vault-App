@@ -200,7 +200,7 @@ export function LandingPage({ user }: LandingPageProps) {
                   <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent"> One Click Saves It All.</span>
                 </h1>
                 <p className="text-lg sm:text-xl text-gray-600 mb-4 leading-relaxed">
-                  Save ChatGPT chats or any website content to your personal dashboard, or download them instantly as PDFs. One-click widget works anywhere on the web.
+                  Save ChatGPT chats or any website content to your personal dashboard, or <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">export ChatGPT conversations</Link> instantly as PDFs. One-click widget works anywhere on the web.
                 </p>
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold mb-6">
                   <span className="w-2 h-2 bg-green-500 rounded-full"></span>
@@ -487,51 +487,53 @@ export function LandingPage({ user }: LandingPageProps) {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* First Blog Post */}
-            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8">
+            <Link
+              to="/blog/export-chatgpt-conversations"
+              className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+            >
               <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-                  <FileText className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">Export Guide</span>
-                  <h3 className="text-xl font-bold text-gray-900">How to Export ChatGPT Conversations</h3>
-                </div>
-              </div>
-              <p className="text-gray-600 mb-6 leading-relaxed">
-                Step-by-step methods to save and organize your ChatGPT chats. Never lose valuable AI insights again.
-              </p>
-              <Link
-                to="/blog/export-chatgpt-conversations"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 font-semibold"
-              >
-                Read Article
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-            
-            {/* Second Blog Post */}
-            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg flex items-center justify-center">
+                <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
                   <Download className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <span className="text-sm font-medium text-green-600 uppercase tracking-wide">Complete Guide</span>
-                  <h3 className="text-xl font-bold text-gray-900">How to Save ChatGPT Responses</h3>
+                  <h3 className="text-xl font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                    Export ChatGPT Conversations
+                  </h3>
+                  <p className="text-gray-600 text-sm">Complete 2025 Guide</p>
                 </div>
               </div>
-              <p className="text-gray-600 mb-6 leading-relaxed">
-                Complete guide with 5 different methods to save ChatGPT responses, from copy-paste to advanced tools.
+              <p className="text-gray-700 leading-relaxed">
+                Learn the best methods to save and export your ChatGPT conversations as PDF, Word, or text files. Never lose valuable AI insights again.
               </p>
-              <Link
-                to="/blog/save-chatgpt-responses"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-200 font-semibold"
-              >
-                Read Article
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+              <div className="flex items-center gap-2 mt-4 text-indigo-600 font-medium">
+                Read Guide
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            <Link
+              to="/blog/save-chatgpt-responses"
+              className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+            >
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                    Save ChatGPT Responses
+                  </h3>
+                  <p className="text-gray-600 text-sm">5 Easy Methods</p>
+                </div>
+              </div>
+              <p className="text-gray-700 leading-relaxed">
+                Discover simple ways to save ChatGPT responses for students, professionals, and researchers. Includes free and premium solutions.
+              </p>
+              <div className="flex items-center gap-2 mt-4 text-indigo-600 font-medium">
+                Read Guide
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
           </div>
         </div>
       </section>
