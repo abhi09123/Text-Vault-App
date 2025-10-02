@@ -26,6 +26,7 @@ import { DownloadPage } from './pages/DownloadPage'
 import { BlogPost } from './pages/BlogPost'
 import { SaveChatGPTResponsesBlog } from './pages/SaveChatGPTResponsesBlog'
 import { ExportChatGPTBlog } from './pages/ExportChatGPTBlog'
+import { SaveOnlineNotesBlog } from './pages/SaveOnlineNotesBlog'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 
@@ -313,6 +314,7 @@ function App() {
         {/* Blog Posts */}
         <Route path="/blog/export-chatgpt-conversations" element={<ExportChatGPTBlog />} />
         <Route path="/blog/save-chatgpt-responses" element={<SaveChatGPTResponsesBlog />} />
+        <Route path="/blog/save-online-notes" element={<SaveOnlineNotesBlog />} />
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />

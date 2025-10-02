@@ -1,7 +1,7 @@
 import React from 'react'
 import { useState, useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift, Share2, Upload, Folder, Search, ExternalLink, Download, Smartphone } from 'lucide-react'
+import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift, Share2, Upload, Folder, Search, ExternalLink, Download, Smartphone, Cloud } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 import { User } from '@supabase/supabase-js'
 
@@ -536,22 +536,22 @@ export function LandingPage({ user }: LandingPageProps) {
             </Link>
 
             <Link
-              to="/blog/export-chatgpt-conversations"
+              to="/blog/save-online-notes"
               className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
             >
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-600 rounded-lg flex items-center justify-center">
-                  <Share2 className="w-5 h-5 text-white" />
+                  <Cloud className="w-5 h-5 text-white" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
-                    ChatGPT Export Methods
+                    Save Online Notes
                   </h3>
-                  <p className="text-gray-600 text-xs">Complete Guide</p>
+                  <p className="text-gray-600 text-xs">Smart Organization</p>
                 </div>
               </div>
               <p className="text-gray-700 text-sm leading-relaxed mb-4">
-                Step-by-step guide to export and organize your ChatGPT conversations effectively.
+                The smart way to organize your ideas in 2025 with AI-powered tools and cloud storage.
               </p>
               <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
                 Read Guide
