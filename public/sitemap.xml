@@ -104,6 +104,13 @@
     <priority>0.8</priority>
   </url>
   
+  <url>
+    <loc>https://textvault.app/blog/save-chatgpt-responses</loc>
+    <lastmod>2025-01-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  
   <!-- Payment & Success Pages -->
   <url>
     <loc>https://textvault.app/paddle-success</loc>
