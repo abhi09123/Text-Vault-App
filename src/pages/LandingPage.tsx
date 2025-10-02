@@ -486,26 +486,26 @@ export function LandingPage({ user }: LandingPageProps) {
             <p className="text-gray-600">Learn how to save and organize your ChatGPT conversations</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Link
               to="/blog/export-chatgpt-conversations"
-              className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+              className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
             >
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
-                  <Download className="w-6 h-6 text-white" />
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                  <Download className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
                     Export ChatGPT Conversations
                   </h3>
-                  <p className="text-gray-600 text-sm">Complete 2025 Guide</p>
+                  <p className="text-gray-600 text-xs">2025 Guide</p>
                 </div>
               </div>
-              <p className="text-gray-700 leading-relaxed">
-                Learn the best methods to save and export your ChatGPT conversations as PDF, Word, or text files. Never lose valuable AI insights again.
+              <p className="text-gray-700 text-sm leading-relaxed mb-4">
+                Best methods to save and export ChatGPT conversations as PDF, Word, or text files.
               </p>
-              <div className="flex items-center gap-2 mt-4 text-indigo-600 font-medium">
+              <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
                 Read Guide
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -513,23 +513,47 @@ export function LandingPage({ user }: LandingPageProps) {
 
             <Link
               to="/blog/save-chatgpt-responses"
-              className="group bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+              className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
             >
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
-                  <FileText className="w-6 h-6 text-white" />
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-emerald-600 rounded-lg flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
                     Save ChatGPT Responses
                   </h3>
-                  <p className="text-gray-600 text-sm">5 Easy Methods</p>
+                  <p className="text-gray-600 text-xs">5 Methods</p>
                 </div>
               </div>
-              <p className="text-gray-700 leading-relaxed">
-                Discover simple ways to save ChatGPT responses for students, professionals, and researchers. Includes free and premium solutions.
+              <p className="text-gray-700 text-sm leading-relaxed mb-4">
+                Simple ways to save ChatGPT responses for students, professionals, and researchers.
               </p>
-              <div className="flex items-center gap-2 mt-4 text-indigo-600 font-medium">
+              <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
+                Read Guide
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            <Link
+              to="/blog/export-chatgpt-conversations"
+              className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-600 rounded-lg flex items-center justify-center">
+                  <Share2 className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                    ChatGPT Export Methods
+                  </h3>
+                  <p className="text-gray-600 text-xs">Complete Guide</p>
+                </div>
+              </div>
+              <p className="text-gray-700 text-sm leading-relaxed mb-4">
+                Step-by-step guide to export and organize your ChatGPT conversations effectively.
+              </p>
+              <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
                 Read Guide
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
