@@ -23,7 +23,7 @@ import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
 import { DownloadPage } from './pages/DownloadPage'
-import { BlogPost } from './pages/BlogPost'
+
 import { SaveChatGPTResponsesBlog } from './pages/SaveChatGPTResponsesBlog'
 import { ExportChatGPTBlog } from './pages/ExportChatGPTBlog'
 import { SaveOnlineNotesBlog } from './pages/SaveOnlineNotesBlog'
@@ -315,7 +315,6 @@ function App() {
         <Route path="/blog/export-chatgpt-conversations" element={<ExportChatGPTBlog />} />
         <Route path="/blog/save-chatgpt-responses" element={<SaveChatGPTResponsesBlog />} />
         <Route path="/blog/save-online-notes" element={<SaveOnlineNotesBlog />} />
-        <Route path="/blog/chatgpt-export-guide" element={<BlogPost />} />
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />
