@@ -1,9 +1,23 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, Download, Search, Folder, ArrowRight } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 
 export function SaveChatGPTResponsesBlog() {
+  useEffect(() => {
+    document.title = 'How to Save ChatGPT Responses: 5 Easy Methods | Text Vault';
+    
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute('content', 'Learn how to save ChatGPT responses easily. Step-by-step methods include copy-paste, screenshots, exports, and the Text Vault App for one-click saving.');
+    } else {
+      const meta = document.createElement('meta');
+      meta.name = 'description';
+      meta.content = 'Learn how to save ChatGPT responses easily. Step-by-step methods include copy-paste, screenshots, exports, and the Text Vault App for one-click saving.';
+      document.head.appendChild(meta);
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-white">
       <AppHeader />
