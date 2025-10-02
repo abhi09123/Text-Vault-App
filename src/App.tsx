@@ -315,6 +315,7 @@ function App() {
         <Route path="/blog/export-chatgpt-conversations" element={<ExportChatGPTBlog />} />
         <Route path="/blog/save-chatgpt-responses" element={<SaveChatGPTResponsesBlog />} />
         <Route path="/blog/save-online-notes" element={<SaveOnlineNotesBlog />} />
+        <Route path="/blog/chatgpt-export-guide" element={<BlogPost />} />
         
         {/* Contact Us Page */}
         <Route path="/contact" element={<ContactUs />} />

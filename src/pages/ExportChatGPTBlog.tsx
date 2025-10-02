@@ -77,7 +77,7 @@ export function ExportChatGPTBlog() {
           <ul className="space-y-2 mb-6">
             <li><strong>ChatGPT Exporter</strong> – Save chats as PDF or PNG</li>
             <li><strong>Save ChatGPT</strong> – One-click export to Markdown, Text, or Word</li>
-            <li><strong>Text Vault</strong> – Advanced saving with folders, tags, and PDF export</li>
+            <li><strong>Text Vault</strong> – Advanced <Link to="/blog/save-online-notes" className="text-indigo-600 hover:text-indigo-800 underline">online note saving</Link> with folders, tags, and PDF export</li>
           </ul>
 
           <div className="bg-blue-50 border-l-4 border-blue-400 p-4 mb-8">
@@ -180,7 +180,7 @@ export function ExportChatGPTBlog() {
           </p>
           
           <p className="mb-8">
-            👉 For even easier note-taking, check out our guide on <Link to="/blog/save-chatgpt-responses" className="text-indigo-600 hover:text-indigo-800 underline">how to save ChatGPT responses</Link> and save online notes.
+            👉 For even easier note-taking, check out our guides on <Link to="/blog/save-chatgpt-responses" className="text-indigo-600 hover:text-indigo-800 underline">how to save ChatGPT responses</Link>, <Link to="/blog/chatgpt-export-guide" className="text-indigo-600 hover:text-indigo-800 underline">ChatGPT export methods</Link>, and <Link to="/blog/save-online-notes" className="text-indigo-600 hover:text-indigo-800 underline">save online notes</Link> effectively.
           </p>
 
           {/* CTA */}

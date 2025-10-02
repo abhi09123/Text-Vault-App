@@ -57,7 +57,7 @@ export function SaveChatGPTResponsesBlog() {
           </ul>
 
           <p className="mb-8">
-            Instead of scrolling back through endless chat history, saving responses helps you organize, share, and re-use your data anytime.
+            Instead of scrolling back through endless chat history, <Link to="/blog/save-online-notes" className="text-indigo-600 hover:text-indigo-800 underline">saving responses as online notes</Link> helps you organize, share, and re-use your data anytime. You can also learn how to <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">export ChatGPT conversations</Link> in various formats.
           </p>
 
           <h2 className="text-3xl font-bold text-gray-900 mb-6 mt-12">Method 1: Copy and Paste (Free & Simple)</h2>
@@ -118,7 +118,7 @@ export function SaveChatGPTResponsesBlog() {
           <h2 className="text-3xl font-bold text-gray-900 mb-6 mt-12">Method 4: Use Text Vault App (Best Way)</h2>
           
           <p className="mb-6">
-            For a faster, smarter way, you can use the <Link to="/" className="text-indigo-600 hover:text-indigo-800 underline">Text Vault App</Link>, a Chrome extension and web app built for saving ChatGPT responses with one click.
+            For a faster, smarter way, you can use the <Link to="/" className="text-indigo-600 hover:text-indigo-800 underline">Text Vault App</Link>, a Chrome extension and web app built for <Link to="/blog/save-online-notes" className="text-indigo-600 hover:text-indigo-800 underline">saving online notes</Link> and ChatGPT responses with one click.
           </p>
 
           <p className="mb-4"><strong>Features:</strong></p>
@@ -139,7 +139,7 @@ export function SaveChatGPTResponsesBlog() {
           <h2 className="text-3xl font-bold text-gray-900 mb-6 mt-12">Method 5: Save to Notion or Evernote via Extensions</h2>
           
           <p className="mb-8">
-            Some browser extensions let you directly save ChatGPT responses to apps like Notion or Evernote. While useful, they lack dedicated PDF export and deep organization features compared to Text Vault.
+            Some browser extensions let you directly save ChatGPT responses to apps like Notion or Evernote. While useful, they lack dedicated <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">PDF export features</Link> and deep organization compared to Text Vault.
           </p>
 
           <h2 className="text-3xl font-bold text-gray-900 mb-6 mt-12">Frequently Asked Questions (FAQs)</h2>

@@ -486,7 +486,7 @@ export function LandingPage({ user }: LandingPageProps) {
             <p className="text-gray-600">Learn how to save and organize your ChatGPT conversations</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Link
               to="/blog/export-chatgpt-conversations"
               className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
@@ -552,6 +552,30 @@ export function LandingPage({ user }: LandingPageProps) {
               </div>
               <p className="text-gray-700 text-sm leading-relaxed mb-4">
                 The smart way to organize your ideas in 2025 with AI-powered tools and cloud storage.
+              </p>
+              <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
+                Read Guide
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            <Link
+              to="/blog/chatgpt-export-guide"
+              className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-r from-orange-500 to-red-600 rounded-lg flex items-center justify-center">
+                  <Search className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                    ChatGPT Export Guide
+                  </h3>
+                  <p className="text-gray-600 text-xs">Step-by-Step</p>
+                </div>
+              </div>
+              <p className="text-gray-700 text-sm leading-relaxed mb-4">
+                Complete step-by-step guide to export ChatGPT conversations with official and third-party methods.
               </p>
               <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
                 Read Guide

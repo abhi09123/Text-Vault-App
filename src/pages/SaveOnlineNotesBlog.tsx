@@ -107,7 +107,7 @@ export function SaveOnlineNotesBlog() {
           <h3 className="text-2xl font-semibold text-gray-900 mb-4">2. Using AI-Powered Note Apps</h3>
           
           <p className="mb-6">
-            AI tools like <Link to="/" className="text-indigo-600 hover:text-indigo-800 underline">Text Vault App</Link> or SummarizeUp go a step further. You can not only save notes but also:
+            AI tools like <Link to="/" className="text-indigo-600 hover:text-indigo-800 underline">Text Vault App</Link> go a step further. You can not only save notes but also <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">export conversations</Link> and:
           </p>
           
           <ul className="space-y-2 mb-8">
@@ -123,13 +123,13 @@ export function SaveOnlineNotesBlog() {
           <h3 className="text-2xl font-semibold text-gray-900 mb-4">3. Save Notes from Web Pages</h3>
           
           <p className="mb-8">
-            If you're browsing online, Chrome extensions can help you highlight and save snippets of text directly into your account. This way, you can quickly build your study material, blog drafts, or research notes without copying and pasting manually.
+            If you're browsing online, Chrome extensions can help you highlight and save snippets of text directly into your account. This way, you can quickly build your study material, blog drafts, or research notes without copying and pasting manually. Learn more about <Link to="/blog/save-chatgpt-responses" className="text-indigo-600 hover:text-indigo-800 underline">saving ChatGPT responses</Link> efficiently.
           </p>
 
           <h3 className="text-2xl font-semibold text-gray-900 mb-4">4. Save Notes from ChatGPT or AI Conversations</h3>
           
           <p className="mb-8">
-            Many people now use ChatGPT for brainstorming and learning. With the right tool, you can <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">export ChatGPT responses</Link> and save them as personal online notes for future reference.
+            Many people now use ChatGPT for brainstorming and learning. With the right tool, you can <Link to="/blog/save-chatgpt-responses" className="text-indigo-600 hover:text-indigo-800 underline">save ChatGPT responses</Link> and <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">export ChatGPT conversations</Link> as personal online notes for future reference.
           </p>
 
           <h2 className="text-3xl font-bold text-gray-900 mb-6 mt-12">Benefits of AI for Saving Online Notes</h2>

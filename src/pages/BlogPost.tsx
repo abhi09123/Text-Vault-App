@@ -119,11 +119,11 @@ export function BlogPost() {
           
           <ol className="space-y-3 mb-8">
             <li>Use ChatGPT's built-in export tool to download your entire history.</li>
-            <li>Use Text Vault App to save, organize, and export individual chats instantly.</li>
+            <li>Use Text Vault App to <Link to="/blog/save-online-notes" className="text-indigo-600 hover:text-indigo-800 underline">save online notes</Link>, organize, and export individual chats instantly.</li>
           </ol>
 
           <p className="mb-8">
-            Don't let valuable AI insights get lost — start exporting and building your personal AI knowledge base today.
+            Don't let valuable AI insights get lost — start exporting and building your personal AI knowledge base today. For more comprehensive guides, check out <Link to="/blog/save-chatgpt-responses" className="text-indigo-600 hover:text-indigo-800 underline">how to save ChatGPT responses</Link>, <Link to="/blog/export-chatgpt-conversations" className="text-indigo-600 hover:text-indigo-800 underline">export ChatGPT conversations</Link>, and <Link to="/blog/save-online-notes" className="text-indigo-600 hover:text-indigo-800 underline">save online notes</Link> effectively.
           </p>
 
           {/* CTA */}
@@ -155,7 +155,7 @@ export function BlogPost() {
 
               <div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-3">Q2. How do I export a single ChatGPT chat?</h3>
-                <p className="text-gray-700">Currently, ChatGPT doesn't have a one-click option for exporting a single conversation. You can either copy-paste manually, take screenshots, or use third-party tools like Text Vault App to save specific chats instantly.</p>
+                <p className="text-gray-700">Currently, ChatGPT doesn't have a one-click option for exporting a single conversation. You can either copy-paste manually, take screenshots, or use third-party tools like Text Vault App to <Link to="/blog/save-chatgpt-responses" className="text-indigo-600 hover:text-indigo-800 underline">save specific ChatGPT responses</Link> instantly.</p>
               </div>
 
               <div>
