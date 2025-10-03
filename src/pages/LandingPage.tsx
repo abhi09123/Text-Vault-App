@@ -1,7 +1,7 @@
 import React from 'react'
 import { useState, useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift, Share2, Upload, Folder, Search, ExternalLink, Download, Smartphone, Cloud } from 'lucide-react'
+import { FileText, Zap, Shield, Globe, ArrowRight, Check, Star, Gift, Share2, Upload, Folder, Search, ExternalLink, Download, Smartphone, Cloud, GraduationCap } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 import { User } from '@supabase/supabase-js'
 
@@ -486,7 +486,7 @@ export function LandingPage({ user }: LandingPageProps) {
             <p className="text-gray-600">Learn how to save and organize your ChatGPT conversations</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Link
               to="/blog/export-chatgpt-conversations"
               className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
@@ -559,7 +559,29 @@ export function LandingPage({ user }: LandingPageProps) {
               </div>
             </Link>
 
-
+            <Link
+              to="/blog/student-note-taking-app"
+              className="group bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-gradient-to-r from-orange-500 to-red-600 rounded-lg flex items-center justify-center">
+                  <GraduationCap className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                    Best Note Taking App for Students
+                  </h3>
+                  <p className="text-gray-600 text-xs">Student Guide</p>
+                </div>
+              </div>
+              <p className="text-gray-700 text-sm leading-relaxed mb-4">
+                Discover why TextVault.app is perfect for students with AI summaries and organized study materials.
+              </p>
+              <div className="flex items-center gap-2 text-indigo-600 font-medium text-sm">
+                Read Guide
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
           </div>
         </div>
       </section>
