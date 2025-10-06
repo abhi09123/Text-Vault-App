@@ -30,7 +30,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["widget.html", "pdf-lib.min.js"],
+      "resources": ["widget.html", "libs/jspdf.umd.min.js"],
       "matches": ["<all_urls>"]
     }
   ],

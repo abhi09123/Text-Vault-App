@@ -1634,9 +1634,9 @@
         
         const tags = tagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
         
-        // Load pdf-lib and create PDF
-        await this.loadPdfLib();
-        const pdfBytes = await this.createPDFWithLib({
+        // Load jsPDF and create PDF
+        await this.loadJsPDF();
+        const pdfBytes = await this.createPDFWithJsPDF({
           title: document.title || 'Text Vault Capture',
           content: content,
           source: window.location.href,
@@ -1644,20 +1644,8 @@
           tags: tags
         });
         
-        // Download PDF
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `TextVault_${new Date().toISOString().slice(0, 10)}_${Date.now()}.pdf`;
-        a.style.display = 'none';
-        
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        
-        URL.revokeObjectURL(url);
+        // jsPDF handles download automatically
+        // No need for manual blob creation
         
         const remainingText = pdfResponse.isPro 
           ? `PDF downloaded! ${pdfResponse.remaining}/600 remaining today` 
@@ -1671,93 +1659,84 @@
       }
     }
     
-    async loadPdfLib() {
-      if (window.PDFLib) return;
+    async loadJsPDF() {
+      if (window.jsPDF) return;
       
-      const script = document.createElement('script');
-      script.src = chrome.runtime.getURL('pdf-lib.min.js');
-      
-      return new Promise((resolve, reject) => {
-        script.onload = () => {
-          // Wait a bit for the library to initialize
-          setTimeout(() => {
-            if (window.PDFLib) {
-              resolve();
-            } else {
-              reject(new Error('PDFLib not available after loading'));
-            }
-          }, 100);
-        };
-        script.onerror = () => reject(new Error('Failed to load pdf-lib'));
+      try {
+        const response = await fetch(chrome.runtime.getURL('libs/jspdf.umd.min.js'));
+        const scriptContent = await response.text();
+        
+        const script = document.createElement('script');
+        script.textContent = scriptContent;
         document.head.appendChild(script);
-      });
+        
+        await new Promise((resolve, reject) => {
+          let attempts = 0;
+          const checkLib = () => {
+            if (window.jsPDF) {
+              resolve();
+            } else if (attempts < 10) {
+              attempts++;
+              setTimeout(checkLib, 50);
+            } else {
+              reject(new Error('jsPDF not available after loading'));
+            }
+          };
+          checkLib();
+        });
+      } catch (error) {
+        throw new Error('Failed to load jsPDF: ' + error.message);
+      }
     }
     
-    async createPDFWithLib(data) {
-      if (!window.PDFLib) {
-        throw new Error('PDFLib not loaded');
+    async createPDFWithJsPDF(data) {
+      if (!window.jsPDF) {
+        throw new Error('jsPDF not loaded');
       }
       
-      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+      const { jsPDF } = window.jsPDF;
+      const doc = new jsPDF();
       
-      const pdfDoc = await PDFDocument.create();
-      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-      const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-      
-      let page = pdfDoc.addPage([612, 792]);
-      let yPosition = 750;
+      let yPosition = 20;
       
       // Title
-      page.drawText(data.title.substring(0, 80), {
-        x: 50,
-        y: yPosition,
-        size: 16,
-        font: boldFont,
-        color: rgb(0, 0, 0)
-      });
-      yPosition -= 30;
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text(data.title.substring(0, 60), 20, yPosition);
+      yPosition += 10;
       
       // Date and source
-      page.drawText(`Date: ${data.date}`, {
-        x: 50,
-        y: yPosition,
-        size: 10,
-        font: font,
-        color: rgb(0.5, 0.5, 0.5)
-      });
-      yPosition -= 15;
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(128, 128, 128);
+      doc.text(`Date: ${data.date}`, 20, yPosition);
+      yPosition += 6;
       
       if (data.source) {
-        page.drawText(`Source: ${data.source.substring(0, 70)}`, {
-          x: 50,
-          y: yPosition,
-          size: 10,
-          font: font,
-          color: rgb(0.5, 0.5, 0.5)
-        });
-        yPosition -= 25;
+        doc.text(`Source: ${data.source.substring(0, 70)}`, 20, yPosition);
+        yPosition += 10;
       }
       
-      // Content with line wrapping
-      const lines = this.wrapTextForPDF(data.content, 80);
+      // Content
+      doc.setFontSize(12);
+      doc.setTextColor(0, 0, 0);
+      
+      const lines = this.wrapTextForPDF(data.content, 70);
       
       for (const line of lines) {
-        if (yPosition < 50) {
-          page = pdfDoc.addPage([612, 792]);
-          yPosition = 750;
+        if (yPosition > 280) {
+          doc.addPage();
+          yPosition = 20;
         }
         
-        page.drawText(line, {
-          x: 50,
-          y: yPosition,
-          size: 12,
-          font: font,
-          color: rgb(0, 0, 0)
-        });
-        yPosition -= 18;
+        doc.text(line, 20, yPosition);
+        yPosition += 6;
       }
       
-      return await pdfDoc.save();
+      // Download the PDF
+      doc.save(`TextVault_${new Date().toISOString().slice(0, 10)}_${Date.now()}.pdf`);
+      
+      return null;
     }
     
     wrapTextForPDF(text, maxChars) {
