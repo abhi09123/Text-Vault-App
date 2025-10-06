@@ -31,7 +31,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["widget.html", "jspdf.umd.min.js"],
+      "resources": ["widget.html", "jspdf.umd.min.js", "js/pdfobject.min.js"],
       "matches": ["<all_urls>"]
     }
   ],
