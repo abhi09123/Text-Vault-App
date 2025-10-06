@@ -5,8 +5,7 @@
   "description": "Capture and save text from any website to your personal dashboard",
   "permissions": [
     "activeTab",
-    "storage",
-    "scripting"
+    "storage"
   ],
   "host_permissions": [
     "http://*/*",
