@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Text Vault App",
   "version": "1.0.8",
-  "description": "ChatGPT Exporter & Saver – Easily download or save ChatGPT chats in personal dashboard, Works on All websites",
+  "description": "Capture and save text from any website to your personal dashboard",
   "permissions": [
     "activeTab",
     "storage"
@@ -20,7 +20,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["libs/jspdf.umd.min.js", "content.js"],
+      "js": ["content.js"],
       "run_at": "document_end"
     }
   ],
@@ -30,7 +30,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["widget.html", "libs/jspdf.umd.min.js"],
+      "resources": ["widget.html", "jspdf.umd.min.js", "js/pdfobject.min.js"],
       "matches": ["<all_urls>"]
     }
   ],

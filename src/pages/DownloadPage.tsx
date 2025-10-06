@@ -40,8 +40,8 @@ export function DownloadPage() {
           {/* Download Button */}
           <div className="text-center mb-8">
             <a
-              href="/Text Vault App.zip"
-              download="Text Vault App.zip"
+              href="/Docs/Text vault App.zip"
+              download="Text vault App.zip"
               className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
             >
               <Download className="w-6 h-6" />

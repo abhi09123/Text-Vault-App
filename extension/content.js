@@ -2,17 +2,11 @@
 (function() {
   'use strict';
   
-  // Prevent multiple injections with stronger check
-  if (window.textVaultWidgetInjected || document.querySelector('#textcapture-widget-host')) {
+  // Prevent multiple injections
+  if (window.textVaultWidgetInjected) {
     return;
   }
   window.textVaultWidgetInjected = true;
-  
-  // Store original page variables safely
-  const pageVars = {
-    config: window.config,
-    Intercom: window.Intercom
-  };
 
   class TextVaultWidget {
     constructor() {
@@ -964,7 +958,7 @@
       upgradeDiv.innerHTML = `
         <h4>🚀 Upgrade to Pro</h4>
         <p>Free plan: 2 PDFs/day, ChatGPT only. Pro: 600 PDFs/day, any website</p>
-        <button class="upgrade-btn">View Pro Plans</button>
+        <button class="upgrade-btn" onclick="this.openPricingPage()">View Pro Plans</button>
       `;
       upgradeDiv.style.display = 'none';
       this.shadow.querySelector('.widget-body').insertBefore(upgradeDiv, this.shadow.querySelector('.form-group'));
@@ -1632,8 +1626,8 @@
         
         const tags = tagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
         
-        // jsPDF is already loaded statically
-        const pdfBytes = await this.createPDFWithJsPDF({
+        // Create simple PDF without external library
+        const pdfData = this.createSimplePDF({
           title: document.title || 'Text Vault Capture',
           content: content,
           source: window.location.href,
@@ -1641,8 +1635,20 @@
           tags: tags
         });
         
-        // jsPDF handles download automatically
-        // No need for manual blob creation
+        // Create blob and download
+        const blob = new Blob([pdfData], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TextVault_${new Date().toISOString().slice(0, 10)}_${Date.now()}.pdf`;
+        a.style.display = 'none';
+        
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        URL.revokeObjectURL(url);
         
         const remainingText = pdfResponse.isPro 
           ? `PDF downloaded! ${pdfResponse.remaining}/600 remaining today` 
@@ -1650,105 +1656,284 @@
         
         this.showSuccessMessage(remainingText);
         
+        // Auto-close widget after 2 seconds
+        setTimeout(() => {
+          this.hideWidget();
+        }, 2000);
+        
       } catch (error) {
         console.error('Error generating PDF:', error);
         this.showError('Failed to generate PDF. Please try again.');
       }
     }
     
-
-    
-    async createPDFWithJsPDF(data) {
-      // jsPDF is loaded statically via manifest.json content_scripts
-      const jsPDF = window.jsPDF || (window.jspdf && window.jspdf.jsPDF);
-      if (!jsPDF) {
-        throw new Error('jsPDF library not loaded');
-      }
-      const doc = new jsPDF();
+    createSimplePDF(data) {
+      const escapePDFString = (str) => {
+        if (!str) return '';
+        
+        // Clean up special characters and emojis
+        let cleaned = str
+          // Remove emojis and special Unicode characters
+          .replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
+          // Replace common special characters
+          .replace(/â/g, '-')
+          .replace(/â¢/g, '* ')
+          .replace(/ð/g, '')
+          .replace(/â/g, '* ')
+          .replace(/â/g, '- ')
+          .replace(/â/g, 'x')
+          .replace(/â/g, 'checkmark')
+          // Fix encoding issues
+          .replace(/â/g, "'")
+          .replace(/â/g, "'")
+          .replace(/â/g, '"')
+          .replace(/â/g, '"')
+          .replace(/â/g, '-')
+          // Remove other problematic characters
+          .replace(/[^\x20-\x7E]/g, '')
+          // Escape PDF special characters
+          .replace(/[()\\]/g, '\\$&')
+          .replace(/[\r\n]/g, ' ')
+          .replace(/[\t]/g, ' ');
+          
+        return cleaned;
+      };
       
-      let yPosition = 30;
-      const lineHeight = 7;
-      const pageHeight = 280;
-      
-      // Title - convert HTML to plain text
-      doc.setFontSize(16);
-      doc.setFont('helvetica', 'bold');
-      const cleanTitle = this.htmlToPlainText(data.title);
-      const titleLines = doc.splitTextToSize(cleanTitle, 170);
-      
-      for (const titleLine of titleLines) {
-        if (yPosition > pageHeight) {
-          doc.addPage();
-          yPosition = 30;
-        }
-        doc.text(titleLine, 20, yPosition);
-        yPosition += lineHeight + 2;
-      }
-      
-      yPosition += 5;
-      
-      // Date and source
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(128, 128, 128);
-      doc.text(`Date: ${data.date}`, 20, yPosition);
-      yPosition += lineHeight;
-      
-      if (data.source) {
-        const sourceLines = doc.splitTextToSize(`Source: ${data.source}`, 170);
-        for (const sourceLine of sourceLines) {
-          if (yPosition > pageHeight) {
-            doc.addPage();
-            yPosition = 30;
+      // Convert HTML to clean text
+      const htmlToText = (html) => {
+        if (!html) return '';
+        
+        // Create temporary element to parse HTML
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+        
+        // Convert common HTML elements to readable text
+        const processNode = (node) => {
+          let text = '';
+          
+          for (let child of node.childNodes) {
+            if (child.nodeType === Node.TEXT_NODE) {
+              text += child.textContent;
+            } else if (child.nodeType === Node.ELEMENT_NODE) {
+              const tagName = child.tagName.toLowerCase();
+              
+              switch (tagName) {
+                case 'p':
+                case 'div':
+                  text += '\n' + processNode(child) + '\n';
+                  break;
+                case 'br':
+                  text += '\n';
+                  break;
+                case 'h1':
+                case 'h2':
+                case 'h3':
+                case 'h4':
+                case 'h5':
+                case 'h6':
+                  text += '\n\n=== ' + processNode(child).toUpperCase() + ' ==='+ '\n';
+                  break;
+                case 'strong':
+                case 'b':
+                  text += processNode(child).toUpperCase();
+                  break;
+                case 'em':
+                case 'i':
+                  text += processNode(child);
+                  break;
+                case 'li':
+                  text += '\n* ' + processNode(child);
+                  break;
+                case 'ul':
+                case 'ol':
+                  text += '\n' + processNode(child) + '\n';
+                  break;
+                default:
+                  text += processNode(child);
+              }
+            }
           }
-          doc.text(sourceLine, 20, yPosition);
-          yPosition += lineHeight;
-        }
+          
+          return text;
+        };
+        
+        return processNode(temp)
+          .replace(/\n\s*\n\s*\n/g, '\n\n') // Remove extra line breaks
+          .replace(/^\n+|\n+$/g, '') // Remove leading/trailing newlines
+          .trim();
+      };
+      
+      const title = escapePDFString((data.title || 'Text Vault Capture').substring(0, 60));
+      const source = escapePDFString((data.source || '').substring(0, 70));
+      const date = escapePDFString(data.date || new Date().toLocaleString());
+      const tags = data.tags && data.tags.length > 0 ? escapePDFString(data.tags.join(', ').substring(0, 80)) : '';
+      
+      // Convert HTML content to clean text
+      const cleanContent = htmlToText(data.content || '');
+      
+      // Process content with better line wrapping
+      const wrapText = (text, maxWidth = 75) => {
+        const lines = [];
+        const paragraphs = text.split('\n');
+        
+        paragraphs.forEach(paragraph => {
+          if (!paragraph.trim()) {
+            lines.push('');
+            return;
+          }
+          
+          const words = paragraph.trim().split(' ');
+          let currentLine = '';
+          
+          words.forEach(word => {
+            if ((currentLine + ' ' + word).length > maxWidth) {
+              if (currentLine) {
+                lines.push(currentLine.trim());
+                currentLine = word;
+              } else {
+                lines.push(word.substring(0, maxWidth));
+              }
+            } else {
+              currentLine = currentLine ? currentLine + ' ' + word : word;
+            }
+          });
+          
+          if (currentLine) {
+            lines.push(currentLine.trim());
+          }
+        });
+        
+        return lines;
+      };
+      
+      const allContentLines = wrapText(cleanContent).map(line => escapePDFString(line));
+      
+      // Multi-page PDF generation
+      const linesPerPage = 50; // Lines that fit on one page
+      const headerLines = 4; // Title, source, date, tags
+      const contentLinesPerPage = linesPerPage - headerLines - 2; // Reserve space for header and margins
+      
+      const pages = [];
+      let currentPageLines = [];
+      
+      // Split content into pages
+      for (let i = 0; i < allContentLines.length; i += contentLinesPerPage) {
+        const pageContent = allContentLines.slice(i, i + contentLinesPerPage);
+        pages.push(pageContent);
       }
       
-      yPosition += 10;
+      // Ensure at least one page
+      if (pages.length === 0) {
+        pages.push([]);
+      }
       
-      // Content - convert HTML to plain text
-      doc.setFontSize(12);
-      doc.setTextColor(0, 0, 0);
+      // Generate PDF objects
+      let pdfObjects = [];
+      let objectNum = 1;
       
-      const cleanContent = this.htmlToPlainText(data.content);
-      const contentLines = doc.splitTextToSize(cleanContent, 170);
+      // Catalog
+      pdfObjects.push(`${objectNum} 0 obj\n<< /Type /Catalog /Pages ${objectNum + 1} 0 R >>\nendobj`);
+      objectNum++;
       
-      for (const line of contentLines) {
-        if (yPosition > pageHeight) {
-          doc.addPage();
-          yPosition = 30;
+      // Pages object
+      const pageRefs = pages.map((_, i) => `${objectNum + 1 + i} 0 R`).join(' ');
+      pdfObjects.push(`${objectNum} 0 obj\n<< /Type /Pages /Kids [${pageRefs}] /Count ${pages.length} >>\nendobj`);
+      objectNum++;
+      
+      // Font object
+      const fontObjNum = objectNum + pages.length;
+      
+      // Page objects and content streams
+      pages.forEach((pageContent, pageIndex) => {
+        // Page object
+        const contentObjNum = objectNum + pages.length + 1 + pageIndex;
+        pdfObjects.push(`${objectNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontObjNum} 0 R >> >> /Contents ${contentObjNum} 0 R >>\nendobj`);
+        objectNum++;
+      });
+      
+      // Font object
+      pdfObjects.push(`${fontObjNum} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj`);
+      
+      // Content streams for each page
+      pages.forEach((pageContent, pageIndex) => {
+        let yPos = 742;
+        let streamContent = `BT\n/F1 16 Tf\n50 ${yPos} Td\n(${title}) Tj\n`;
+        
+        yPos -= 25;
+        streamContent += `0 -25 Td\n/F1 10 Tf\n(Source: ${source}) Tj\n`;
+        
+        yPos -= 15;
+        streamContent += `0 -15 Td\n(Date: ${date}) Tj\n`;
+        
+        if (tags) {
+          yPos -= 15;
+          streamContent += `0 -15 Td\n(Tags: ${tags}) Tj\n`;
         }
         
-        doc.text(line, 20, yPosition);
-        yPosition += lineHeight;
-      }
+        yPos -= 25;
+        streamContent += `0 -25 Td\n/F1 11 Tf\n`;
+        
+        // Add page indicator if multiple pages
+        if (pages.length > 1) {
+          yPos -= 15;
+          streamContent += `0 -15 Td\n/F1 9 Tf\n(Page ${pageIndex + 1} of ${pages.length}) Tj\n0 -10 Td\n/F1 11 Tf\n`;
+        }
+        
+        // Add content lines for this page
+        pageContent.forEach((line) => {
+          if (line === '') {
+            yPos -= 8;
+            streamContent += `0 -8 Td\n`;
+          } else {
+            yPos -= 12;
+            streamContent += `(${line}) Tj\n0 -12 Td\n`;
+          }
+        });
+        
+        streamContent += `ET`;
+        
+        // Calculate stream length
+        const streamBytes = new TextEncoder().encode(streamContent);
+        const streamLength = streamBytes.length;
+        
+        // Content stream object
+        const contentObjNum = fontObjNum + 1 + pageIndex;
+        pdfObjects.push(`${contentObjNum} 0 obj\n<< /Length ${streamLength} >>\nstream\n${streamContent}\nendstream\nendobj`);
+      });
       
-      // Download the PDF
-      doc.save(`TextVault_${new Date().toISOString().slice(0, 10)}_${Date.now()}.pdf`);
+      // Build xref table
+      let xrefEntries = ['0000000000 65535 f '];
+      let currentPos = 0;
       
-      return null;
+      // Calculate positions
+      const header = '%PDF-1.4\n';
+      currentPos += header.length;
+      
+      pdfObjects.forEach(obj => {
+        const pos = currentPos.toString().padStart(10, '0');
+        xrefEntries.push(`${pos} 00000 n `);
+        currentPos += obj.length + 1; // +1 for newline
+      });
+      
+      // Build final PDF
+      const totalObjects = pdfObjects.length + 1; // +1 for object 0
+      const xrefPos = currentPos;
+      
+      const pdfContent = [
+        '%PDF-1.4',
+        ...pdfObjects,
+        'xref',
+        `0 ${totalObjects}`,
+        ...xrefEntries,
+        'trailer',
+        `<< /Size ${totalObjects} /Root 1 0 R >>`,
+        'startxref',
+        xrefPos.toString(),
+        '%%EOF'
+      ].join('\n');
+      
+      return new TextEncoder().encode(pdfContent);
     }
-    
-    htmlToPlainText(html) {
-      if (!html || typeof html !== 'string') {
-        return '';
-      }
-      
-      // Create a temporary div to extract text content
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = html;
-      
-      // Get plain text content
-      const plainText = tempDiv.textContent || tempDiv.innerText || '';
-      
-      // Clean up extra whitespace and normalize
-      return plainText.replace(/\s+/g, ' ').trim();
-    }
-    
-
-
     
 
     cleanHtml(html) {
@@ -1876,17 +2061,5 @@
   }
 
   // Initialize the widget
-  try {
-    new TextVaultWidget();
-  } catch (error) {
-    console.warn('Text Vault widget initialization error:', error);
-  }
-  
-  // Restore original page variables
-  if (pageVars.config !== undefined) {
-    window.config = pageVars.config;
-  }
-  if (pageVars.Intercom !== undefined) {
-    window.Intercom = pageVars.Intercom;
-  }
+  new TextVaultWidget();
 })();
