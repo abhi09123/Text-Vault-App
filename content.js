@@ -7,6 +7,14 @@
     return;
   }
   window.textVaultWidgetInjected = true;
+  
+  // Isolate from page variables
+  const originalConfig = window.config;
+  const originalIntercom = window.Intercom;
+  
+  // Use unique variable names to avoid conflicts
+  const textVaultConfig = window.textVaultConfig || {};
+  const textVaultIntercom = window.textVaultIntercom || null;
 
   class TextVaultWidget {
     constructor() {
@@ -1626,8 +1634,9 @@
         
         const tags = tagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
         
-        // Create simple PDF without external library
-        const pdfData = this.createSimplePDF({
+        // Load pdf-lib and create PDF
+        await this.loadPdfLib();
+        const pdfBytes = await this.createPDFWithLib({
           title: document.title || 'Text Vault Capture',
           content: content,
           source: window.location.href,
@@ -1635,8 +1644,8 @@
           tags: tags
         });
         
-        // Create blob and download
-        const blob = new Blob([pdfData], { type: 'application/pdf' });
+        // Download PDF
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const url = URL.createObjectURL(blob);
         
         const a = document.createElement('a');
@@ -1662,220 +1671,120 @@
       }
     }
     
-    createSimplePDF(data) {
-      const escapePDFString = (str) => {
-        if (!str) return '';
-        
-        // Clean up special characters and emojis
-        let cleaned = str
-          // Remove emojis and special Unicode characters
-          .replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
-          // Replace common special characters
-          .replace(/â/g, '-')
-          .replace(/â¢/g, '* ')
-          .replace(/ð/g, '')
-          .replace(/â/g, '* ')
-          .replace(/â/g, '- ')
-          .replace(/â/g, 'x')
-          .replace(/â/g, 'checkmark')
-          // Fix encoding issues
-          .replace(/â/g, "'")
-          .replace(/â/g, "'")
-          .replace(/â/g, '"')
-          .replace(/â/g, '"')
-          .replace(/â/g, '-')
-          // Remove other problematic characters
-          .replace(/[^\x20-\x7E]/g, '')
-          // Escape PDF special characters
-          .replace(/[()\\]/g, '\\$&')
-          .replace(/[\r\n]/g, ' ')
-          .replace(/[\t]/g, ' ');
-          
-        return cleaned;
-      };
+    async loadPdfLib() {
+      if (window.PDFLib) return;
       
-      // Convert HTML to clean text
-      const htmlToText = (html) => {
-        if (!html) return '';
-        
-        // Create temporary element to parse HTML
-        const temp = document.createElement('div');
-        temp.innerHTML = html;
-        
-        // Convert common HTML elements to readable text
-        const processNode = (node) => {
-          let text = '';
-          
-          for (let child of node.childNodes) {
-            if (child.nodeType === Node.TEXT_NODE) {
-              text += child.textContent;
-            } else if (child.nodeType === Node.ELEMENT_NODE) {
-              const tagName = child.tagName.toLowerCase();
-              
-              switch (tagName) {
-                case 'p':
-                case 'div':
-                  text += '\n' + processNode(child) + '\n';
-                  break;
-                case 'br':
-                  text += '\n';
-                  break;
-                case 'h1':
-                case 'h2':
-                case 'h3':
-                case 'h4':
-                case 'h5':
-                case 'h6':
-                  text += '\n\n=== ' + processNode(child).toUpperCase() + ' ==='+ '\n';
-                  break;
-                case 'strong':
-                case 'b':
-                  text += processNode(child).toUpperCase();
-                  break;
-                case 'em':
-                case 'i':
-                  text += processNode(child);
-                  break;
-                case 'li':
-                  text += '\n* ' + processNode(child);
-                  break;
-                case 'ul':
-                case 'ol':
-                  text += '\n' + processNode(child) + '\n';
-                  break;
-                default:
-                  text += processNode(child);
-              }
-            }
-          }
-          
-          return text;
-        };
-        
-        return processNode(temp)
-          .replace(/\n\s*\n\s*\n/g, '\n\n') // Remove extra line breaks
-          .replace(/^\n+|\n+$/g, '') // Remove leading/trailing newlines
-          .trim();
-      };
+      const script = document.createElement('script');
+      script.src = chrome.runtime.getURL('pdf-lib.min.js');
       
-      const title = escapePDFString((data.title || 'Text Vault Capture').substring(0, 60));
-      const source = escapePDFString((data.source || '').substring(0, 70));
-      const date = escapePDFString(data.date || new Date().toLocaleString());
-      const tags = data.tags && data.tags.length > 0 ? escapePDFString(data.tags.join(', ').substring(0, 80)) : '';
-      
-      // Convert HTML content to clean text
-      const cleanContent = htmlToText(data.content || '');
-      
-      // Process content with better line wrapping
-      const wrapText = (text, maxWidth = 75) => {
-        const lines = [];
-        const paragraphs = text.split('\n');
-        
-        paragraphs.forEach(paragraph => {
-          if (!paragraph.trim()) {
-            lines.push('');
-            return;
-          }
-          
-          const words = paragraph.trim().split(' ');
-          let currentLine = '';
-          
-          words.forEach(word => {
-            if ((currentLine + ' ' + word).length > maxWidth) {
-              if (currentLine) {
-                lines.push(currentLine.trim());
-                currentLine = word;
-              } else {
-                lines.push(word.substring(0, maxWidth));
-              }
+      return new Promise((resolve, reject) => {
+        script.onload = () => {
+          // Wait a bit for the library to initialize
+          setTimeout(() => {
+            if (window.PDFLib) {
+              resolve();
             } else {
-              currentLine = currentLine ? currentLine + ' ' + word : word;
+              reject(new Error('PDFLib not available after loading'));
             }
-          });
-          
-          if (currentLine) {
-            lines.push(currentLine.trim());
-          }
-        });
-        
-        return lines;
-      };
-      
-      const contentLines = wrapText(cleanContent).slice(0, 40).map(line => escapePDFString(line));
-      
-      // Build PDF stream content with better formatting
-      let yPos = 742;
-      let streamContent = `BT\n/F1 16 Tf\n50 ${yPos} Td\n(${title}) Tj\n`;
-      
-      yPos -= 25;
-      streamContent += `0 -25 Td\n/F1 10 Tf\n(Source: ${source}) Tj\n`;
-      
-      yPos -= 15;
-      streamContent += `0 -15 Td\n(Date: ${date}) Tj\n`;
-      
-      if (tags) {
-        yPos -= 15;
-        streamContent += `0 -15 Td\n(Tags: ${tags}) Tj\n`;
+          }, 100);
+        };
+        script.onerror = () => reject(new Error('Failed to load pdf-lib'));
+        document.head.appendChild(script);
+      });
+    }
+    
+    async createPDFWithLib(data) {
+      if (!window.PDFLib) {
+        throw new Error('PDFLib not loaded');
       }
       
-      yPos -= 25;
-      streamContent += `0 -25 Td\n/F1 11 Tf\n`;
+      const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
       
-      // Add content lines with better spacing
-      contentLines.forEach((line, index) => {
-        if (line === '') {
-          yPos -= 8;
-          streamContent += `0 -8 Td\n`;
-        } else {
-          yPos -= 12;
-          streamContent += `(${line}) Tj\n0 -12 Td\n`;
+      const pdfDoc = await PDFDocument.create();
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      
+      let page = pdfDoc.addPage([612, 792]);
+      let yPosition = 750;
+      
+      // Title
+      page.drawText(data.title.substring(0, 80), {
+        x: 50,
+        y: yPosition,
+        size: 16,
+        font: boldFont,
+        color: rgb(0, 0, 0)
+      });
+      yPosition -= 30;
+      
+      // Date and source
+      page.drawText(`Date: ${data.date}`, {
+        x: 50,
+        y: yPosition,
+        size: 10,
+        font: font,
+        color: rgb(0.5, 0.5, 0.5)
+      });
+      yPosition -= 15;
+      
+      if (data.source) {
+        page.drawText(`Source: ${data.source.substring(0, 70)}`, {
+          x: 50,
+          y: yPosition,
+          size: 10,
+          font: font,
+          color: rgb(0.5, 0.5, 0.5)
+        });
+        yPosition -= 25;
+      }
+      
+      // Content with line wrapping
+      const lines = this.wrapTextForPDF(data.content, 80);
+      
+      for (const line of lines) {
+        if (yPosition < 50) {
+          page = pdfDoc.addPage([612, 792]);
+          yPosition = 750;
         }
+        
+        page.drawText(line, {
+          x: 50,
+          y: yPosition,
+          size: 12,
+          font: font,
+          color: rgb(0, 0, 0)
+        });
+        yPosition -= 18;
+      }
+      
+      return await pdfDoc.save();
+    }
+    
+    wrapTextForPDF(text, maxChars) {
+      const paragraphs = text.split(/\n\s*\n/);
+      const lines = [];
+      
+      paragraphs.forEach((paragraph, index) => {
+        if (index > 0) lines.push('');
+        
+        const words = paragraph.split(' ');
+        let currentLine = '';
+        
+        for (const word of words) {
+          if ((currentLine + word).length <= maxChars) {
+            currentLine += (currentLine ? ' ' : '') + word;
+          } else {
+            if (currentLine) lines.push(currentLine);
+            currentLine = word.length > maxChars ? word.substring(0, maxChars) : word;
+          }
+        }
+        
+        if (currentLine) lines.push(currentLine);
       });
       
-      streamContent += `ET`;
-      
-      // Calculate stream length
-      const streamBytes = new TextEncoder().encode(streamContent);
-      const streamLength = streamBytes.length;
-      
-      // Generate PDF structure
-      const pdfContent = [
-        '%PDF-1.4',
-        '1 0 obj',
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        'endobj',
-        '2 0 obj',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        'endobj',
-        '3 0 obj',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-        'endobj',
-        '4 0 obj',
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        'endobj',
-        '5 0 obj',
-        `<< /Length ${streamLength} >>`,
-        'stream',
-        streamContent,
-        'endstream',
-        'endobj',
-        'xref',
-        '0 6',
-        '0000000000 65535 f ',
-        '0000000010 00000 n ',
-        '0000000053 00000 n ',
-        '0000000125 00000 n ',
-        '0000000279 00000 n ',
-        '0000000364 00000 n ',
-        'trailer',
-        '<< /Size 6 /Root 1 0 R >>',
-        'startxref',
-        `${400 + streamLength}`,
-        '%%EOF'
-      ].join('\n');
-      
-      return new TextEncoder().encode(pdfContent);
+      return lines;
     }
+
     
 
     cleanHtml(html) {
@@ -2003,5 +1912,21 @@
   }
 
   // Initialize the widget
-  new TextVaultWidget();
+  try {
+    new TextVaultWidget();
+  } catch (error) {
+    console.warn('Text Vault widget initialization error:', error);
+  }
+  
+  // Clean up our variables
+  delete window.textVaultConfig;
+  delete window.textVaultIntercom;
+  
+  // Restore original variables if they existed
+  if (originalConfig !== undefined) {
+    window.config = originalConfig;
+  }
+  if (originalIntercom !== undefined) {
+    window.Intercom = originalIntercom;
+  }
 })();
