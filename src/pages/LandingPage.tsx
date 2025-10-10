@@ -208,12 +208,14 @@ export function LandingPage({ user }: LandingPageProps) {
                 </div>
                 
                 <div className="w-full mb-8">
-                  <Link
-                    to="/download"
+                  <a
+                    href="https://chromewebstore.google.com/detail/text-vault-app/gcfdnpglndeaehbifimnhjmjpemdholj"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base sm:text-lg"
                   >
-                    Get the Extension
-                  </Link>
+                    Get the Chrome Extension
+                  </a>
                 </div>
                 
                 {/* Key Features Highlight */}

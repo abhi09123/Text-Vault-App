@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Text Vault App",
   "version": "1.0.8",
-  "description": "Capture and save text from any website to your personal dashboard",
+  "description": "Save ChatGPT conversations and web content with one click. Universal floating widget works everywhere.",
   "permissions": [
     "activeTab",
     "storage"

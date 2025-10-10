@@ -1000,12 +1000,12 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 </Link>
                 
                 <a
-                  href="YOUR_CHROME_WEB_STORE_EXTENSION_LINK_HERE"
+                  href="https://chromewebstore.google.com/detail/text-vault-app/gcfdnpglndeaehbifimnhjmjpemdholj"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-md hover:from-blue-700 hover:to-blue-800 transition-all duration-200 text-sm font-medium"
                 >
-                  Get Extension
+                  Get the Chrome Extension
                 </a>
                 
                 <Link 
