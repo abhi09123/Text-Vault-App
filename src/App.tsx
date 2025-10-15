@@ -24,6 +24,8 @@ import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
 import { ChatGPTExporterLanding } from './pages/ChatGPTExporterLanding'
 import { ExportChatGPTFree } from './pages/ExportChatGPTFree'
+import ChromeExtensionNotes from './pages/ChromeExtensionNotes'
+import PKMSLanding from './pages/PKMSLanding'
 import { DownloadPage } from './pages/DownloadPage'
 
 import { SaveChatGPTResponsesBlog } from './pages/SaveChatGPTResponsesBlog'
@@ -277,6 +279,12 @@ function App() {
         
         {/* Export ChatGPT Free Landing Page */}
         <Route path="/export-chatgpt-conversations-easily" element={<ExportChatGPTFree />} />
+        
+        {/* Chrome Extension for Notes Landing Page */}
+        <Route path="/chrome-extension-for-notes" element={<ChromeExtensionNotes />} />
+        
+        {/* PKMS Landing Page */}
+        <Route path="/pkms" element={<PKMSLanding />} />
         
         {/* Authentication Route */}
         <Route path="/auth" element={<AuthRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage} />} />
