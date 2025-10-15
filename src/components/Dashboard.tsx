@@ -973,7 +973,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   }
 
   const getSelectedFolderName = () => {
-    if (!selectedFolderId) return 'All Captures'
+    if (!selectedFolderId) return 'All Notes'
     const folder = folders.find(f => f.id === selectedFolderId)
     return folder ? folder.name : 'Unknown Folder'
   }
@@ -983,7 +983,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading your captures...</p>
+          <p className="text-gray-600">Loading your notes...</p>
         </div>
       </div>
     )
@@ -1092,7 +1092,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 onChange={(e) => handleSelectFolder(e.target.value || null)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               >
-                <option value="">All Captures ({allCapturesCount})</option>
+                <option value="">All Notes ({allCapturesCount})</option>
                 {folders.map(folder => (
                   <option key={folder.id} value={folder.id}>
                     {folder.name} ({folderCounts[folder.id] || 0})
@@ -1173,7 +1173,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   className="flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 text-sm"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>New Capture</span>
+                  <span>Add a New Note</span>
                 </button>
 
                 <button
@@ -1188,7 +1188,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   className="hidden md:flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-md hover:from-orange-700 hover:to-red-700 transition-all duration-200 text-sm"
                 >
                   <Upload className="w-3 h-3" />
-                  <span>Upload Image</span>
+                  <span>Image to Text</span>
                 </button>
               </div>
             ) : (
@@ -1198,7 +1198,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   className="flex items-center gap-1 px-3 py-1.5 bg-gray-300 text-gray-500 rounded-md cursor-not-allowed opacity-60 text-sm"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>New Capture</span>
+                  <span>Add a New Note</span>
                   <span className="text-xs bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded-full font-medium ml-1">
                     Pro
                   </span>
@@ -1215,7 +1215,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   className="hidden md:flex items-center gap-1 px-3 py-1.5 bg-gray-300 text-gray-500 rounded-md hover:bg-gray-400 transition-colors text-sm"
                 >
                   <Upload className="w-3 h-3" />
-                  <span>Upload Image</span>
+                  <span>Image to Text</span>
                   <span className="text-xs bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded-full font-medium ml-1">
                     Pro
                   </span>
@@ -1227,7 +1227,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-gray-900">{getSelectedFolderName()}</h2>
               <p className="text-gray-600">
-                {totalCapturesCount} capture{totalCapturesCount !== 1 ? 's' : ''}
+                {totalCapturesCount} note{totalCapturesCount !== 1 ? 's' : ''}
                 {selectedFolderId && ' in this folder'}
                 {searchTerm && ` matching "${searchTerm}"`}
               </p>
@@ -1242,7 +1242,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   </div>
                   <div>
                     <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.total}</p>
-                    <p className="text-xs sm:text-sm text-gray-600">Total Captures</p>
+                    <p className="text-xs sm:text-sm text-gray-600">Total Notes</p>
                   </div>
                 </div>
               </div>
@@ -1294,11 +1294,11 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               <div className="text-center py-12">
                 <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  {totalCapturesCount === 0 ? 'No captures yet' : 'No captures match your filters'}
+                  {totalCapturesCount === 0 ? 'No notes yet' : 'No notes match your filters'}
                 </h3>
                 <p className="text-gray-600">
                   {totalCapturesCount === 0 
-                    ? 'Start capturing text from websites using your Chrome extension!'
+                    ? 'Start creating notes or capturing text from websites using your Chrome extension!'
                     : 'Try adjusting your search or filter criteria.'
                   }
                 </p>
@@ -1340,7 +1340,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                           Loading...
                         </>
                       ) : (
-                        'Load More Captures'
+                        'Load More Notes'
                       )}
                     </button>
                   </div>
@@ -1348,7 +1348,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                 
                 {/* Pagination Info */}
                 <div className="text-center mt-4 text-sm text-gray-500">
-                  Showing {captures.length} of {totalCapturesCount} captures
+                  Showing {captures.length} of {totalCapturesCount} notes
                 </div>
               </>
             )}
