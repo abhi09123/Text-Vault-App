@@ -9,6 +9,7 @@ import { renderMarkdown } from '../lib/markdown'
 import { VoiceRecorder } from './VoiceRecorder'
 import { ZettelkastenView } from './ZettelkastenView'
 import { NetworkGraph } from './NetworkGraph'
+import { ZettelkastenTutorial } from './ZettelkastenTutorial'
 import { parseZettelLinks, setupZettelNavigation } from '../lib/zettelUtils'
 
 interface CaptureDetailModalProps {
@@ -31,6 +32,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   const [editedFolderId, setEditedFolderId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
+  const [showZettelTutorial, setShowZettelTutorial] = useState(false)
   const captureContentRef = useRef<HTMLDivElement>(null)
   const contentDisplayRef = useRef<HTMLDivElement>(null)
 
@@ -378,6 +380,15 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
             {/* Zettelkasten Connections */}
             {!isCreating && capture && isProUser && (
               <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Zettelkasten Network</h3>
+                  <button
+                    onClick={() => setShowZettelTutorial(true)}
+                    className="text-sm text-blue-600 hover:text-blue-800 underline"
+                  >
+                    How does this work?
+                  </button>
+                </div>
                 <ZettelkastenView 
                   captureId={capture.id} 
                   onLinkNote={(targetId, type) => {
@@ -435,6 +446,10 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
         publicUrl={`${window.location.origin}/share/${capture?.public_id}`}
         isPublic={capture?.is_public || false}
         onTogglePublic={handleTogglePublic}
+      />
+      <ZettelkastenTutorial
+        isOpen={showZettelTutorial}
+        onClose={() => setShowZettelTutorial(false)}
       />
     </div>
   )
