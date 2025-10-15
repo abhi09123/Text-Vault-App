@@ -23,6 +23,7 @@ import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
 import { ChatGPTExporterLanding } from './pages/ChatGPTExporterLanding'
+import { ExportChatGPTFree } from './pages/ExportChatGPTFree'
 import { DownloadPage } from './pages/DownloadPage'
 
 import { SaveChatGPTResponsesBlog } from './pages/SaveChatGPTResponsesBlog'
@@ -273,6 +274,9 @@ function App() {
         
         {/* ChatGPT Exporter Landing Page */}
         <Route path="/Chatgpt-Exporter" element={<ChatGPTExporterLanding />} />
+        
+        {/* Export ChatGPT Free Landing Page */}
+        <Route path="/export-chatgpt-conversations-easily" element={<ExportChatGPTFree />} />
         
         {/* Authentication Route */}
         <Route path="/auth" element={<AuthRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage} />} />

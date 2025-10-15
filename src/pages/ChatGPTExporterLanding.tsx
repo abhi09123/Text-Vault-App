@@ -9,12 +9,23 @@ export function ChatGPTExporterLanding() {
     
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
-      metaDescription.setAttribute('content', 'Export ChatGPT conversations instantly as PDF, Word, or text. One-click Chrome extension saves all your AI chats with smart organization.');
+      metaDescription.setAttribute('content', 'Best ChatGPT exporter Chrome extension. Export ChatGPT conversations as PDF, Word, text instantly. Free ChatGPT export tool with smart organization.');
     } else {
       const meta = document.createElement('meta');
       meta.name = 'description';
-      meta.content = 'Export ChatGPT conversations instantly as PDF, Word, or text. One-click Chrome extension saves all your AI chats with smart organization.';
+      meta.content = 'Best ChatGPT exporter Chrome extension. Export ChatGPT conversations as PDF, Word, text instantly. Free ChatGPT export tool with smart organization.';
       document.head.appendChild(meta);
+    }
+    
+    // Add keywords meta tag
+    const metaKeywords = document.querySelector('meta[name="keywords"]');
+    if (metaKeywords) {
+      metaKeywords.setAttribute('content', 'chatgpt exporter, export chatgpt conversations, chatgpt pdf export, save chatgpt chat, chatgpt chrome extension, export ai conversations');
+    } else {
+      const keywordsMeta = document.createElement('meta');
+      keywordsMeta.name = 'keywords';
+      keywordsMeta.content = 'chatgpt exporter, export chatgpt conversations, chatgpt pdf export, save chatgpt chat, chatgpt chrome extension, export ai conversations';
+      document.head.appendChild(keywordsMeta);
     }
   }, []);
 
@@ -174,7 +185,7 @@ export function ChatGPTExporterLanding() {
                 2
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Open ChatGPT</h3>
-              <p className="text-gray-600">Go to any ChatGPT conversation you want to export</p>
+              <p className="text-gray-600">Go to any ChatGPT conversation you want to export, Select and highlight the text</p>
             </div>
 
             <div className="text-center">
