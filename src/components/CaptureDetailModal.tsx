@@ -7,6 +7,7 @@ import { ShareModal } from './ShareModal'
 import { supabase } from '../lib/supabase'
 import { renderMarkdown } from '../lib/markdown'
 import { VoiceRecorder } from './VoiceRecorder'
+import { ZettelkastenView } from './ZettelkastenView'
 
 interface CaptureDetailModalProps {
   isOpen: boolean
@@ -354,10 +355,22 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
               )}
             </div>
 
+            {/* Zettelkasten Connections */}
+            {!isCreating && capture && isProUser && (
+              <ZettelkastenView 
+                captureId={capture.id} 
+                onLinkNote={(targetId, type) => {
+                  // Handle note linking - this would open a note selection modal
+                  console.log('Link note:', targetId, type);
+                }} 
+              />
+            )}
+
             {/* Metadata */}
             {!isCreating && (
               <div className="text-sm text-gray-500">
                 <p>Created: {formatDate(capture?.created_at || null)}</p>
+                {capture?.zettel_id && <p>Zettel ID: <span className="font-mono text-indigo-600">[[{capture.zettel_id}]]</span></p>}
                 {capture?.source_url && <p>Source: <a href={capture.source_url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{capture.source_url}</a></p>}
               </div>
             )}

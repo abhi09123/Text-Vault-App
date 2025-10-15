@@ -171,6 +171,7 @@ export interface Database {
           is_public: boolean
           public_id: string
           is_pinned: boolean
+          zettel_id: string | null
         }
         Insert: {
           id?: string
@@ -185,6 +186,7 @@ export interface Database {
           is_public?: boolean
           public_id?: string
           is_pinned?: boolean
+          zettel_id?: string | null
         }
         Update: {
           id?: string
@@ -199,6 +201,7 @@ export interface Database {
           is_public?: boolean
           public_id?: string
           is_pinned?: boolean
+          zettel_id?: string | null
         }
       }
     }

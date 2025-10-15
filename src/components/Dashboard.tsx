@@ -9,6 +9,7 @@ import { UpgradePrompt } from './UpgradePrompt'
 import { PlanDetailsModal } from './PlanDetailsModal'
 import { CameraOCR } from './CameraOCR'
 import { DesktopOCR } from './DesktopOCR'
+import { ZettelkastenView } from './ZettelkastenView'
 
 import { syncPendingCaptures, getPendingCaptures } from '../lib/localSyncUtils'
 import { Search, Filter, LogOut, User, FileText, Tag as TagIcon, Plus, Home, LayoutDashboard, LogIn, DollarSign, Camera, Upload, Wifi, WifiOff, HelpCircle } from 'lucide-react'
@@ -646,11 +647,22 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     }
   }
 
+  const generateZettelId = () => {
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    const hour = String(now.getHours()).padStart(2, '0')
+    const minute = String(now.getMinutes()).padStart(2, '0')
+    return `${year}${month}${day}${hour}${minute}`
+  }
+
   const handleCreateCapture = async (newCaptureData: Partial<Capture>) => {
     try {
       const cleanTitle = sanitizeString(newCaptureData.title || 'Untitled Capture', 200)
       const cleanContent = sanitizeString(newCaptureData.content || '', 50000)
       let cleanFolderId = newCaptureData.folder_id ? sanitizeUUID(newCaptureData.folder_id) : null
+      const zettelId = generateZettelId()
       
       // Get smart notebook suggestions if no folder specified
       if (!cleanFolderId && hasActiveProAccess(profile)) {
@@ -696,7 +708,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           content: cleanContent,
           folder_id: cleanFolderId,
           tags: allTags,
-          user_id: user.id
+          user_id: user.id,
+          zettel_id: zettelId
         })
         .select()
         .single()
