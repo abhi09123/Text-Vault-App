@@ -22,6 +22,7 @@ import { PaddleSuccess } from './pages/PaddleSuccess'
 import { TestWebShare } from './pages/TestWebShare'
 import { AdminPage } from './pages/AdminPage'
 import { HelpPage } from './pages/HelpPage'
+import { ChatGPTExporterLanding } from './pages/ChatGPTExporterLanding'
 import { DownloadPage } from './pages/DownloadPage'
 
 import { SaveChatGPTResponsesBlog } from './pages/SaveChatGPTResponsesBlog'
@@ -269,6 +270,9 @@ function App() {
         
         {/* Landing Page (explicit route for when users want to see it) */}
         <Route path="/home" element={<LandingPage user={user} />} />
+        
+        {/* ChatGPT Exporter Landing Page */}
+        <Route path="/Chatgpt-Exporter" element={<ChatGPTExporterLanding />} />
         
         {/* Authentication Route */}
         <Route path="/auth" element={<AuthRoute user={user} sessionExpiredMessage={sessionExpiredMessage} onClearSessionMessage={clearSessionExpiredMessage} />} />
