@@ -614,6 +614,25 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
     setIsModalOpen(true)
   }
 
+  const handleNavigateToNote = async (captureId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('captures')
+        .select('*')
+        .eq('id', captureId)
+        .single()
+
+      if (error) throw error
+      if (data) {
+        setSelectedCapture(data)
+        setModalEditMode(false)
+        setIsModalOpen(true)
+      }
+    } catch (error) {
+      console.error('Error navigating to note:', error)
+    }
+  }
+
   const handleCloseModal = () => {
     setIsModalOpen(false)
     setSelectedCapture(null)
@@ -1346,6 +1365,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           userPlan={profile ? (hasActiveProAccess(profile) ? 'pro' : 'free') : 'free'}
           canEdit={profile ? hasActiveProAccess(profile) : false}
           startInEditMode={modalEditMode}
+          onNavigateToNote={handleNavigateToNote}
         />
         
         {/* New Capture Modal */}

@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase'
 import { renderMarkdown } from '../lib/markdown'
 import { VoiceRecorder } from './VoiceRecorder'
 import { ZettelkastenView } from './ZettelkastenView'
+import { NetworkGraph } from './NetworkGraph'
+import { parseZettelLinks, setupZettelNavigation } from '../lib/zettelUtils'
 
 interface CaptureDetailModalProps {
   isOpen: boolean
@@ -18,9 +20,10 @@ interface CaptureDetailModalProps {
   userPlan: string
   canEdit?: boolean
   startInEditMode?: boolean
+  onNavigateToNote?: (captureId: string) => void
 }
 
-export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, userPlan, canEdit = true, startInEditMode = false }: CaptureDetailModalProps) {
+export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, userPlan, canEdit = true, startInEditMode = false, onNavigateToNote }: CaptureDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editedTitle, setEditedTitle] = useState('')
   const [editedContent, setEditedContent] = useState('')
@@ -29,6 +32,7 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
   const [saving, setSaving] = useState(false)
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const captureContentRef = useRef<HTMLDivElement>(null)
+  const contentDisplayRef = useRef<HTMLDivElement>(null)
 
   const isCreating = capture === null
   const isProUser = userPlan === 'pro'
@@ -52,6 +56,13 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
       setIsEditing(startInEditMode) // Use startInEditMode prop
     }
   }, [capture, isCreating, startInEditMode])
+
+  // Setup Zettel navigation
+  useEffect(() => {
+    if (!isEditing && contentDisplayRef.current && onNavigateToNote) {
+      return setupZettelNavigation(contentDisplayRef.current, onNavigateToNote)
+    }
+  }, [isEditing, capture, onNavigateToNote])
 
   if (!isOpen) return null
 
@@ -351,19 +362,34 @@ export function CaptureDetailModal({ isOpen, onClose, capture, folders, onSave, 
                   />
                 </div>
               ) : (
-                <div ref={captureContentRef} className="text-lg text-gray-800 dark:text-gray-200 leading-relaxed min-h-[200px] p-4 border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 prose prose-lg max-w-none dark:prose-invert" dangerouslySetInnerHTML={{ __html: renderMarkdown(capture?.content || 'No content') }} />
+                <div 
+                  ref={(el) => {
+                    captureContentRef.current = el;
+                    contentDisplayRef.current = el;
+                  }}
+                  className="text-lg text-gray-800 dark:text-gray-200 leading-relaxed min-h-[200px] p-4 border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 prose prose-lg max-w-none dark:prose-invert" 
+                  dangerouslySetInnerHTML={{ 
+                    __html: renderMarkdown(parseZettelLinks(capture?.content || 'No content', onNavigateToNote || (() => {}))) 
+                  }} 
+                />
               )}
             </div>
 
             {/* Zettelkasten Connections */}
             {!isCreating && capture && isProUser && (
-              <ZettelkastenView 
-                captureId={capture.id} 
-                onLinkNote={(targetId, type) => {
-                  // Handle note linking - this would open a note selection modal
-                  console.log('Link note:', targetId, type);
-                }} 
-              />
+              <div className="space-y-4">
+                <ZettelkastenView 
+                  captureId={capture.id} 
+                  onLinkNote={(targetId, type) => {
+                    console.log('Link note:', targetId, type);
+                  }}
+                  onNavigateToNote={onNavigateToNote}
+                />
+                <NetworkGraph 
+                  captureId={capture.id}
+                  onNodeClick={onNavigateToNote || (() => {})}
+                />
+              </div>
             )}
 
             {/* Metadata */}
